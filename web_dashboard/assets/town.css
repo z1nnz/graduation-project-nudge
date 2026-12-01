@@ -354,3 +354,21 @@ body[data-town-layout="tall"] .town-hud-tools button,
 body[data-town-layout="tall"] .town-hud-zoom button { width: 52px; height: 52px; font-size: 21px; }
 body[data-town-layout="tall"] .town-label strong { font-size: 14px; }
 body[data-town-layout="tall"] .town-prompt button { min-height: 52px; font-size: 16px; }
+
+/* ---------- phones: one slim top bar, nothing parked over the middle ---------- */
+@media (max-width: 560px) {
+  .town-hud-identity { top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left));
+    gap: 6px; padding: 3px 10px 3px 3px; }
+  .town-hud-identity .town-xp-ring { width: 36px; height: 36px; padding: 2px; }
+  .town-hud-identity .town-avatar { width: 32px; height: 32px; }
+  .town-identity-stats { font-size: 13px; gap: 8px; }
+  .town-identity-stats span { min-width: 0; }
+  .town-hud-tools { top: max(8px, env(safe-area-inset-top)); left: auto; right: max(8px, env(safe-area-inset-right));
+    flex-wrap: nowrap; gap: 0; padding: 2px; justify-content: flex-end; }
+  body[data-town-layout] .town-hud-tools a,
+  body[data-town-layout] .town-hud-tools button { width: 36px; height: 38px; font-size: 16px; }
+  body[data-town-layout] .town-hud-zoom button { width: 36px; height: 36px; font-size: 18px; }
+  .town-hud-zoom { opacity: 0.85; }
+  .town-label { padding: 2px 8px; border-radius: 8px; }
+  body[data-town-layout] .town-label strong { font-size: 12px; }
+}

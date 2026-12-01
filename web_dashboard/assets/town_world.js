@@ -250,18 +250,62 @@
     }
   }
 
+  // Plaza fountain: the painted plume gets flowing highlight streaks, a crown
+  // of droplets arcs out of its top and splashes into the basin, and ripple
+  // rings spread as broken pixel ellipses. Snapped to the pixel grid, 10 fps.
+  const SPRAY = ['#f2fbff', '#bfe4ff', '#8cc8f0'];
   function drawFountain(ctx, view, now) {
-    const p = view.toScreen(world.LANDMARKS.fountain);
-    const u = Math.max(2, Math.round(2 * view.scale));
-    const time = t(now, view.reducedMotion);
-    for (let i = 0; i < 8; i++) {
-      const phase = view.reducedMotion ? i / 8 : (time * 1.3 + i / 8) % 1;
-      const angle = (i / 8) * Math.PI * 2;
-      const r = phase * 16 * view.scale;
-      ctx.globalAlpha = 0.85 - phase * 0.6;
-      px(ctx, p.x + Math.cos(angle) * r, p.y - 10 * view.scale - Math.sin(phase * Math.PI) * 12 * view.scale, u, u, C.waterLight);
+    const s = view.scale;
+    const u = Math.max(2, Math.round(1.5 * s));
+    const f = world.LANDMARKS.fountain;
+    const base = view.toScreen({ x: f.x - 5, y: f.y + 18 }); // where the painted plume meets the water
+    const step = view.reducedMotion ? 4 : Math.floor(now / 100);
+    const H = 44, W = 9; // painted plume: 44 map px tall, about 18 wide
+    const topY = base.y - H * s;
+    // streaks run down the plume
+    for (let k = -2; k <= 2; k++) {
+      const x = base.x + k * (W / 2.5) * s;
+      const len = H * (1 - Math.abs(k) * 0.18);
+      for (let y = 0; y < len * s; y += u) {
+        const lit = (Math.floor(y / u) - step + k * 3 + 40) % 5;
+        if (lit > 1) continue;
+        ctx.globalAlpha = lit === 0 ? 0.7 : 0.35;
+        px(ctx, x, base.y - len * s + y, u, u, SPRAY[0]);
+      }
     }
     ctx.globalAlpha = 1;
+    // crown: droplets on parabolas out of the top, landing in the basin
+    for (let d = 0; d < 10; d++) {
+      const side = d % 2 ? 1 : -1;
+      const reach = 14 + (d % 5) * 4;
+      const life = ((step + d * 5) % 14) / 14; // 5 and 14 share no factor: every droplet has its own moment
+      const x = base.x + side * reach * s * life;
+      const y = topY + (-8 * life + (H + 8) * life * life) * s;
+      if (y >= base.y) {
+        px(ctx, x - u, base.y - u, u, u, SPRAY[1]);
+        px(ctx, x + u, base.y - u, u, u, SPRAY[1]);
+        continue;
+      }
+      ctx.globalAlpha = 0.9 - life * 0.4;
+      px(ctx, x, y, u, u, SPRAY[d % 3]);
+    }
+    ctx.globalAlpha = 1;
+    // ripples: dashed pixel ellipses that grow and fade
+    for (let r = 0; r < 2; r++) {
+      const grow = ((step + r * 9) % 18) / 18;
+      const rx = (10 + grow * 30) * s, ry = rx * 0.32;
+      ctx.globalAlpha = 0.5 * (1 - grow);
+      for (let a = 0; a < 28; a++) {
+        if (a % 4 === 3) continue;
+        const ang = (a / 28) * Math.PI * 2;
+        px(ctx, base.x + Math.cos(ang) * rx, base.y + 2 * s + Math.sin(ang) * ry, u, Math.max(1, u / 2), SPRAY[1]);
+      }
+    }
+    ctx.globalAlpha = 1;
+    if (!view.reducedMotion && step % 7 < 2) {
+      const g = (step * 37) % 360 / 360 * Math.PI * 2;
+      px(ctx, base.x + Math.cos(g) * 24 * s, base.y + 3 * s + Math.sin(g) * 8 * s, u, u, '#ffffff');
+    }
   }
 
   function drawQueue(ctx, view, hour, dayKey) {
@@ -280,7 +324,8 @@
     for (const b of buildings) {
       const d = Math.hypot(player.x - b.door.x, player.y - b.door.y);
       const state = world.doorState(d);
-      if (state.open > 0) {
+      // The plaza is open air: no door to swing open in front of the fountain.
+      if (state.open > 0 && b.id !== 'plaza') {
         const p = view.toScreen(b.door);
         const w = 12 * view.scale, h = 18 * view.scale;
         px(ctx, p.x - w / 2, p.y - h, w, h, C.woodDark);
@@ -369,7 +414,6 @@
     drawWheel(ctx, view, world.LANDMARKS.windmill, 46, 4, now, 0.8, ['#e9d2a6', '#c9a46b']);
     drawWheel(ctx, view, world.LANDMARKS.waterwheel, 30, 8, now, 1.2, [C.wood, C.woodDark]);
     drawFlags(ctx, view, now);
-    drawFountain(ctx, view, now);
     drawQueue(ctx, view, view.hour, view.dayKey);
     const nearId = drawDoors(ctx, view, view.buildings, view.player);
     return { windows, nearId };
@@ -379,6 +423,8 @@
   function drawFront(ctx, view, mid, now) {
     drawNear(ctx, view, now);
     drawLight(ctx, view, mid.windows, now);
+    // Water catches the lamplight, so it is drawn after the night tint.
+    drawFountain(ctx, view, now);
   }
 
   root.NudgeTownWorld = { drawBehind, drawMid, drawFront, ART_DIR, ART };
