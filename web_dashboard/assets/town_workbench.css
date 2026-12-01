@@ -30,3 +30,12 @@ body[data-town-tool]{background:radial-gradient(ellipse at 5% 0,#483052,transpar
 @media(forced-colors:active){.workbench-card,.workbench-paper,.admin-panel,.workbench-navigation{border:2px solid CanvasText!important;box-shadow:none}}
 
 [data-town-tool] .workbench-navigation small,[data-town-tool] .workbench-status{color:#f5e5c9!important}
+/* ---------- staff and research tools sit at the workbench room ---------- */
+html:has(body[data-town-tool]),body[data-town-tool]{min-height:100%;background:linear-gradient(180deg,rgb(27 21 48/.55),rgb(27 21 48/.82) 60%),url('scenes/workbench/workbench_wide.webp') center top/cover fixed #1b1530}
+body[data-town-tool]::after{content:"";position:fixed;right:max(12px,calc((100vw - 1200px)/2 - 120px));bottom:0;width:128px;height:128px;pointer-events:none;z-index:1;
+  background:url('characters/stella/sheet.webp') 0 0/512px 768px no-repeat;image-rendering:pixelated;animation:wb-idle 0.66s steps(4) infinite;filter:drop-shadow(0 4px 0 rgb(0 0 0/.3))}
+@keyframes wb-idle{to{background-position:-512px 0}}
+.workbench-navigation{background:repeating-linear-gradient(0deg,#7a4a28 0 18px,#6b3f22 18px 20px);border:4px solid #3a1d0c;box-shadow:0 5px 0 #2a1600}
+.workbench-heading h1{font-family:var(--w-pixel,system-ui);font-weight:400;text-shadow:0 3px 0 #2a1600}
+@media(max-width:860px){body[data-town-tool]::after{display:none}body[data-town-tool]{background-attachment:scroll}}
+@media(prefers-reduced-motion:reduce){body[data-town-tool]::after{animation:none!important}}
