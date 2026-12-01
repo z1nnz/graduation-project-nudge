@@ -20,3 +20,63 @@
 .planner-day .planner-warning { color: #ffcb72; }
 @media (max-width: 1000px) { .planner-days { grid-template-columns: repeat(7, 155px); } }
 @media (max-width: 760px) { .planner-hero, .planner-layout { grid-template-columns: 1fr; } }
+
+/* ---------- the week as notes pinned to the commission board ---------- */
+body[data-page="weekly-planner"] .story-world {
+  background: linear-gradient(180deg, rgb(27 21 34 / 0.35), rgb(27 21 34 / 0.55)), url('scenes/board/board_wide.webp') center 30% / cover fixed;
+  image-rendering: pixelated;
+}
+@media (max-aspect-ratio: 21/20), (max-width: 859px) {
+  body[data-page="weekly-planner"] .story-world { background-image: linear-gradient(180deg, rgb(27 21 34 / 0.3), rgb(27 21 34 / 0.5)), url('scenes/board/board_wide.webp'); background-position: 42% 0; background-attachment: scroll; }
+}
+body[data-page="weekly-planner"] .story-hero,
+body[data-page="weekly-planner"] .story-panel {
+  background: repeating-linear-gradient(0deg, #8a5a34 0 22px, #7a4a28 22px 24px);
+  border: 6px solid #4a2a16; border-radius: 6px; box-shadow: 0 10px 0 #2a1600, inset 0 0 0 4px #b08a4f;
+}
+body[data-page="weekly-planner"] .story-hero h1,
+body[data-page="weekly-planner"] .story-panel h2 { font-family: var(--w-pixel, sans-serif); font-weight: 400; color: #ffe3a4; text-shadow: 0 3px 0 #2a1600; }
+body[data-page="weekly-planner"] .story-hero p,
+body[data-page="weekly-planner"] .story-note { color: #fff3d6; text-shadow: 0 1px 0 #2a1600; }
+body[data-page="weekly-planner"] .story-guide img { image-rendering: pixelated; animation: planner-bob 1.6s steps(2) infinite; }
+@keyframes planner-bob { 50% { translate: 0 -4px; } }
+
+/* each day is a parchment note with a pin */
+.planner-day, .planner-tray {
+  position: relative; background: linear-gradient(180deg, #fff6e3, #f0dcb6); color: #3a1d0c;
+  border: 2px solid #8a5a34; border-radius: 2px; box-shadow: 0 5px 0 rgb(0 0 0 / 0.35);
+}
+.planner-day { rotate: -1.2deg; padding-top: 22px; }
+.planner-day:nth-child(even) { rotate: 1.1deg; }
+.planner-day:nth-child(3n) { rotate: -0.4deg; }
+.planner-day::before, .planner-tray::before {
+  content: ""; position: absolute; left: 50%; top: 6px; width: 12px; height: 12px; translate: -50% 0; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ff8a7a, #c0392b 60%, #7a1d12); box-shadow: 0 2px 0 rgb(0 0 0 / 0.4);
+}
+.planner-day h3, .planner-tray h3 { color: #6b3f22; font-family: var(--w-pixel, sans-serif); font-weight: 400; }
+.planner-day p { color: #6b4a2a; }
+.planner-day .planner-warning { color: #c0392b; }
+.planner-day.is-dragover { outline: 3px dashed #c4710b; rotate: 0deg; scale: 1.03; }
+/* tasks are small sticky slips */
+.planner-task { background: #ffe9a8; color: #3a1d0c; border: 1px solid #c4a050; border-radius: 1px; box-shadow: 0 2px 0 rgb(0 0 0 / 0.2); }
+.planner-task small, .planner-task label { color: #6b4a2a; }
+.planner-add input, .planner-task select { color: #3a1d0c; background: #fffaf0; border: 2px solid #8a5a34; }
+.planner-task.is-placed { animation: planner-pin 0.35s steps(4); }
+@keyframes planner-pin { from { translate: 0 -14px; rotate: 6deg; } }
+@media (prefers-reduced-motion: reduce) {
+  body[data-page="weekly-planner"] .story-guide img, .planner-task.is-placed { animation: none; }
+}
+/* the intro is a slim sign so the seven notes are on the first screen */
+body[data-page="weekly-planner"] .planner-hero { grid-template-columns: auto 1fr; gap: 16px; padding: 14px 20px; margin-top: 16px; }
+body[data-page="weekly-planner"] .planner-hero h1 { font-size: clamp(22px, 2.6vw, 32px); margin: 2px 0 6px; }
+body[data-page="weekly-planner"] .planner-hero p:not(.story-status) { font-size: 14px; margin: 0 0 6px; }
+body[data-page="weekly-planner"] .planner-hero .story-guide { display: flex; gap: 10px; align-items: center; background: none; border: 0; padding: 0; max-width: 300px; }
+body[data-page="weekly-planner"] .planner-hero .story-guide img { width: 72px; height: 72px; }
+body[data-page="weekly-planner"] .planner-hero .story-guide p { margin: 0; font-size: 14px; padding: 8px 10px; background: #fff8e6; color: #3a1d0c; border: 2px solid #3a1d0c; border-radius: 8px; text-shadow: none; }
+body[data-page="weekly-planner"] .story-status { padding: 6px 10px; font-size: 14px; }
+body[data-page="weekly-planner"] .story-panel { margin-top: 14px; }
+.planner-tray .story-empty { color: #6b4a2a; }
+@media (max-width: 760px) {
+  body[data-page="weekly-planner"] .planner-hero { grid-template-columns: 1fr; }
+  body[data-page="weekly-planner"] .planner-hero p:not(.story-status):not(.story-guide p) { display: none; }
+}
