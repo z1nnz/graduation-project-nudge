@@ -10,6 +10,9 @@ The companion sheet drawn before (assets/characters/companion/sheet.webp,
   headwear   hats drawn per frame on top of the hair (the star clip is the
              companion's own; hats come off while sleeping)
   accessory  the scarf is the companion's own; round glasses sit on the eyes
+  hairmask   for the hats that sit over the hair (straw hat, wizard hat,
+             beanie): a keep-mask for the body layer, clear where hair or the
+             star clip would poke out above the hat, so nothing clips through
 
 Regions are found per frame: hair is blue above the chin line, the jacket is
 blue below it. Lying down (sleep) the hair is the largest connected blue patch
@@ -66,6 +69,9 @@ OUTFITS = [  # id, name, jacket (hue, sat scale, value scale) or None
 HEADWEAR = [('starclip', '星星髮夾'), ('strawhat', '向陽草帽'), ('wizard', '星光巫師帽'),
             ('catears', '貓耳髮箍'), ('beanie', '暖暖毛線帽'), ('flowers', '春日花冠')]
 ACCESSORIES = [('scarf', '白色長圍巾'), ('glasses', '圓框眼鏡')]
+# Hats that cover the top of the head hide the hair above their lower edge.
+# Cat ears and the flower crown sit on the hair, so the hair stays.
+HAIR_MASKS = ['strawhat', 'wizard', 'beanie']
 
 
 def hsv(a):
@@ -223,6 +229,21 @@ def hat(kind, box, side, flip):
     return a
 
 
+def hair_cut(cell, hat_a, head_box):
+    """Body pixels to hide under [hat_a]: above the hat's lowest pixel in each
+    column it covers, outside the hat itself, within the head box."""
+    on = hat_a[..., 3] > 0
+    body = cell[..., 3] > 0
+    cut = np.zeros(on.shape, bool)
+    y_head = head_box[3]
+    for x in np.where(on.any(0))[0]:
+        bottom = np.where(on[:, x])[0].max()
+        col = body[:bottom + 1, x] & ~on[:bottom + 1, x]
+        col[min(bottom + 1, y_head):] = False
+        cut[:bottom + 1, x] = col
+    return cut
+
+
 def glasses(box, row, frame_dir):
     dp.W = dp.H = CELL
     L = dp.Layer()
@@ -267,7 +288,8 @@ def build(preview=None):
     sheets = {}
 
     def sheet(key):
-        return sheets.setdefault(key, np.zeros((nrows * CELL, COLS * CELL, 4), np.uint8))
+        fill = 255 if key.startswith('hairmask_') else 0  # masks keep everything by default
+        return sheets.setdefault(key, np.full((nrows * CELL, COLS * CELL, 4), fill, np.uint8))
 
     for ri, (name, _, _) in enumerate(ANIMS):
         src_name = 'turn' if name == 'turn' else name
@@ -294,6 +316,10 @@ def build(preview=None):
                 else:
                     a = hat(hw, R['head'], d in ('left', 'right'), d == 'left')
                 sheet(f'headwear_{hw}')[oy:oy + CELL, ox:ox + CELL] = a
+                if hw in HAIR_MASKS:
+                    keep = np.full_like(cell, 255)
+                    keep[hair_cut(cell, a, R['head']), 3] = 0
+                    sheet(f'hairmask_{hw}')[oy:oy + CELL, ox:ox + CELL] = keep
             for ac, _ in ACCESSORIES:
                 a = glasses(R['head'], name, d) if ac == 'glasses' else np.zeros_like(cell)
                 sheet(f'accessory_{ac}')[oy:oy + CELL, ox:ox + CELL] = a
@@ -309,6 +335,7 @@ def build(preview=None):
             'headwear': [{'id': i, 'name': n, 'file': f'headwear_{i}.webp'} for i, n in HEADWEAR],
             'accessory': [{'id': i, 'name': n, 'file': f'accessory_{i}.webp'} for i, n in ACCESSORIES],
         },
+        'hairMasks': HAIR_MASKS,
         'default': {'body': 'navy', 'outfit': 'adventurer', 'headwear': 'starclip', 'accessory': 'scarf'},
     }
     for d in (ROOT / 'web_dashboard/assets/characters/player', ROOT / 'assets/characters/player'):
@@ -335,6 +362,8 @@ def build(preview=None):
             base[..., 3] = 255
             for k in (f'body_{b}', f'outfit_{o}', f'headwear_{h}', f'accessory_{a}'):
                 m = sheets[k][..., 3] > 0
+                if k.startswith('body_') and h in HAIR_MASKS:
+                    m &= sheets[f'hairmask_{h}'][..., 3] > 0
                 base[m] = sheets[k][m]
             Image.fromarray(base).save(out / f'look_{i}.png')
     return manifest

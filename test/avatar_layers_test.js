@@ -118,7 +118,33 @@ test('every layer sheet ships to Web and App, same bytes, one full grid', () => 
       assert.ok(fs.statSync(web).size < 300 * 1024, `${file} is small`);
     }
   }
+  for (const hat of m.hairMasks) {
+    const file = `hairmask_${hat}.webp`;
+    assert.ok(m.layers.headwear.some(h => h.id === hat), `${hat} is a headwear`);
+    assert.ok(fs.readFileSync(path.join(webDir, file)).equals(fs.readFileSync(path.join(appDir, file))), `${file} differs between Web and App`);
+    assert.deepEqual(webpSize(path.join(webDir, file)), want, file);
+  }
   assert.ok(fs.readFileSync(path.join(webDir, 'player.json')).equals(fs.readFileSync(path.join(appDir, 'player.json'))));
+});
+
+test('hats that cover the head mask the hair under them, and follow the frame', () => {
+  const env = fakeEnv();
+  const el = fakeEl();
+  const p = avatar.create(el, { env, scale: 2, animation: 'walk_left', look: { headwear: 'strawhat' } });
+  const body = el.children[0].style;
+  assert.match(body.maskImage, /characters\/player\/hairmask_strawhat\.webp/);
+  assert.equal(body.webkitMaskImage, body.maskImage);
+  assert.equal(body.maskSize, body.backgroundSize);
+  env.advance(250);
+  assert.equal(p.frame, 2);
+  assert.equal(body.maskPosition, body.backgroundPosition, 'mask moves with the body');
+  for (const c of el.children.slice(1)) assert.equal(c.style.maskImage, undefined, 'only the body is masked');
+  p.setLook({ headwear: 'catears' });
+  assert.equal(body.maskImage, 'none', 'cat ears sit on the hair');
+  p.setLook({ headwear: null });
+  assert.equal(body.maskImage, 'none');
+  p.setLook({ headwear: 'beanie' });
+  assert.match(body.maskImage, /hairmask_beanie/);
 });
 
 test('all four layers stack in order and always show the same frame', () => {

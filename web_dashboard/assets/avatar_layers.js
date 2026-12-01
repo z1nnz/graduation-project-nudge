@@ -7,7 +7,9 @@
   // The layered player character, built from the earlier companion art
   // (tool/character_art/recolor_player.py): body, outfit, headwear and
   // accessory sheets stacked in that order and stepped by one requestAnimationFrame
-  // clock, so every layer shows the same frame.
+  // clock, so every layer shows the same frame. Hats that cover the top of
+  // the head (MANIFEST.hairMasks) also mask the body layer with
+  // hairmask_<hat>.webp, so no hair pokes out through them.
   //
   //   const p = NudgeAvatarLayers.create(el, { look, animation: 'idle', scale: 2 });
   //   p.play('wave', { onEnd: () => p.play('idle') });
@@ -43,6 +45,7 @@
       headwear: [{ id: 'starclip', name: '星星髮夾' }, { id: 'strawhat', name: '向陽草帽' }, { id: 'wizard', name: '星光巫師帽' }, { id: 'catears', name: '貓耳髮箍' }, { id: 'beanie', name: '暖暖毛線帽' }, { id: 'flowers', name: '春日花冠' }],
       accessory: [{ id: 'scarf', name: '白色長圍巾' }, { id: 'glasses', name: '圓框眼鏡' }],
     },
+    hairMasks: ['strawhat', 'wizard', 'beanie'],
     default: { body: 'navy', outfit: 'adventurer', headwear: 'starclip', accessory: 'scarf' },
   });
 
@@ -153,6 +156,15 @@
         s.el.style.backgroundImage = id ? `url("${basePath}${BASE}${s.key}_${id}.webp")` : 'none';
         s.el.style.display = id ? 'block' : 'none';
       }
+      const hat = state.look.headwear;
+      const mask = hat && MANIFEST.hairMasks.includes(hat) ? `url("${basePath}${BASE}hairmask_${hat}.webp")` : 'none';
+      const body = slots[0].el.style;
+      const size = body.backgroundSize;
+      Object.assign(body, {
+        maskImage: mask, webkitMaskImage: mask,
+        maskSize: size, webkitMaskSize: size,
+        maskRepeat: 'no-repeat', webkitMaskRepeat: 'no-repeat',
+      });
       if (el.dataset) Object.assign(el.dataset, state.look, { headwear: state.look.headwear || '', accessory: state.look.accessory || '' });
     }
 
@@ -161,6 +173,7 @@
       state.frame = frame;
       const pos = `${-frame * fw}px ${-state.clip.row * fh}px`;
       for (const s of slots) s.el.style.backgroundPosition = pos;
+      Object.assign(slots[0].el.style, { maskPosition: pos, webkitMaskPosition: pos });
       if (el.dataset) { el.dataset.frame = String(frame); el.dataset.animation = state.clip.name; }
     }
 

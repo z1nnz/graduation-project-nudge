@@ -181,6 +181,11 @@
       }
     ]
   },
+  "hairMasks": [
+    "strawhat",
+    "wizard",
+    "beanie"
+  ],
   "default": {
     "body": "navy",
     "outfit": "adventurer",

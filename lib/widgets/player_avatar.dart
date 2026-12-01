@@ -17,6 +17,10 @@ const int playerColumns = 6;
 const Offset playerPivot = Offset(64, 123);
 const String playerAssetBase = 'assets/characters/player/';
 
+/// Hats that cover the top of the head. Each has a keep-mask
+/// (`hairmask_<id>.webp`) for the body layer, so no hair pokes out.
+const List<String> playerHairMasks = ['strawhat', 'wizard', 'beanie'];
+
 class PlayerClip {
   const PlayerClip(this.name, this.frames, this.fps, {this.loop = true});
 
@@ -167,6 +171,11 @@ class PlayerLook {
 
   List<String> get sheets => [for (final l in PlayerLayer.values) ?sheetOf(l)];
 
+  /// Keep-mask for the body layer under a covering hat, or null.
+  String? get hairMask => playerHairMasks.contains(headwear)
+      ? '${playerAssetBase}hairmask_$headwear.webp'
+      : null;
+
   PlayerLook copyWith({
     String? body,
     String? outfit,
@@ -296,6 +305,8 @@ class PlayerAvatarState extends State<PlayerAvatar>
     ..addStatusListener(_onStatus);
   final Map<PlayerLayer, ui.Image> _images = {};
   final Map<PlayerLayer, (ImageStream, ImageStreamListener)> _streams = {};
+  (ImageStream, ImageStreamListener)? _maskStream;
+  ui.Image? _mask;
   bool _still = false;
   bool _ended = false;
   bool _failed = false;
@@ -394,6 +405,27 @@ class PlayerAvatarState extends State<PlayerAvatar>
       stream.addListener(listener);
       _streams[layer] = (stream, listener);
     }
+    _resolveMask(config);
+  }
+
+  void _resolveMask(ImageConfiguration config) {
+    final asset = widget.look.hairMask;
+    final old = _maskStream;
+    if (asset == null) {
+      old?.$1.removeListener(old.$2);
+      _maskStream = null;
+      _mask = null;
+      return;
+    }
+    final stream = AssetImage(asset).resolve(config);
+    if (old != null && old.$1.key == stream.key) return;
+    old?.$1.removeListener(old.$2);
+    _mask = null;
+    final listener = ImageStreamListener((info, _) {
+      if (mounted) setState(() => _mask = info.image);
+    }, onError: (e, _) => debugPrint('PlayerAvatar: $asset: $e'));
+    stream.addListener(listener);
+    _maskStream = (stream, listener);
   }
 
   @override
@@ -401,6 +433,8 @@ class PlayerAvatarState extends State<PlayerAvatar>
     for (final s in _streams.values) {
       s.$1.removeListener(s.$2);
     }
+    final m = _maskStream;
+    m?.$1.removeListener(m.$2);
     _clock.dispose();
     super.dispose();
   }
@@ -417,6 +451,7 @@ class PlayerAvatarState extends State<PlayerAvatar>
           for (final l in PlayerLayer.values)
             if (widget.look.idOf(l) != null) _images[l],
         ],
+        bodyMask: widget.look.hairMask == null ? null : _mask,
         src: Rect.fromLTWH(
           _frame * playerFrameWidth,
           widget.animation.row * playerFrameHeight,
@@ -433,24 +468,48 @@ class PlayerAvatarState extends State<PlayerAvatar>
 }
 
 class _LayersPainter extends CustomPainter {
-  _LayersPainter({required this.images, required this.src});
+  _LayersPainter({required this.images, required this.src, this.bodyMask});
 
+  /// Bottom to top; the first is the body.
   final List<ui.Image?> images;
   final Rect src;
+
+  /// Keep-mask applied to the body (first) layer only.
+  final ui.Image? bodyMask;
 
   @override
   void paint(Canvas canvas, Size size) {
     final p = Paint()
       ..filterQuality = FilterQuality.none
       ..isAntiAlias = false;
-    for (final img in images) {
-      if (img != null) canvas.drawImageRect(img, src, Offset.zero & size, p);
+    final dst = Offset.zero & size;
+    for (var i = 0; i < images.length; i++) {
+      final img = images[i];
+      if (img == null) continue;
+      final mask = i == 0 ? bodyMask : null;
+      if (mask == null) {
+        canvas.drawImageRect(img, src, dst, p);
+        continue;
+      }
+      canvas.saveLayer(dst, Paint());
+      canvas.drawImageRect(img, src, dst, p);
+      canvas.drawImageRect(
+        mask,
+        src,
+        dst,
+        Paint()
+          ..filterQuality = FilterQuality.none
+          ..isAntiAlias = false
+          ..blendMode = BlendMode.dstIn,
+      );
+      canvas.restore();
     }
   }
 
   @override
   bool shouldRepaint(_LayersPainter old) =>
       old.src != src ||
+      old.bodyMask != bodyMask ||
       old.images.length != images.length ||
       [
         for (var i = 0; i < images.length; i++) old.images[i] != images[i],
