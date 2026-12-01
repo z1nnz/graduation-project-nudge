@@ -41,19 +41,24 @@ Future<void> main() async {
 }
 
 class NudgeApp extends StatelessWidget {
-  const NudgeApp({super.key});
+  const NudgeApp({super.key, this.homeOverride});
+
+  /// Opens one screen directly (local screenshot tooling only).
+  final Widget? homeOverride;
 
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
       create: (_) => AppState()..loadAllLocalData(),
-      child: const _AppRoot(),
+      child: _AppRoot(homeOverride: homeOverride),
     );
   }
 }
 
 class _AppRoot extends StatelessWidget {
-  const _AppRoot();
+  const _AppRoot({this.homeOverride});
+
+  final Widget? homeOverride;
 
   @override
   Widget build(BuildContext context) {
@@ -259,9 +264,10 @@ class _AppRoot extends StatelessWidget {
       // App always goes directly to main shell — sign in/register via Account tab
       home: !appState.isHydrated
           ? const _AppLoadingScreen()
-          : (appState.hasCompletedOnboarding
-                ? const MainShell()
-                : const OnboardingPage()),
+          : homeOverride ??
+                (appState.hasCompletedOnboarding
+                    ? const MainShell()
+                    : const OnboardingPage()),
     );
   }
 }
