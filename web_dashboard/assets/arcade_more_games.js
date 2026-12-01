@@ -233,7 +233,7 @@
       });
     }
     return {
-      id: 'constellation', title: '星座連線', cabinet: 'purple',
+      id: 'constellation', title: '星座連線', cabinet: 'violet',
       desc: '看星星依序亮起，再照同樣的順序點回去。每過一夜多一顆星，失誤兩次就天亮了。',
       controls: '點星星，或用方向鍵選星、空白鍵連線。Esc 或 P 暫停。',
       bestLines: rec => (rec.default ? [`最多連線 ${rec.default.score} 條`] : []),

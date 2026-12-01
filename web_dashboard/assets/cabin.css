@@ -249,3 +249,60 @@
 }
 @keyframes cabin-float { from { transform: translateY(0) scale(0.6); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(-40px) scale(1.1); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .cabin-touch { animation: none; opacity: 0.5; } }
+
+/* ---------- full screen on every size: the room fills the window under the HUD ---------- */
+body[data-page="cabin"] .w-main.cabin { width: 100%; max-width: none; margin: 0; padding: 0; }
+.cabin:has(.cabin-scene:not([hidden])) .cabin-status,
+.cabin-room .cabin-summary {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}
+.cabin-scene { display: block; position: relative; }
+.cabin-room {
+  position: relative;
+  display: block;
+  height: calc(100dvh - 58px);
+  min-height: 420px;
+  overflow: hidden;
+  background: var(--w-wood-deep);
+}
+.cabin-stage,
+.cabin-stage[data-layout="wide"] {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  max-width: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+/* cover the window, cropping a little (about 6% on phones, 12% top and bottom on desktops) */
+.cabin-stage { width: max(100vw, calc((100dvh - 58px) * 0.5629)); }
+.cabin-stage[data-layout="wide"] { width: max(100vw, calc((100dvh - 58px) * 1.5)); }
+.cabin-side {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  z-index: 10;
+  display: grid;
+  gap: 8px;
+  max-height: 48dvh;
+  overflow: auto;
+}
+.cabin-side > .cabin-hint { display: none; }
+.cabin-toolbar { padding: 8px; }
+.cabin-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.cabin-tools .w-btn { width: auto; flex: 1 1 auto; min-height: 40px; padding: 4px 10px; }
+@media (min-width: 860px) and (min-aspect-ratio: 21/20) {
+  .cabin-side { left: auto; right: 16px; top: 16px; bottom: auto; width: 300px; max-height: calc(100dvh - 120px); }
+}
+/* The page assistant's styles live in styles.css, which the cabin does not load. */
+body[data-page="cabin"] .ai-navigator { display: none; }
+/* phones: one slim row of tools so the companion stays in view */
+@media (max-width: 859px), (max-aspect-ratio: 21/20) {
+  .cabin-toolbar { padding: 6px; background: rgb(40 22 12 / 0.72); }
+  .cabin-tools { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .cabin-tools .w-btn { flex: 0 0 auto; min-height: 40px; padding: 2px 10px; font-size: 14px; }
+}
+.cabin-save-status:empty { display: none; }

@@ -18,7 +18,7 @@
 }
 .cl-drape-l { left: 0; }
 .cl-drape-r { right: 0; }
-.cl-curtain-closed .cl-drape i { width: 50%; }
+.cl-curtain-closed .cl-drape i { width: 22%; } /* half-drawn: the night sky stays in view */
 .cl-clock { z-index: 3; }
 .cl-light {
   z-index: 8;
@@ -28,7 +28,7 @@
 }
 .cl-light.is-lamp {
   background:
-    radial-gradient(circle at var(--cl-lamp-x, 60%) var(--cl-lamp-y, 50%), rgb(255 220 150 / 0.55) 0 10%, rgb(255 220 150 / 0.25) 10% 22%, transparent 22%),
+    radial-gradient(circle at var(--cl-lamp-x, 60%) var(--cl-lamp-y, 50%), rgb(255 220 150 / 0.32) 0 6%, rgb(255 220 150 / 0.14) 6% 13%, transparent 13%),
     rgb(36 20 72 / var(--cl-dark, 0));
   mix-blend-mode: hard-light;
 }
