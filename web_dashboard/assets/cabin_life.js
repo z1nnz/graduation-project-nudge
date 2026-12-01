@@ -1,10 +1,10 @@
 (function (root) {
   'use strict';
   // Cabin 3.0 (J4) on top of cabin.js, without touching its data flow:
-  // a live sky behind the window (art keyed in tool/world_art), the player's
-  // layered character instead of the flat companion picture, the companion's
-  // day by the real clock (stretch at dawn, desk, snack at noon, the window
-  // at dusk, futon at night), curtains that draw at night, a lamp that lights
+  // a live sky behind the window (art keyed in tool/world_art), the
+  // companion's day by the real clock (stretch at dawn, desk, snack at noon,
+  // the window at dusk, asleep on the rug at night), curtains that half-draw
+  // at night, a lamp that lights
   // the room, a ticking wall clock, books that slide out, a pet that tags
   // along, and dust or ivy in front. Reduced motion: one still frame.
   const doc = root.document;
@@ -25,7 +25,6 @@
   };
   const hour = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
   const wide = () => stage.dataset.layout === 'wide';
-  const rugView = () => (wide() ? [0.5, 0.7 + ((0.72 - 0.6) / 0.26) * 0.25] : [0.5, 0.72]);
 
   stage.classList.add('cl-on');
   const make = (tag, cls) => { const n = doc.createElement(tag); n.className = cls; n.setAttribute('aria-hidden', 'true'); return n; };
@@ -33,15 +32,11 @@
   const near = make('canvas', 'cl-near');
   const light = make('div', 'cl-light');
   const clock = make('canvas', 'cl-clock');
-  const futon = make('img', 'cl-futon');
-  const blanket = make('img', 'cl-blanket');
   const drape = make('div', 'cl-drape');
   drape.append(make('i', 'cl-drape-l'), make('i', 'cl-drape-r'));
   const actors = make('div', 'cl-actors');
-  futon.alt = blanket.alt = '';
-  blanket.src = 'assets/scenes/cabin/blanket.png';
   stage.prepend(sky);
-  stage.append(futon, actors, blanket, drape, clock, light, near);
+  stage.append(actors, drape, clock, light, near);
 
   // Keyed base art: the sky shows through the window.
   const base = doc.getElementById('cabinBase');
@@ -57,8 +52,11 @@
   const holder = make('span', 'cl-avatar');
   button.append(holder);
   let avatar = null, scale = 0;
+  // The cabin keeps the full-resolution companion art (the same as the App's
+  // home); the 56 px layered sprite reads as blurry blocks at this size.
+  const LAYERED_IN_CABIN = false;
   function buildAvatar() {
-    if (!root.NudgeAvatarLayers) return;
+    if (!LAYERED_IN_CABIN || !root.NudgeAvatarLayers) return;
     const h = button.getBoundingClientRect().height || 150;
     const s = Math.max(1, Math.round(h / (56 * 0.72)));
     if (s === scale && avatar) return;
@@ -110,24 +108,6 @@
       light.style.setProperty('--cl-lamp-y', `${parseFloat(lamp.style.top) + parseFloat(lamp.style.height) / 3}%`);
     }
     const h = hour();
-    const sleeping = button.dataset.pose === 'sleep';
-    const bedtime = h >= 21 || h < 6.5 || sleeping;
-    const [rx, ry] = rugView();
-    const fw = wide() ? 0.2 : 0.42;
-    if (bedtime) {
-      futon.src = 'assets/scenes/cabin/futon_open.png';
-      place(futon, [rx - fw / 2, ry - fw * (22 / 56) * (wide() ? 1.5 : 0.5629) * 0.8, fw, fw * (22 / 56) * (wide() ? 1.5 : 0.5629)]);
-    } else {
-      futon.src = 'assets/scenes/cabin/futon_folded.png';
-      place(futon, S.folded);
-    }
-    blanket.hidden = !sleeping;
-    if (sleeping) {
-      const p = pos();
-      const bw = fw * 0.62;
-      place(blanket, [p[0] - bw * 0.1, p[1] - bw * (14 / 40) * (wide() ? 1.5 : 0.5629) * 0.9, bw, bw * (14 / 40) * (wide() ? 1.5 : 0.5629)]);
-    }
-    stage.dataset.bed = sleeping ? 'asleep' : bedtime ? 'open' : 'folded';
     const shouldOpen = curtainOpen ?? core.daylight(h) > 0.2;
     stage.classList.toggle('cl-curtain-closed', !shouldOpen);
     lampOn = !stage.classList.contains('is-lamp-off');

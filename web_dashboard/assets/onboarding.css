@@ -19,3 +19,88 @@
 .onboarding-walk { width:128px; height:192px; object-fit:contain; animation:onboarding-walk 240ms ease-in forwards; }
 @keyframes onboarding-walk { to{transform:translateX(72px);opacity:0} }
 @media(max-width:600px){.onboarding-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.onboarding-pedestal{width:128px;background-size:160px auto}.onboarding-character{padding:12px 4px}.onboarding-card{padding:12px}}
+
+/* ---------- onboarding as a scene at the town gate (onboarding_scene.js) ---------- */
+body[data-growth-museum="onboarding"] { min-height: 100svh; background: var(--w-night); }
+.ob-scene { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+.ob-art {
+  position: absolute; inset: 0; background: center 60% / cover no-repeat; image-rendering: pixelated;
+  filter: brightness(0.7) saturate(1.05);
+}
+.ob-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(20 12 34 / 0.35), rgb(20 12 34 / 0.15) 40%, rgb(20 12 34 / 0.55)); }
+/* the two door leaves slide open on arrival */
+.ob-door { position: absolute; top: 0; bottom: 0; width: 50.5%; background: repeating-linear-gradient(90deg, #6b3f22 0 22px, #5a331b 22px 26px); box-shadow: inset 0 0 0 6px #3a1d0c; transition: transform 1.2s steps(12); }
+.ob-door--l { left: 0; }
+.ob-door--r { right: 0; }
+.ob-open .ob-door--l { transform: translateX(-102%); }
+.ob-open .ob-door--r { transform: translateX(102%); }
+.ob-runner { position: absolute; left: 50%; bottom: 6vh; width: 128px; height: 128px; transform: translate(-50%, 0); image-rendering: pixelated; opacity: 0; }
+.ob-open .ob-runner { opacity: 1; animation: ob-run 1.4s steps(14) both; }
+@keyframes ob-run { from { bottom: 38vh; transform: translate(-50%, 0) scale(0.45); } }
+body[data-growth-museum="onboarding"] .w-hud, body[data-growth-museum="onboarding"] .w-main { position: relative; z-index: 1; }
+body[data-growth-museum="onboarding"] .w-main { padding-bottom: 160px; }
+.ob-opening .w-main { opacity: 0; }
+.ob-open .w-main { opacity: 1; transition: opacity 0.4s steps(4) 0.6s; }
+
+/* step markers become flags along a path */
+.onboarding-steps { justify-content: center; gap: 0; }
+.onboarding-steps li { position: relative; padding: 6px 14px 6px 34px; color: #e8d5b5; }
+.onboarding-steps li::before { content: "⚑"; position: absolute; left: 10px; color: #8a6a4a; }
+.onboarding-steps li + li { margin-left: 18px; }
+.onboarding-steps li + li::after { content: ""; position: absolute; left: -22px; top: 50%; width: 22px; border-top: 3px dotted #b08a4f; }
+.onboarding-steps [aria-current="step"] { color: var(--w-gold); text-decoration: none; }
+.onboarding-steps [aria-current="step"]::before { color: var(--w-gold); animation: ob-flag 0.6s steps(2) infinite; }
+@keyframes ob-flag { 50% { transform: translateY(-3px); } }
+
+/* the card is a parchment notice on the gate */
+.onboarding-card { background: linear-gradient(180deg, #fff6e3, #f0dcb6); color: #3a1d0c; border: 4px solid #6b3f22; box-shadow: 0 8px 0 #2a1600; }
+.onboarding-card h2 { font-family: var(--w-pixel); color: #3a1d0c; }
+
+/* starters line up on pedestals; the chosen one gets a spotlight */
+.onboarding-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: end; margin-top: 64px; }
+.onboarding-character { position: relative; background: none; border: 0; color: #3a1d0c; padding: 8px 2px 4px; }
+.onboarding-character[aria-pressed="true"] { background: radial-gradient(ellipse 60% 70% at 50% 75%, rgb(255 214 120 / 0.55), transparent 70%); }
+.onboarding-character[aria-pressed="true"] .onboarding-pedestal img { animation: onboarding-hop 0.5s steps(4) 2; }
+.onboarding-pedestal { width: 100%; min-height: 200px; background-size: contain; }
+.onboarding-pedestal img { width: 112px; height: 168px; left: calc(50% - 56px); }
+.onboarding-grid { position: relative; }
+.ob-bubble {
+  position: absolute; left: 50%; top: -10px; transform: translate(-50%, -100%); z-index: 2;
+  width: max-content; max-width: min(360px, 92%); text-align: center; padding: 6px 10px; font: 14px/1.4 var(--w-text);
+  background: #fff8e6; color: #3a1d0c; border: 2px solid #3a1d0c; border-radius: 8px;
+  animation: ob-pop 0.3s steps(3) both;
+}
+.ob-bubble::after { content: ""; position: absolute; left: 50%; bottom: -8px; border: 6px solid transparent; border-top-color: #3a1d0c; transform: translateX(-50%); }
+@keyframes ob-pop { from { scale: 0.3; } }
+.onboarding-line { display: none; }
+
+/* the nickname is carved into a wooden nameplate */
+.ob-plate input {
+  font: 26px var(--w-pixel); text-align: center; color: #ffe3a4; letter-spacing: 0.12em;
+  background: repeating-linear-gradient(0deg, #7a4a28 0 8px, #6b3f22 8px 10px); border: 4px solid #3a1d0c;
+  box-shadow: inset 0 3px 0 rgb(0 0 0 / 0.35), 0 4px 0 #2a1600; text-shadow: 0 -2px 0 #2a1600;
+}
+.ob-plate.is-carving input { animation: ob-carve 0.25s steps(3); }
+@keyframes ob-carve { 50% { text-shadow: 0 0 8px #ffd27a, 0 -2px 0 #2a1600; } }
+
+/* the first habit is the first commission pinned to the board */
+.onboarding-habits { border: 0; padding: 0; }
+.onboarding-habits label {
+  padding: 8px 14px; background: #fff8e6; border: 2px solid #8a5a34; box-shadow: 0 3px 0 rgb(0 0 0 / 0.25);
+  font-family: var(--w-pixel); cursor: pointer; rotate: -1.5deg;
+}
+.onboarding-habits label:nth-of-type(even) { rotate: 1.5deg; }
+.onboarding-habits label:has(input:checked) { background: #ffe3a4; border-color: #c4710b; }
+.onboarding-field textarea { background: #fffaf0; border: 2px dashed #8a5a34; font-size: 18px; }
+
+@media (max-width: 860px) {
+  .onboarding-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .onboarding-pedestal { min-height: 170px; }
+  .onboarding-pedestal img { width: 96px; height: 144px; left: calc(50% - 48px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ob-door { display: none; }
+  .ob-open .ob-runner, .onboarding-steps [aria-current="step"]::before, .ob-bubble, .ob-plate.is-carving input,
+  .onboarding-character[aria-pressed="true"] .onboarding-pedestal img { animation: none; }
+  .ob-open .w-main { transition: none; }
+}
