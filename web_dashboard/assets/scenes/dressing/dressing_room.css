@@ -27,10 +27,12 @@
 .dr-garment.is-worn { opacity: 0.35; }
 @keyframes dr-swing { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
 
+/* Along the top of the room (the wall and window), so you still see the
+   character and the mirror below while you pick. */
 .dr-rack {
   position: absolute;
   left: 50%;
-  bottom: 12px;
+  top: 12px;
   transform: translateX(-50%);
   width: min(720px, 94%);
   z-index: 300;
@@ -39,7 +41,7 @@
   padding: 10px 12px 12px;
   animation: dr-rise 0.4s steps(5) both;
 }
-@keyframes dr-rise { from { transform: translate(-50%, 40%); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
+@keyframes dr-rise { from { transform: translate(-50%, -40%); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
 .dr-tabs { display: flex; gap: 6px; flex-wrap: nowrap; }
 .dr-tabs .dr-tab { flex: 1 1 0; width: auto; min-width: 0; padding-inline: 4px; white-space: nowrap; }
 .dr-tab[aria-selected="true"] { background: var(--w-gold, #ffc54d); }
