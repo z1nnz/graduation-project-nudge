@@ -162,8 +162,8 @@ abstract class SceneRoomController {
 }
 
 /// A facility room: generated art, glowing objects with wooden signs, an NPC
-/// who talks, ambient life and reward bursts. The art is fitted whole (never
-/// cropped) and a blurred copy fills the rest of the screen.
+/// who talks, ambient life and reward bursts. The art covers the screen with a
+/// small crop at the edges and a blurred copy fills any rest.
 class SceneRoom extends StatefulWidget {
   const SceneRoom({
     super.key,
@@ -384,17 +384,36 @@ class SceneRoomState extends State<SceneRoom>
   Rect? _rectFor(SceneObject o) => _isWide ? widget.wide!.rects[o.id] : o.rect;
 
   Rect _fit(Size box) {
-    // Fit the whole art; leave room for the title bar on top.
+    // Cover the screen below the title bar, as the Web rooms do: crop at most
+    // ~8% per side (~18% on tall phones) and ~11% top and bottom, so objects
+    // near the edges stay reachable; the blurred copy fills any rest.
     const top = 64.0;
     final avail = Size(box.width, math.max(1, box.height - top));
-    var w = avail.width, h = w / _aspect;
-    if (h > avail.height) {
-      h = avail.height;
+    var w = math.max(avail.width, avail.height * _aspect), h = w / _aspect;
+    final maxW = avail.width * (avail.height > avail.width ? 1.36 : 1.16);
+    if (w > maxW) {
+      w = maxW;
+      h = w / _aspect;
+    }
+    if (h > avail.height * 1.22) {
+      h = avail.height * 1.22;
       w = h * _aspect;
     }
     return Rect.fromLTWH(
       (box.width - w) / 2,
       top + (avail.height - h) / 2,
+      w,
+      h,
+    );
+  }
+
+  /// Keeps a hotspot on screen when the art's edge is cropped.
+  static Rect _reachable(Rect r, Size screen) {
+    final w = math.min(r.width, screen.width),
+        h = math.min(r.height, screen.height);
+    return Rect.fromLTWH(
+      r.left.clamp(0.0, screen.width - w),
+      r.top.clamp(0.0, screen.height - h),
       w,
       h,
     );
@@ -465,11 +484,16 @@ class SceneRoomState extends State<SceneRoom>
               ),
               for (final o in widget.objects)
                 if (_rectFor(o) case final r?)
-                  Positioned(
-                    left: art.left + r.left * art.width,
-                    top: art.top + r.top * art.height,
-                    width: math.max(44, r.width * art.width),
-                    height: math.max(44, r.height * art.height),
+                  Positioned.fromRect(
+                    rect: _reachable(
+                      Rect.fromLTWH(
+                        art.left + r.left * art.width,
+                        art.top + r.top * art.height,
+                        math.max(44, r.width * art.width),
+                        math.max(44, r.height * art.height),
+                      ),
+                      size,
+                    ),
                     child: _ObjectHotspot(
                       object: o,
                       frame: _frame,

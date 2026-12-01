@@ -41,15 +41,11 @@ body[data-page="privacy"] :is(main, .room-panel) small {
   font-size: 14px;
 }
 @media (max-width: 480px) {
-  body[data-town-gate="login"] .gate-top {
-    flex-wrap: wrap;
-  }
   body[data-town-gate="login"] .gate-top h1 {
     white-space: nowrap;
   }
-  body[data-town-gate="login"] .gate-brand {
-    width: 100%;
-    text-align: center;
+  body[data-town-gate="login"] .gate-top a.gate-brand {
+    display: none;
   }
 }
 body.w-page .studio-seal-dialog p {

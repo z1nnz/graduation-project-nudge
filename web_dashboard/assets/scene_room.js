@@ -204,6 +204,15 @@
     return root.innerWidth >= 860 && root.innerWidth / Math.max(1, root.innerHeight) >= 1.05 ? 'wide' : 'tall';
   }
 
+  /** An object's [x, y, w, h] (fractions of the art), moved just enough to stay on
+   *  screen when the art's edges are cropped. frame/screen are pixel boxes. */
+  function reachable(r, frame, screen) {
+    const w = Math.min(r[2], screen.width / frame.width), h = Math.min(r[3], screen.height / frame.height);
+    const x = Math.min(Math.max(r[0], -frame.left / frame.width), (screen.width - frame.left) / frame.width - w);
+    const y = Math.min(Math.max(r[1], -frame.top / frame.height), (screen.height - frame.top) / frame.height - h);
+    return [x, y, w, h];
+  }
+
   function mount(options) {
     const {
       host, title, npc, npcSize = 128, greeting = [], tips = [], objects = [], panelVariant = 'parchment',
@@ -349,7 +358,7 @@
       for (const w of walkers) placeWalker(w, 0);
       options.onLayout?.(key, api);
     }
-    // Fill the screen below the HUD: cover it, cropping at most ~8% per side
+    // Fill the screen below the HUD: cover it, cropping at most ~8% per side (~18% on phones)
     // so objects near the edges stay reachable.
     function fit() {
       const top = Math.max(0, stage.getBoundingClientRect().top + root.scrollY);
@@ -358,12 +367,20 @@
       stage.style.height = sh + 'px';
       const a = layout.aspect;
       let w = Math.max(sw, sh * a), h = w / a;
-      if (w > sw * 1.16) { w = sw * 1.16; h = w / a; }
+      const maxW = sw * (sh > sw ? 1.36 : 1.16); // phones may crop the sides a little more
+      if (w > maxW) { w = maxW; h = w / a; }
       if (h > sh * 1.22) { h = sh * 1.22; w = h * a; }
       frame.style.width = Math.round(w) + 'px';
       frame.style.height = Math.round(h) + 'px';
       frame.style.left = Math.round((sw - w) / 2) + 'px';
       frame.style.top = Math.round((sh - h) / 2) + 'px';
+      const box = { left: Math.round((sw - w) / 2), top: Math.round((sh - h) / 2), width: Math.round(w), height: Math.round(h) };
+      for (const [id, b] of buttons) {
+        const r = layout.rects?.[id];
+        if (!r) continue;
+        const [x, y, rw, rh] = reachable(r, box, { width: sw, height: sh });
+        Object.assign(b.style, { left: x * 100 + '%', top: y * 100 + '%', width: rw * 100 + '%', height: rh * 100 + '%' });
+      }
       const next = Math.max(0.6, Math.min(1.4, Math.min(w, h * 1.5) / 1100));
       frame.style.setProperty('--room-scale', String(next));
       if (!player || Math.abs(next - scale) > 0.04) {
@@ -538,5 +555,5 @@
     return Object.freeze(api);
   }
 
-  root.NudgeSceneRoom = Object.freeze({ mount, layoutKey, EFFECTS: Object.keys(EFFECTS) });
+  root.NudgeSceneRoom = Object.freeze({ mount, layoutKey, reachable, EFFECTS: Object.keys(EFFECTS) });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
