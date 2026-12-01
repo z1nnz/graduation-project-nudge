@@ -21,6 +21,8 @@
 
   const life = root.NudgeWorldLife?.attach(room, {
     player: 'layered', // the dressing room shows the layered character you dress
+    // The mirror and the rack are props over the art: they move themselves.
+    pieceNode: id => (id === 'mirror' ? mirrorImg : id === 'rack' ? rackImg : null),
     playerScale: 1,
     playerScaleMin: 1,
     layouts: {
@@ -188,6 +190,8 @@
   inner.append(front, back);
   flip.append(inner);
   flip.hidden = true;
+  flip.dataset.roomHidden = '1'; // the room panel hides it again on close
+  back.hidden = true; // one face at a time, so the front keeps its own height
   room.stage.after(flip);
   let cardAvatar = null;
   const sync = () => {
@@ -195,9 +199,25 @@
     fSign.textContent = doc.getElementById('profileMainSignature')?.textContent || '';
     fTitle.textContent = doc.getElementById('profileMainBadge')?.textContent?.trim() || '小鎮居民';
   };
+  let turnTimer = 0;
+  const stillCard = () => Boolean(root.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  function showSide(toBackSide) {
+    root.clearTimeout(turnTimer);
+    front.hidden = toBackSide;
+    back.hidden = !toBackSide;
+    flip.classList.toggle('is-flipped', toBackSide);
+  }
   function turn(toBackSide) {
     root.NudgeSfx?.play('page');
-    flip.classList.toggle('is-flipped', toBackSide);
+    if (stillCard()) showSide(toBackSide);
+    else {
+      // Both faces show while the card turns; the hidden one goes after.
+      root.clearTimeout(turnTimer);
+      front.hidden = false;
+      back.hidden = false;
+      flip.classList.toggle('is-flipped', toBackSide);
+      turnTimer = root.setTimeout(() => showSide(toBackSide), 520);
+    }
     (toBackSide ? toFront : toBack).focus();
   }
   toBack.addEventListener('click', () => turn(true));
@@ -207,7 +227,7 @@
     if (profile) profile.hidden = false;
     cardAvatar?.destroy();
     cardAvatar = A.create(portrait, { look: A.loadLook(), scale: 1, animation: 'wave' });
-    flip.classList.remove('is-flipped');
+    showSide(false);
     room.openPanel({ title: '名片', content: flip, from: room.object('card'), onClose: () => { cardAvatar?.destroy(); cardAvatar = null; } });
   }
 

@@ -77,3 +77,14 @@ test('every game, old and new, gets its own three-layer level scene', () => {
   const html = read('web_dashboard/arcade.html');
   assert.ok(html.indexOf('scenes/stage/world_life.js') < html.indexOf('arcade_levels.js'));
 });
+
+test('games read ctx.reducedMotion as the boolean the arcade passes, never call it', () => {
+  // arcade.js hands every game `reducedMotion: Boolean(...)`; calling it threw
+  // "reducedMotion is not a function" and the new games never started.
+  const arcade = read('web_dashboard/assets/arcade.js');
+  assert.match(arcade, /const reducedMotion = Boolean\(/);
+  assert.match(arcade, /const ctx = \{\s*reducedMotion,/);
+  for (const f of ['web_dashboard/assets/arcade_more_games.js', 'web_dashboard/assets/arcade_games.js']) {
+    assert.doesNotMatch(read(f), /reducedMotion\s*(\?\.)?\(/, `${f} calls reducedMotion()`);
+  }
+});

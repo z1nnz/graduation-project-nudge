@@ -116,3 +116,7 @@
   .wl-piece, .wl-emote, .room-npc .room-npc-body, .wl-stage .room-frame, [data-kind="companion"] { animation: none !important; }
   .wl-light { transition: none; }
 }
+
+/* styles.css colours every <p> with the page's light --muted, which left
+   the NPC's line cream on the parchment dialog; keep the dialog's ink. */
+.w-npc-dialog__text { color: inherit; }

@@ -325,10 +325,27 @@
     }
 
     // ---- object pieces: the object itself moves ----
+    // A copy of that part of the room art plays the motion. It sits just
+    // under the player, who has walked up to it, so it never covers them.
+    // Objects drawn as their own prop on top of the art (config.pieceNode)
+    // move that prop instead, since the art behind it is empty.
     function piece(id, kind = 'pop') {
+      if (reduced()) return null;
+      const own = config.pieceNode?.(id);
+      if (own) {
+        const cls = `wl-piece--${kind}`;
+        own.classList.remove(cls);
+        void own.offsetWidth;
+        own.classList.add(cls);
+        const done = () => own.classList.remove(cls);
+        own.addEventListener('animationend', done, { once: true });
+        root.setTimeout(done, 1400);
+        return own;
+      }
       const r = L().rects[id] || room.layout && config.layouts?.[key]?.rects?.[id];
-      if (!r || reduced()) return null;
+      if (!r) return null;
       const p = el('span', `wl-piece wl-piece--${kind}`, { 'aria-hidden': 'true' });
+      p.style.zIndex = String(Math.max(1, (parseInt(pNode.style.zIndex, 10) || 120) - 1));
       p.style.left = r[0] * 100 + '%';
       p.style.top = r[1] * 100 + '%';
       p.style.width = r[2] * 100 + '%';

@@ -147,7 +147,7 @@
       desc: '夜晚的草地上，點正在發亮的螢火蟲把牠收進燈籠。快速連續抓到會有連擊加分，45 秒。',
       controls: '點螢火蟲，或用方向鍵移動網子、空白鍵抓。Esc 或 P 暫停。',
       bestLines: rec => (rec.default ? [`最高光點 ${rec.default.score}`] : []),
-      enter(c) { ctx = c; s = core.newFireflies(Date.now() % 100000); pops = []; fit(canvas); hud(); ctx.setHint('等螢火蟲亮起來再點牠！'); draw(c.reducedMotion?.()); },
+      enter(c) { ctx = c; s = core.newFireflies(Date.now() % 100000); pops = []; fit(canvas); hud(); ctx.setHint('等螢火蟲亮起來再點牠！'); draw(c.reducedMotion === true); },
       resize() { fit(canvas); },
       focusTarget: () => canvas,
       tick(now, dtMs) {
@@ -155,7 +155,7 @@
         const before = Math.ceil((core.FIREFLY.MS - s.t) / 1000);
         core.stepFireflies(s, dtMs);
         if (Math.ceil((core.FIREFLY.MS - s.t) / 1000) !== before) hud();
-        draw(ctx.reducedMotion?.());
+        draw(ctx.reducedMotion === true);
         if (s.done) complete('time');
       },
       end(reason) { complete(reason); },
@@ -237,7 +237,7 @@
       desc: '看星星依序亮起，再照同樣的順序點回去。每過一夜多一顆星，失誤兩次就天亮了。',
       controls: '點星星，或用方向鍵選星、空白鍵連線。Esc 或 P 暫停。',
       bestLines: rec => (rec.default ? [`最多連線 ${rec.default.score} 條`] : []),
-      enter(c) { ctx = c; s = core.newConstellation(Date.now() % 100000); focus = 0; pops = []; fit(canvas); hud(); say('先看清楚星星亮起的順序。'); draw(c.reducedMotion?.()); },
+      enter(c) { ctx = c; s = core.newConstellation(Date.now() % 100000); focus = 0; pops = []; fit(canvas); hud(); say('先看清楚星星亮起的順序。'); draw(c.reducedMotion === true); },
       resize() { fit(canvas); },
       focusTarget: () => canvas,
       tick(now, dtMs) {
@@ -245,7 +245,7 @@
         const was = s.phase;
         core.stepConstellation(s, dtMs);
         if (was === 'show' && s.phase === 'input') say('換你了！照順序點星星。');
-        draw(ctx.reducedMotion?.());
+        draw(ctx.reducedMotion === true);
         if (s.done) complete('time');
       },
       end(reason) { complete(reason); },

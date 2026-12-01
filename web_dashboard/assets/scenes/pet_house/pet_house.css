@@ -10,6 +10,8 @@
 }
 @keyframes ph-in { from { clip-path: inset(0 50% 0 50%); } to { clip-path: inset(0); } }
 body.ph-open { overflow: hidden; }
+/* The NPC line box lives on <body> under this overlay; lift it above. */
+body.ph-open .w-npc-dialog { z-index: 950; }
 .ph-bar {
   display: flex;
   align-items: center;
