@@ -253,6 +253,8 @@
     return Math.min(1, Math.max(canvas.clientWidth / MAP_W, canvas.clientHeight / MAP_H) / fit);
   }
   function setZoom(z) { state.zoom = Math.min(1.8, Math.max(minZoom(), z)); }
+  /** Phone start zoom: the map drawn at about 1.3x, so the player is ~58 px tall. */
+  function phoneZoom() { const fit = baseFit(); return fit ? 1.3 / fit : 1; }
   function toScreen(p) {
     const s = scale();
     return { x: (p.x - state.camera.x) * s + canvas.clientWidth / 2, y: (p.y - state.camera.y) * s + canvas.clientHeight / 2 };
@@ -281,15 +283,16 @@
     canvas.width = Math.round(canvas.clientWidth * dpr);
     canvas.height = Math.round(canvas.clientHeight * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    // Phones start zoomed out so nearby buildings are on screen.
     // #200 H1: desktop (wide) and phone (tall) compositions.
     const layout = worldCore?.layoutFor(canvas.clientWidth, canvas.clientHeight);
     if (layout) doc.body.dataset.townLayout = layout.name;
-    if (!zoomTouched) state.zoom = canvas.clientWidth < 560 ? minZoom() : 1;
+    // Phones start close enough that people read at game size (the camera
+    // follows the player), like the desktop view does.
+    if (!zoomTouched) setZoom(canvas.clientWidth < 560 ? phoneZoom() : 1);
     else setZoom(state.zoom);
-    // On phones the tool bar spans the screen; keep building labels below it.
-    const tools = doc.querySelector('.town-hud-tools')?.getBoundingClientRect?.();
-    labelTop = tools && tools.width > canvas.clientWidth * 0.6 ? Math.max(64, tools.bottom + 36) : 64;
+    // Keep building signs below the top bar.
+    const bar = doc.querySelector('.town-hud-identity')?.getBoundingClientRect?.();
+    labelTop = bar ? Math.max(64, bar.bottom + 30) : 64;
   }
 
   // ---------- interaction ----------
@@ -855,13 +858,25 @@
     }
     if (view) worldView.drawFront(ctx, view, mid, now);
     root.NudgeTownHud?.setPlayer(state.player, now);
-    for (const b of BUILDINGS) {
+    // Signs never pile up: the building nearest the player keeps its sign and
+    // any sign that would overlap one already placed is hidden this frame.
+    const placed = [];
+    const order = BUILDINGS.map(b => ({ b, d: Math.hypot(b.door.x - state.player.x, b.door.y - state.player.y) }))
+      .sort((a, c) => (a.b === state.near ? -1 : c.b === state.near ? 1 : a.d - c.d));
+    for (const { b } of order) {
       const p = toScreen(b.label);
       const el = labels.get(b.id);
-      el.style.left = `${p.x}px`;
-      el.style.top = `${Math.max(labelTop, p.y)}px`;
+      const x = p.x, y = Math.max(labelTop, p.y);
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
       el.classList.toggle('is-near', state.near === b);
       el.classList.toggle('is-hovered', state.hovered === b);
+      const lw = el.offsetWidth || 80, lh = el.offsetHeight || 24;
+      const box = { l: x - lw / 2 - 4, r: x + lw / 2 + 4, t: y - lh - 2, b: y + 2 };
+      const off = box.r < 0 || box.l > w || box.b < 0 || box.t > h;
+      const clash = placed.some(o => box.l < o.r && box.r > o.l && box.t < o.b && box.b > o.t);
+      el.style.visibility = clash && state.near !== b ? 'hidden' : '';
+      if (!clash && !off) placed.push(box);
     }
     for (const actor of actors) {
       const p = toScreen({ x: actor.x * MAP_W, y: actor.y * MAP_H });
@@ -975,6 +990,9 @@
   });
 
   root.addEventListener('resize', resize);
+  // Phone toolbars that slide away change the canvas size without a window
+  // resize; redraw at the new size so nothing is stretched.
+  if (root.ResizeObserver) new root.ResizeObserver(() => resize()).observe(canvas);
   doc.addEventListener('firebase-ready', connect);
   if (!ctx) enterStatic('這個瀏覽器無法顯示小鎮地圖');
   resize();

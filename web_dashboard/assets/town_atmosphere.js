@@ -102,7 +102,7 @@
         }),
         image = imageFor(actor),
         size = Math.round(
-          (actor.character ? 64 : 40) * Math.max(0.8, view.scale),
+          (actor.character ? 64 : 52) * Math.max(0.8, view.scale),
         );
       if (!image.complete || !image.naturalWidth) continue;
       if (actor.character) {
@@ -123,14 +123,11 @@
           size,
           size,
         );
-      } else
-        ctx.drawImage(
-          image,
-          Math.round(q.x - size / 2),
-          Math.round(q.y - size),
-          size,
-          size,
-        );
+      } else {
+        // Keep the picture's own shape (the owl is taller than wide).
+        const w = Math.round(size * image.naturalWidth / image.naturalHeight);
+        ctx.drawImage(image, Math.round(q.x - w / 2), Math.round(q.y - size), w, size);
+      }
     }
   }
   function create() {
@@ -286,28 +283,7 @@
             }
           });
         }
-        // Fountain in the plaza: a pixel jet with droplets falling back into
-        // the star basin and a ripple ring. Frozen mid-arc for reduced motion.
-        {
-          const jet = point(0.4775, 0.5), basin = point(0.4775, 0.536);
-          const scale = Math.max(0.6, view.width / 1400);
-          const tick = view.reducedMotion ? 3 : now / 100;
-          paint(ctx, "#dff3ff", 0.85, () => {
-            for (let i = 0; i < 18; i++) {
-              const t = ((tick * 0.9 + i * 1.3) % 10) / 10;
-              const side = i % 2 ? 1 : -1, spread = 8 + (i % 6) * 5;
-              const x = jet.x + side * spread * t * scale;
-              const y = jet.y - (34 * t - 40 * t * t) * scale;
-              ctx.fillRect(Math.round(x), Math.round(y), 3, 4);
-            }
-          });
-          const ring = (tick % 12) / 12;
-          paint(ctx, "#c9e9ff", 0.45 * (1 - ring), () => {
-            const rx = (8 + ring * 26) * scale, ry = rx * 0.35;
-            ctx.fillRect(Math.round(basin.x - rx), Math.round(basin.y - ry), Math.round(rx * 2), 1);
-            ctx.fillRect(Math.round(basin.x - rx), Math.round(basin.y + ry), Math.round(rx * 2), 1);
-          });
-        }
+        // The plaza fountain is drawn by town_world.js (one renderer, scaled with the map).
         // Lamps and house windows breathe all day, brighter after dark.
         if (!["night", "dusk"].includes(phase.name)) {
           for (const [i, [x, y]] of [...lamps, ...windows].entries()) {
@@ -374,7 +350,6 @@
           [0.05, 0.9],
           [0.15, 0.92],
           [0.28, 0.96],
-          [0.48, 0.52],
         ]) {
           const q = point(x, y),
             s = view.reducedMotion ? 0 : Math.floor(now / 150) % 6;
