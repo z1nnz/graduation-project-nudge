@@ -6,13 +6,16 @@ The companion sheet drawn before (assets/characters/companion/sheet.webp,
 128 px cells) stays the base, so the player looks exactly like it. Layers:
 
   body       the companion itself; hair recoloured for the other hair colours
-  outfit     only the jacket and shorts pixels, recoloured per colourway
+  outfit     only the jacket pixels, recoloured per colourway
   headwear   hats drawn per frame on top of the hair (the star clip is the
              companion's own; hats come off while sleeping)
   accessory  the scarf is the companion's own; round glasses sit on the eyes
 
 Regions are found per frame: hair is blue above the chin line, the jacket is
-blue below it, the shorts are the cream band above the boots. A "turn" row
+blue below it. Lying down (sleep) the hair is the largest connected blue patch
+instead, since no straight line splits it from the backpack. The cream shorts
+stay as drawn: their shading shares colours with the socks and boot cuffs, so
+recolouring them leaves spots. A "turn" row
 (facing down, right, up, left) is added from the walk rows. Sheets go to
 web_dashboard/assets/characters/player/ and assets/characters/player/ with
 player.json.
@@ -52,13 +55,13 @@ ALIASES = {
 }
 
 HAIRS = [('navy', '夜空藍髮', None), ('chestnut', '栗子棕髮', (0.065, 0.62, 1.15, True)), ('rose', '莓果粉髮', (0.93, 0.42, 1.45, True))]
-OUTFITS = [  # id, name, jacket (hue, sat scale, value scale) or None, shorts (hue, sat, value) or None
-    ('adventurer', '冒險藍外套', None, None),
-    ('forest', '森林綠外套', (0.31, 1.0, 1.05), None),
-    ('sunset', '晚霞紅外套', (0.99, 1.05, 1.05), None),
-    ('starnight', '星夜紫外套', (0.78, 1.0, 1.0), (0.78, 0.25, 0.95)),
-    ('sunny', '晨光黃外套', (0.13, 0.85, 2.1), None),
-    ('snow', '雪原白外套', (0.6, 0.12, 1.75), (0.62, 0.55, 0.62)),
+OUTFITS = [  # id, name, jacket (hue, sat scale, value scale) or None
+    ('adventurer', '冒險藍外套', None),
+    ('forest', '森林綠外套', (0.31, 1.0, 1.05)),
+    ('sunset', '晚霞紅外套', (0.99, 1.05, 1.05)),
+    ('starnight', '星夜紫外套', (0.78, 1.0, 1.0)),
+    ('sunny', '晨光黃外套', (0.13, 0.85, 2.1)),
+    ('snow', '雪原白外套', (0.6, 0.12, 1.75)),
 ]
 HEADWEAR = [('starclip', '星星髮夾'), ('strawhat', '向陽草帽'), ('wizard', '星光巫師帽'),
             ('catears', '貓耳髮箍'), ('beanie', '暖暖毛線帽'), ('flowers', '春日花冠')]
@@ -79,6 +82,41 @@ def hsv(a):
     return (h / 6) % 1, s, v
 
 
+def components(mask):
+    """4-connected labels of a boolean mask: (labels, count)."""
+    lab = np.zeros(mask.shape, int)
+    n = 0
+    for y, x in zip(*np.where(mask)):
+        if lab[y, x]:
+            continue
+        n += 1
+        lab[y, x] = n
+        stack = [(y, x)]
+        while stack:
+            cy, cx = stack.pop()
+            for ny, nx in ((cy + 1, cx), (cy - 1, cx), (cy, cx + 1), (cy, cx - 1)):
+                if 0 <= ny < mask.shape[0] and 0 <= nx < mask.shape[1] and mask[ny, nx] and not lab[ny, nx]:
+                    lab[ny, nx] = n
+                    stack.append((ny, nx))
+    return lab, n
+
+
+def sleeping_hair(blue):
+    """The largest blue patch, plus small specks inside its box."""
+    lab, n = components(blue)
+    if not n:
+        return blue
+    sizes = np.bincount(lab.ravel())[1:]
+    big = lab == int(np.argmax(sizes)) + 1
+    ys, xs = np.where(big)
+    hair = big.copy()
+    for i in range(1, n + 1):
+        cy, cx = np.where(lab == i)
+        if cy.min() >= ys.min() and cy.max() <= ys.max() and cx.min() >= xs.min() and cx.max() <= xs.max() and len(cy) < 40:
+            hair |= lab == i
+    return hair
+
+
 def regions(cell, row):
     a = cell[..., 3] > 0
     h, s, v = hsv(cell)
@@ -88,20 +126,14 @@ def regions(cell, row):
     top, left, right = ys[0], xs[0], xs[-1]
     yy, xx = np.mgrid[0:CELL, 0:CELL]
     if row == 'sleep':  # lying, head on the left
-        head = xx < left + 0.42 * (right - left)
-        hair = blue & head
-        jacket = blue & ~head
-        cream = (s < 0.28) & (v > 0.72) & a
-        shorts = cream & (xx > left + 0.62 * (right - left)) & (xx < left + 0.82 * (right - left))
+        hair = sleeping_hair(blue)
     else:
         chin = top + 0.36 * (FOOT - top)
         hair = blue & (yy < chin)
-        jacket = blue & (yy >= chin)
-        cream = (s < 0.28) & (v > 0.72) & a
-        shorts = cream & (yy > top + 0.7 * (FOOT - top)) & (yy < top + 0.83 * (FOOT - top))
+    jacket = blue & ~hair
     hb = np.argwhere(hair)
     head_box = (hb[:, 1].min(), hb[:, 0].min(), hb[:, 1].max(), hb[:, 0].max()) if len(hb) else (left, top, right, top + 30)
-    return {'hair': hair, 'jacket': jacket, 'shorts': shorts, 'head': head_box, 'top': top, 'h': h, 's': s, 'v': v}
+    return {'hair': hair, 'jacket': jacket, 'head': head_box, 'top': top, 'h': h, 's': s, 'v': v}
 
 
 def recolor(cell, mask, R, hue, sat, val, absolute_sat=False):
@@ -159,19 +191,23 @@ def hat(kind, box, side, flip):
             L.part(m, fur, shade=(200, 194, 190), ring_color=dp.darken(fur, 0.45))
             L.fill(m & dp.shift(m, 2, 0) & dp.shift(m, -2, 0) & dp.shift(m, 0, 2), inner)
         L.fill(R(x0 + 4, y0 + 6, x1 - 4, y0 + 7), (70, 60, 70))
-    elif kind == 'beanie':
+    elif kind == 'beanie':  # a round knit cap hugging the head, cuff above the brows
         knit, sh, cuff = (96, 168, 150), (62, 120, 108), (168, 214, 196)
+        top, cy = y0 - 6, y0 + 15  # dome top, cuff top (hat y0 sits 9 px into the hair)
+        half0 = w // 2 - 1
         dome = dp.empty()
-        for k in range(18):
-            t = k / 17
-            half = int((w / 2 + 3) * (0.55 + 0.45 * np.sin(t * np.pi / 2)))
-            dome |= R(cx - half, y0 - 4 + k, cx + half, y0 - 4 + k)
+        for y in range(top, cy + 1):
+            t = (y - top) / (cy - top)
+            half = int(half0 * np.sqrt(max(0.0, 1 - (1 - t) ** 2)))
+            if half > 0:
+                dome |= R(cx - half, y, cx + half, y)
         L.part(dome, knit, shade=sh, ring_color=dp.darken(sh, 0.5))
-        L.fill(dp.pix([(cx - w // 2 + k * 4, y0 + 2 + (k % 3) * 3) for k in range(w // 4 + 1)]), sh)
-        cm = R(x0 - 3, y0 + 13, x1 + 3, y0 + 18)
+        for k in range(-3, 4):
+            L.fill(dp.pix([(cx + k * 6, y) for y in range(top + 6, cy, 2)]), sh)
+        cm = R(x0 + 1, cy - 1, x1 - 1, cy + 4) & ~dp.pix([(x0 + 1, cy - 1), (x1 - 1, cy - 1), (x0 + 1, cy + 4), (x1 - 1, cy + 4)])
         L.part(cm, cuff, shade=sh, ring_color=dp.darken(sh, 0.5))
-        L.fill(dp.pix([(x, y) for x in range(x0 - 2, x1 + 3, 2) for y in (y0 + 14, y0 + 16)]), knit)
-        L.part(R(cx - 5, y0 - 12, cx + 5, y0 - 4) & ~dp.pix([(cx - 5, y0 - 12), (cx + 5, y0 - 12), (cx - 5, y0 - 4), (cx + 5, y0 - 4)]),
+        L.fill(dp.pix([(x, y) for x in range(x0 + 3, x1 - 2, 2) for y in (cy + 1, cy + 3)]), knit)
+        L.part(R(cx - 4, top - 7, cx + 4, top + 1) & ~dp.pix([(cx - 4, top - 7), (cx + 4, top - 7), (cx - 4, top + 1), (cx + 4, top + 1)]),
                dp.WHITE, shade=(220, 214, 220), ring_color=(140, 130, 150))
     elif kind == 'flowers':
         leaf, leaf_sh = (98, 160, 80), (62, 112, 52)
@@ -246,14 +282,11 @@ def build(preview=None):
                     rc = recolor(cell, R['hair'], R, hue, sat, val, absolute_sat=absolute)
                     body[R['hair']] = rc[R['hair']]
                 sheet(f'body_{hid}')[oy:oy + CELL, ox:ox + CELL] = body
-            for oid, _, jacket, shorts in OUTFITS:
+            for oid, _, jacket in OUTFITS:
                 layer = np.zeros_like(cell)
                 if jacket:
                     rc = recolor(cell, R['jacket'], R, *jacket)
                     layer[R['jacket']] = rc[R['jacket']]
-                if shorts:
-                    rc = recolor(cell, R['shorts'], R, shorts[0], shorts[1], shorts[2], absolute_sat=True)
-                    layer[R['shorts']] = rc[R['shorts']]
                 sheet(f'outfit_{oid}')[oy:oy + CELL, ox:ox + CELL] = layer
             for hw, _ in HEADWEAR:
                 if hw == 'starclip' or name == 'sleep':
@@ -272,7 +305,7 @@ def build(preview=None):
         'aliases': ALIASES,
         'layers': {
             'body': [{'id': i, 'name': n, 'file': f'body_{i}.webp'} for i, n, _ in HAIRS],
-            'outfit': [{'id': i, 'name': n, 'file': f'outfit_{i}.webp'} for i, n, _, _ in OUTFITS],
+            'outfit': [{'id': i, 'name': n, 'file': f'outfit_{i}.webp'} for i, n, _ in OUTFITS],
             'headwear': [{'id': i, 'name': n, 'file': f'headwear_{i}.webp'} for i, n in HEADWEAR],
             'accessory': [{'id': i, 'name': n, 'file': f'accessory_{i}.webp'} for i, n in ACCESSORIES],
         },
