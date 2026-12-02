@@ -248,7 +248,9 @@ test('the #79 name/destination fixes are what players actually reach', () => {
   assert.ok(t.entries().some(e => e.href === 'planet.html'));
   t.building('你的小屋').click();
   assert.ok(!t.entries().some(e => e.href === 'personal.html'));
-  assert.ok(t.entries().some(e => e.href === 'personal-focus.html'));
+  assert.ok(!t.entries().some(e => e.href === 'personal-focus.html'));
+  t.entries().find(e => e.title === '看看專注書桌').control.click();
+  assert.equal(t.sceneCalls.at(-1).id, 'desk');
 });
 
 test('guests explore with no fake level and every login page says so', () => {
@@ -266,10 +268,11 @@ test('guests explore with no fake level and every login page says so', () => {
   assert.equal(t.storage.get('nudgePostLoginRedirect'), 'operations.html');
   t.building('委託告示板').click();
   const board = t.entries();
-  assert.ok(board.some(e => e.href === 'dashboard.html' && e.kind === 'open'), 'the public board page opens for guests');
+  assert.ok(board.some(e => e.href === 'weekly-planner.html' && e.kind === 'open'), 'guests can reach the planner sign-in prompt');
   const scene = board.find(e => e.title.startsWith('看告示板'));
-  assert.equal(scene.kind, 'login', 'in-town scenes need sign-in');
-  assert.equal(t.sceneCalls.length, 0);
+  assert.equal(scene.kind, 'open', 'guests can preview the board');
+  scene.control.click();
+  assert.equal(t.sceneCalls.at(-1).id, 'board');
 });
 
 test('signed-in identity shows the Cloud level and the garden follows it', () => {
@@ -398,10 +401,10 @@ test('first visit shows the skippable tour and Escape ends it for good', () => {
   assert.equal(t.storage.get('nudge_town_tour_done'), '1');
 });
 
-test('the public landing page offers 探索小鎮 and keeps 進入 Nudge', () => {
+test('the public landing page offers 探索小鎮 and a Web planning entry', () => {
   const index = fs.readFileSync('web_dashboard/index.html', 'utf8');
   assert.match(index, /<a\b[^>]*href="town.html"[^>]*>探索小鎮<\/a>/);
-  assert.match(index, /<a\b[^>]*href="dashboard.html"[^>]*>進入 Nudge<\/a>/);
+  assert.match(index, /<a\b[^>]*href="weekly-planner.html"[^>]*>排這週的任務<\/a>/);
   const townHrefs = [...index.matchAll(/<a\b[^>]*href="([^"]*town[^"]*)"/g)].map(m => m[1]);
   assert.ok(townHrefs.length >= 2);
   assert.deepEqual([...new Set(townHrefs)], ['town.html'], 'relative GitHub Pages paths');

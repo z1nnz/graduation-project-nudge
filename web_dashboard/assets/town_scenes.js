@@ -1,12 +1,7 @@
 (function (root) {
   'use strict';
-  // In-town scenes for the personal loop (#82 slice 2):
-  //   quest board -> focus desk -> Cloud confirmation -> companion feedback.
-  // Tasks go through window.queueWebTaskLedgerEvent and focus through
-  // window.queueWebStandaloneFocusLedgerEvent (both defined in app.js and
-  // backed by the Activity Ledger outbox). Celebration only follows a
-  // Cloud-written activity receipt for the same session; this file never
-  // writes Firestore and never computes coins or XP.
+  // The board leads to Web planning. The desk previews the companion scene
+  // and lets previously started Web sessions finish through the existing ledger.
   const routes = root.NudgeTownRoutes;
   const core = root.NudgeTownDeskCore;
   const doc = root.document;
@@ -34,12 +29,9 @@
   const state = {
     uid: null,
     user: null,
-    userError: false,
-    fromCache: false,
     latestReceipt: null,
     session: null,
     sessionReceipt: null,
-    taskWatch: new Map(), // taskId -> { status, correlationId, since, unsubscribe }
     busy: false,
     open: null, // 'board' | 'desk' | 'cabin'
     returnFocus: null,
@@ -48,7 +40,8 @@
   let unsubscribeUser = null;
   let unsubscribeLatest = null;
   let unsubscribeSessionReceipt = null;
-  let ticker = null;
+  let stopDeskPreview = null;
+  let previewGeneration = 0;
 
   // ---------- shell ----------
   const shell = h('section', {
@@ -75,16 +68,18 @@
   function open(kind, options = {}) {
     if (shell.hidden) state.returnFocus = options.returnFocus || doc.activeElement;
     state.open = kind;
+    say('');
     shell.hidden = false;
     doc.dispatchEvent(new CustomEvent('nudge-town-scene', { detail: { open: true, scene: kind } }));
     render();
-    (body.querySelector('button:not([disabled]), a') || closeButton).focus({ preventScroll: true });
+    (sceneControls()[0] || closeButton).focus({ preventScroll: true });
   }
 
   function close() {
     if (shell.hidden) return;
     shell.hidden = true;
     state.open = null;
+    cancelDeskPreview();
     if (state.session?.status === 'awaiting' && state.sessionReceipt) clearSession();
     doc.dispatchEvent(new CustomEvent('nudge-town-scene', { detail: { open: false } }));
     const back = state.returnFocus;
@@ -95,129 +90,54 @@
 
   function say(text) { live.textContent = text; }
 
+  function sceneControls() {
+    return [...body.querySelectorAll('button:not(:disabled), a')]
+      .filter(control => control.getClientRects().length);
+  }
+
+  function cancelDeskPreview() {
+    ++previewGeneration;
+    stopDeskPreview?.();
+    stopDeskPreview = null;
+  }
+
   function render() {
     if (shell.hidden) return;
+    // The public preview doesn't depend on live data after initialization.
+    if (state.open === 'desk' && !state.session && body.querySelector('.town-desk-preview')) return;
     // Keep keyboard focus on the same control when live data re-renders the scene.
     // A button that becomes disabled drops focus to <body>; pull it back into the scene.
-    const focusables = () => [...body.querySelectorAll('button:not(:disabled), a')];
     const active = doc.activeElement;
-    const focusedIndex = focusables().indexOf(active);
+    const focusedIndex = sceneControls().indexOf(active);
     const focusWasHere = focusedIndex >= 0 || !active || active === doc.body || shell.contains(active);
     paint();
     if (focusWasHere && !shell.contains(doc.activeElement)) {
-      const list = focusables();
+      const list = sceneControls();
       (list[Math.max(0, focusedIndex)] || list[0] || closeButton).focus({ preventScroll: true });
     }
   }
 
   function paint() {
+    cancelDeskPreview();
     body.textContent = '';
+    if (state.open === 'board') return renderBoard();
+    if (state.open === 'desk') return renderDesk();
     if (!state.uid) {
-      title.textContent = { board: '委託告示板', desk: '書桌', cabin: '你的小屋' }[state.open] || '小鎮';
+      title.textContent = '你的小屋';
       body.append(h('p', { text: '登入後才能看到你自己的任務與專注紀錄。' }),
         h('a', { class: 'town-gold', href: 'login.html', onclick: () => store.set('nudgePostLoginRedirect', 'town.html') }, '登入'));
       return;
     }
-    if (state.open === 'board') renderBoard();
-    else if (state.open === 'desk') renderDesk();
-    else if (state.open === 'cabin') renderCabin();
+    if (state.open === 'cabin') renderCabin();
   }
 
-  // ---------- quest board ----------
   function renderBoard() {
     title.textContent = '委託告示板';
-    if (state.userError) {
-      body.append(h('p', { text: '暫時無法讀取你的任務清單。不會顯示其他帳號的資料，請確認網路後重新整理。' }));
-      return;
-    }
-    if (!state.user) { body.append(h('p', { text: '正在讀取你的任務清單…' })); return; }
-    const tasks = state.user.tasks;
-    const next = root.NudgeDailyNextAction?.resolve(tasks);
-    if (next) {
-      body.append(h('div', { class: 'town-quest-next' },
-        h('small', { text: '今天的一步' }), h('strong', { text: next.title }), h('p', { text: next.detail })));
-    }
-    if (state.fromCache) body.append(h('p', { class: 'town-scene-note', text: '目前是快取清單，等待網路確認。' }));
-    const rows = core.boardTasks(tasks, root.isDeadlineTaskReadyForWeb);
-    if (!rows.length) {
-      body.append(h('p', { text: '告示板還是空的。可以到任務清單安排一件做得到的小事。' }),
-        h('a', { class: 'town-ghost', href: 'planet.html' }, '安排我的任務'));
-    }
-    const list = h('ul', { class: 'town-quest-list' });
-    for (const row of rows) list.append(questRow(row));
-    body.append(list,
+    body.append(
+      h('img', { class: 'town-board-preview', src: 'assets/scenes/board/board_wide.webp', alt: '' }),
+      h('p', { text: '把任務排到這週。到了那天，打開 App 就能看到。' }),
       h('div', { class: 'town-scene-actions' },
-        h('button', { type: 'button', class: 'town-gold', onclick: () => open('desk') }, '去書桌專注'),
-        h('a', { class: 'town-ghost', href: 'planet.html' }, '完整任務清單')));
-  }
-
-  function questRow(row) {
-    const watch = state.taskWatch.get(row.id);
-    const li = h('li', { class: `town-quest-row${row.done ? ' is-done' : ''}` }, h('span', { text: row.title }));
-    if (watch?.status === 'confirming') {
-      li.append(h('span', { class: 'town-quest-state', text: '確定要送出完成嗎？' }),
-        h('button', { type: 'button', class: 'town-gold', onclick: () => submitTask(row) }, '送出'),
-        h('button', { type: 'button', class: 'town-ghost', onclick: () => { state.taskWatch.delete(row.id); render(); } }, '取消'));
-      return li;
-    }
-    if (watch?.status === 'sending') li.append(h('span', { class: 'town-quest-state', text: '保存中…' }));
-    else if (watch?.status === 'queued') li.append(h('span', { class: 'town-quest-state', text: taskConfirmationText(watch) }));
-    else if (watch?.status === 'confirmed') li.append(h('span', { class: 'town-quest-state is-ok', text: '雲端已確認' }));
-    else if (watch?.status === 'failed') {
-      li.append(h('span', { class: 'town-quest-state is-bad', text: watch.message }),
-        h('button', { type: 'button', class: 'town-ghost', onclick: () => askTask(row) }, '再試一次'));
-    } else if (row.canComplete) {
-      li.append(h('button', { type: 'button', class: 'town-ghost', onclick: () => askTask(row) }, '完成'));
-    } else {
-      li.append(h('span', { class: 'town-quest-state', text: row.reason }));
-    }
-    return li;
-  }
-
-  function askTask(row) {
-    state.taskWatch.set(row.id, { status: 'confirming' });
-    render();
-    body.querySelector('.town-quest-row .town-gold')?.focus({ preventScroll: true });
-  }
-
-  function taskConfirmationText(watch) {
-    const c = core.confirmation({ uid: state.uid, sessionId: watch.correlationId, receipt: null, storage });
-    if (c.state === 'pending') return '已離線保存，連線後自動重送';
-    return '已送出，等待雲端確認';
-  }
-
-  async function submitTask(row) {
-    if (state.taskWatch.get(row.id)?.status === 'sending') return;
-    const uid = state.uid;
-    const occurredAt = new Date();
-    state.taskWatch.set(row.id, { status: 'sending' });
-    render();
-    try {
-      if (typeof root.queueWebTaskLedgerEvent !== 'function') throw new Error('Activity Ledger 尚未載入，請稍後再試。');
-      await root.queueWebTaskLedgerEvent({ userId: uid, taskId: row.id, completed: true, occurredAt });
-      if (uid !== state.uid) return;
-      const ledger = root.NudgeActivityLedgerClient;
-      const correlationId = ledger && typeof root.webActivityDateKey === 'function'
-        ? ledger.buildTaskCompletionEvidence({ userId: uid, taskId: row.id, activityDateKey: root.webActivityDateKey(occurredAt), completed: true, occurredAt }).activityCorrelationId
-        : null;
-      const watch = { status: 'queued', correlationId, since: occurredAt.toISOString(), unsubscribe: null };
-      state.taskWatch.set(row.id, watch);
-      if (correlationId) {
-        watch.unsubscribe = watchReceipt(correlationId, receipt => {
-          if (receipt.verifiedAt < watch.since) return;
-          watch.status = 'confirmed';
-          watch.unsubscribe?.();
-          say(`「${row.title}」已由雲端確認。`);
-          celebrate(`「${row.title}」完成，雲端已確認！`);
-          render();
-        });
-      }
-      say(`「${row.title}」已保存，等待雲端確認。`);
-    } catch (error) {
-      state.taskWatch.set(row.id, { status: 'failed', message: error?.message || '沒有保存成功，任務狀態沒有變更。' });
-      say('任務沒有保存成功。');
-    }
-    render();
+        h('a', { class: 'town-gold', href: 'weekly-planner.html', onclick: () => close() }, '排這週的任務')));
   }
 
   // ---------- focus desk ----------
@@ -242,18 +162,13 @@
     });
   }
 
-  async function deskAction(action, minutes) {
+  async function deskAction(action) {
     if (state.busy) return;
     state.busy = true;
     render();
     const now = Date.now();
     try {
-      if (action === 'start') {
-        const session = core.createSession(now, minutes);
-        await queueFocus('started', session);
-        state.session = session;
-        say(`開始專注 ${session.targetSeconds / 60} 分鐘。`);
-      } else if (action === 'pause') {
+      if (action === 'pause') {
         await queueFocus('paused', state.session);
         state.session = core.pause(state.session, now);
         say('已暫停。');
@@ -283,21 +198,21 @@
   }
 
   function renderDesk() {
-    title.textContent = '書桌專注';
+    title.textContent = '專注書桌';
     const s = state.session;
-    const pose = !s ? 'idle' : s.status !== 'awaiting' ? 'study' : state.sessionReceipt ? 'celebrate' : 'idle';
-    const companion = companionImage(pose);
-    body.append(companion);
     if (!s) {
-      body.append(h('p', { text: '選一個長度，坐下來專注。完成後由雲端確認，夥伴才會慶祝。' }));
-      const row = h('div', { class: 'town-scene-actions' });
-      for (const m of core.DURATIONS) {
-        row.append(h('button', { type: 'button', class: m === 25 ? 'town-gold' : 'town-ghost', onclick: () => deskAction('start', m) }, `${m} 分鐘`));
-      }
-      if (state.busy) row.querySelectorAll('button').forEach(b => { b.disabled = true; });
-      body.append(row);
+      const preview = h('div', { class: 'town-desk-preview' },
+        h('img', { class: 'town-desk-art', src: 'assets/scenes/board/study_nook_wide.webp', alt: '' }),
+        h('span', { class: 'town-desk-reader', 'aria-hidden': 'true' }));
+      body.append(preview,
+        h('p', { text: '開始專注時，夥伴會坐下來陪你讀書。' }),
+        h('div', { class: 'town-scene-actions' },
+          h('a', { class: 'town-gold town-open-app', href: 'nudge://open/focus' }, '在 App 開始專注')),
+        h('p', { class: 'town-scene-note town-desk-instructions', text: '打開手機上的 Nudge，點小屋下方的「專注」。' }));
+      mountDeskPreview(preview);
       return;
     }
+    body.append(companionImage(s.status !== 'awaiting' ? 'study' : state.sessionReceipt ? 'celebrate' : 'idle'));
     if (s.status === 'awaiting') { renderAwaiting(); return; }
     const remaining = core.remainingSeconds(s, Date.now());
     body.append(h('p', { class: 'town-desk-clock', 'aria-hidden': 'true', text: core.clock(remaining) }),
@@ -313,6 +228,17 @@
     actions.append(h('button', { type: 'button', class: 'town-ghost', onclick: () => deskAction('discard') }, '放棄這一輪'));
     if (state.busy) actions.querySelectorAll('button').forEach(b => { b.disabled = true; });
     body.append(actions, h('p', { class: 'town-sr-only', text: `剩餘 ${Math.ceil(remaining / 60)} 分鐘` }));
+  }
+
+  function mountDeskPreview(preview) {
+    if (reducedMotion || doc.body.classList.contains('town-reduced-motion')) return;
+    const generation = ++previewGeneration;
+    import('./town_desk_preview.mjs?v=1').then(({ startDeskPreview }) => {
+      if (generation === previewGeneration && preview.isConnected && !shell.hidden &&
+          !doc.body.classList.contains('town-reduced-motion')) {
+        stopDeskPreview = startDeskPreview(preview);
+      }
+    }).catch(() => { /* The desk illustration also works without WebGL. */ });
   }
 
   function renderAwaiting() {
@@ -439,9 +365,7 @@
     unsubscribeLatest?.();
     unsubscribeSessionReceipt?.();
     unsubscribeUser = unsubscribeLatest = unsubscribeSessionReceipt = null;
-    for (const watch of state.taskWatch.values()) watch.unsubscribe?.();
-    state.taskWatch.clear();
-    Object.assign(state, { user: null, userError: false, fromCache: false, latestReceipt: null, session: null, sessionReceipt: null });
+    Object.assign(state, { user: null, latestReceipt: null, session: null, sessionReceipt: null });
   }
 
   function connect() {
@@ -459,14 +383,11 @@
         .onSnapshot({ includeMetadataChanges: true }, snap => {
           if (own !== state.generation) return;
           state.user = snap.exists ? snap.data() : {};
-          state.userError = false;
-          state.fromCache = snap.metadata.fromCache;
-          render();
+          if (state.open === 'cabin') render();
         }, () => {
           if (own !== state.generation) return;
           state.user = null;
-          state.userError = true;
-          render();
+          if (state.open === 'cabin') render();
         });
       unsubscribeLatest = fb.firestore().collection('activity_receipts')
         .where('actorUserId', '==', user.uid).orderBy('verifiedAt', 'desc').limit(1)
@@ -492,7 +413,7 @@
   // Once a second: update the clock text in place; re-render only when the
   // visible state changes, so keyboard focus is not thrown away every tick.
   let lastShape = '';
-  ticker = root.setInterval(() => {
+  root.setInterval(() => {
     const s = state.session;
     if (s?.status === 'active') {
       renderChip();
@@ -513,6 +434,17 @@
       }
     }
   }, 1000);
-  root.addEventListener('pagehide', () => { resetAccount(); root.clearInterval(ticker); });
+  doc.addEventListener('nudge-town-preference', event => {
+    const preview = body.querySelector('.town-desk-preview');
+    if (!preview) return;
+    cancelDeskPreview();
+    if (!event.detail?.reducedMotion) mountDeskPreview(preview);
+  });
+  root.addEventListener('pagehide', cancelDeskPreview);
+  root.addEventListener('pageshow', event => {
+    if (!event.persisted) return;
+    const preview = body.querySelector('.town-desk-preview');
+    if (preview) mountDeskPreview(preview);
+  });
   connect();
 })(typeof globalThis !== 'undefined' ? globalThis : this);

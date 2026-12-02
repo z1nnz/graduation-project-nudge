@@ -66,6 +66,7 @@ import '../services/push_notification_service.dart';
 import '../services/room_activity_session_ledger_gateway.dart';
 import '../services/stable_request_hash.dart';
 import '../services/task_activity_ledger.dart';
+import '../models/weekly_plan.dart';
 import '../theme/app_ui.dart';
 
 class ReminderChannelSetting {
@@ -318,6 +319,11 @@ class AppState extends ChangeNotifier {
         _activityFeedbackSubscription?.cancel();
         _activityFeedbackSubscription = null;
         final feedbackAuthGeneration = _activityFeedback.begin(user?.uid);
+        final planUser = user == null || user.isAnonymous ? null : user.uid;
+        if (_weeklyPlanUserId != planUser) {
+          _weeklyPlanUserId = planUser;
+          _weeklyPlan = const WeeklyPlan.empty();
+        }
         _confirmedBadgeSubscription?.cancel();
         _confirmedBadgeSubscription = null;
         _confirmedBadges.begin(user?.uid);
@@ -542,6 +548,11 @@ class AppState extends ChangeNotifier {
         .doc(user.uid)
         .snapshots()
         .listen((docSnap) {
+          if (_weeklyPlanUserId == user.uid) {
+            _weeklyPlan = WeeklyPlan.fromUserDocument(
+              docSnap.data()?['webWeeklyPlans'],
+            );
+          }
           try {
             if (docSnap.exists) {
               final data = docSnap.data()!;
@@ -2135,6 +2146,12 @@ class AppState extends ChangeNotifier {
           .collection('users')
           .doc(user.id);
       final docSnap = await docRef.get();
+      if (_currentUser?.id != user.id) return;
+      if (_weeklyPlanUserId == user.id) {
+        _weeklyPlan = WeeklyPlan.fromUserDocument(
+          docSnap.data()?['webWeeklyPlans'],
+        );
+      }
       if (docSnap.exists) {
         final data = docSnap.data()!;
         if (data['tasks'] != null) {
@@ -2383,6 +2400,8 @@ class AppState extends ChangeNotifier {
   static const double _avatarLevelCurveB = 186.63549581141635;
 
   List<Map<String, dynamic>> _tasks = [];
+  String? _weeklyPlanUserId;
+  WeeklyPlan _weeklyPlan = const WeeklyPlan.empty();
   int _focusSeconds = 0;
   double _sleepHours = 0.0;
   int _steps = 0;
@@ -3230,6 +3249,13 @@ class AppState extends ChangeNotifier {
 
   bool isTaskActionableToday(TaskModel task) {
     return taskRewardWeightForTask(task) > 0;
+  }
+
+  List<String> get todayPlannedTaskIds {
+    if (_weeklyPlanUserId == null || _weeklyPlanUserId != _currentUser?.id) {
+      return const [];
+    }
+    return _weeklyPlan.taskIdsOn(DateTime.now());
   }
 
   List<TaskModel> get todayActionableTaskModels {

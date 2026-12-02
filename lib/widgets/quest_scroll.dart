@@ -68,6 +68,20 @@ class _QuestScroll extends StatelessWidget {
       for (var i = 0; i < tasks.length; i++)
         if (tasks[i].isDone) i,
     ];
+    final byId = {
+      for (final i in order)
+        if (tasks[i].userId == appState.currentUser?.id) tasks[i].id: i,
+    };
+    final planned = appState.todayPlannedTaskIds
+        .map((id) => byId[id])
+        .whereType<int>()
+        .toList();
+    final plannedIndexes = planned.toSet();
+    final sections = <Object>[
+      if (planned.isNotEmpty) ...['今天排好的', ...planned],
+      if (planned.isNotEmpty && planned.length < order.length) '其他委託',
+      ...order.where((index) => !plannedIndexes.contains(index)),
+    ];
     final done = tasks.where((t) => t.isDone).length;
     return SafeArea(
       child: Center(
@@ -125,18 +139,37 @@ class _QuestScroll extends StatelessWidget {
                                   )
                                 : ListView.separated(
                                     shrinkWrap: true,
-                                    itemCount: order.length,
+                                    itemCount: sections.length,
                                     separatorBuilder: (_, _) => const Divider(
                                       color: Color(0xFFD6B98A),
                                       height: 1,
                                     ),
-                                    itemBuilder: (context, row) => _QuestRow(
-                                      task: tasks[order[row]],
-                                      onToggle: () => appState.toggleTask(
-                                        order[row],
-                                        !tasks[order[row]].isDone,
-                                      ),
-                                    ),
+                                    itemBuilder: (context, row) {
+                                      final entry = sections[row];
+                                      if (entry is String) {
+                                        return Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 8,
+                                          ),
+                                          child: Text(
+                                            entry,
+                                            style: const TextStyle(
+                                              color: _ink,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        );
+                                      }
+                                      final index = entry as int;
+                                      final task = tasks[index];
+                                      return _QuestRow(
+                                        task: task,
+                                        onToggle: () => appState.toggleTask(
+                                          index,
+                                          !task.isDone,
+                                        ),
+                                      );
+                                    },
                                   ),
                           ),
                           const SizedBox(height: 8),

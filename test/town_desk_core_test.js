@@ -95,9 +95,11 @@ test('board, desk and cabin are registered scenes in the route table', () => {
   assert.deepEqual(opened, [{ a: 1 }]);
 });
 
-test('scenes reuse the existing Ledger paths and never write Firestore directly', () => {
+test('the town retains ledger settlement for previously started sessions', () => {
   const source = fs.readFileSync(path.join(__dirname, '..', 'web_dashboard', 'assets', 'town_scenes.js'), 'utf8');
-  assert.match(source, /queueWebTaskLedgerEvent\(/);
+  assert.doesNotMatch(source, /queueWebTaskLedgerEvent\(/);
+  assert.doesNotMatch(source, /deskAction\('start'/);
+  assert.match(source, /nudge:\/\/open\/focus/);
   assert.match(source, /queueWebStandaloneFocusLedgerEvent\(/);
   assert.doesNotMatch(source, /\.(set|update|add|delete)\(\s*\{/);
   assert.doesNotMatch(source, /httpsCallable/);

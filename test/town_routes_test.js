@@ -43,9 +43,9 @@ test('every building has at least one destination once planned scenes land', () 
 });
 
 test('the main player features named in #82 have a world entry', () => {
-  const pages = new Set(routes.DESTINATIONS.filter(x => x.audience === 'player' && x.building).map(x => file(x.href)));
+  const pages = new Set(routes.DESTINATIONS.filter(x => x.audience === 'player' && x.building && x.discoverable).map(x => file(x.href)));
   for (const page of ['notifications.html', 'privacy.html', 'friend.html', 'guardian.html', 'groups.html',
-    'personal.html', 'operations.html', 'planet.html', 'personal-focus.html', 'rooms.html']) {
+    'personal.html', 'operations.html', 'planet.html', 'weekly-planner.html', 'rooms.html']) {
     assert.ok(pages.has(page), page);
   }
 });
@@ -76,4 +76,15 @@ test('entry state explains login and level gates without granting access', () =>
   assert.match(open.reason, /連結頁/);
   const landing = routes.DESTINATIONS.find(x => x.id === 'quest-board');
   assert.equal(routes.entryState(landing, { signedIn: false }).kind, 'open');
+});
+
+test('the town showcases the focus desk and gives the board a weekly planning entry', () => {
+  const cabin = routes.destinationsFor('cabin');
+  const desk = cabin.find(x => x.scene === 'desk');
+  assert.equal(routes.entryState(desk, { signedIn: false }).kind, 'open');
+  assert.ok(!cabin.some(x => file(x.href) === 'personal-focus.html'));
+  const board = routes.destinationsFor('board');
+  assert.equal(routes.entryState(board.find(x => x.scene === 'board'), { signedIn: false }).kind, 'open');
+  assert.ok(board.some(x => x.href === 'weekly-planner.html'));
+  assert.ok(!board.some(x => x.href === 'dashboard.html' || x.href === 'planet.html'));
 });

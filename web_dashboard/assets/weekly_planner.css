@@ -1,7 +1,7 @@
 .planner-hero { grid-template-columns: 180px 1fr; }
-.planner-layout { display: grid; grid-template-columns: minmax(230px, 300px) 1fr; gap: 18px; margin-top: 24px; }
+.planner-layout { display: grid; grid-template-columns: minmax(190px, 230px) minmax(0, 1fr); grid-template-areas: 'tray days'; gap: 18px; margin-top: 24px; }
 .planner-tray, .planner-day { background: #271e30ed; border: 2px solid #866047; border-radius: 18px; padding: 18px; }
-.planner-tray h3, .planner-day h3 { margin-top: 0; color: #ffe4a3; }
+.planner-tray h2, .planner-day h3 { margin-top: 0; color: #ffe4a3; }
 .planner-tray label { display: block; margin: 14px 0 8px; }
 .planner-add { display: grid; gap: 8px; }
 .planner-add input, .planner-task select { width: 100%; color: #fff2d5; background: #35273b; border: 2px solid #b18b65; padding: 10px; border-radius: 8px; font: inherit; }
@@ -12,14 +12,21 @@
 .planner-task label { font-size: .75rem; color: #ffdd99; }
 .planner-task select { margin-top: 5px; }
 .planner-task small { color: #d4c3b4; }
-.planner-days { display: grid; grid-template-columns: repeat(7, minmax(130px, 1fr)); gap: 10px; overflow-x: auto; }
+.planner-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; grid-area: days; }
+.planner-tray { grid-area: tray; }
 .planner-day { min-height: 250px; padding: 12px; }
 .planner-day.is-dragover { outline: 3px solid #ffce78; }
 .planner-day h3 { font-size: 1rem; }
 .planner-day p { color: #dec4b8; font-size: .8rem; }
 .planner-day .planner-warning { color: #ffcb72; }
-@media (max-width: 1000px) { .planner-days { grid-template-columns: repeat(7, 155px); } }
-@media (max-width: 760px) { .planner-hero, .planner-layout { grid-template-columns: 1fr; } }
+@media (max-width: 1200px) {
+  .planner-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'days' 'tray'; }
+}
+@media (max-width: 800px) {
+  .planner-days { grid-template-columns: minmax(0, 1fr); }
+  .planner-days [data-selected="false"] { display: none; }
+  .planner-day { min-height: 132px; }
+}
 
 /* ---------- the week as notes pinned to the commission board ---------- */
 body[data-page="weekly-planner"] .story-world {
@@ -35,11 +42,9 @@ body[data-page="weekly-planner"] .story-panel {
   border: 6px solid #4a2a16; border-radius: 6px; box-shadow: 0 10px 0 #2a1600, inset 0 0 0 4px #b08a4f;
 }
 body[data-page="weekly-planner"] .story-hero h1,
-body[data-page="weekly-planner"] .story-panel h2 { font-family: var(--w-pixel, sans-serif); font-weight: 400; color: #ffe3a4; text-shadow: 0 3px 0 #2a1600; }
+body[data-page="weekly-planner"] .planner-tray h2 { font-family: var(--w-pixel, sans-serif); font-weight: 400; color: #ffe3a4; text-shadow: 0 3px 0 #2a1600; }
 body[data-page="weekly-planner"] .story-hero p,
 body[data-page="weekly-planner"] .story-note { color: #fff3d6; text-shadow: 0 1px 0 #2a1600; }
-body[data-page="weekly-planner"] .story-guide img { image-rendering: pixelated; animation: planner-bob 1.6s steps(2) infinite; }
-@keyframes planner-bob { 50% { translate: 0 -4px; } }
 
 /* each day is a parchment note with a pin */
 .planner-day, .planner-tray {
@@ -64,19 +69,34 @@ body[data-page="weekly-planner"] .story-guide img { image-rendering: pixelated; 
 .planner-task.is-placed { animation: planner-pin 0.35s steps(4); }
 @keyframes planner-pin { from { translate: 0 -14px; rotate: 6deg; } }
 @media (prefers-reduced-motion: reduce) {
-  body[data-page="weekly-planner"] .story-guide img, .planner-task.is-placed { animation: none; }
+  .planner-task.is-placed { animation: none; }
 }
 /* the intro is a slim sign so the seven notes are on the first screen */
 body[data-page="weekly-planner"] .planner-hero { grid-template-columns: auto 1fr; gap: 16px; padding: 14px 20px; margin-top: 16px; }
 body[data-page="weekly-planner"] .planner-hero h1 { font-size: clamp(22px, 2.6vw, 32px); margin: 2px 0 6px; }
 body[data-page="weekly-planner"] .planner-hero p:not(.story-status) { font-size: 14px; margin: 0 0 6px; }
-body[data-page="weekly-planner"] .planner-hero .story-guide { display: flex; gap: 10px; align-items: center; background: none; border: 0; padding: 0; max-width: 300px; }
-body[data-page="weekly-planner"] .planner-hero .story-guide img { width: 72px; height: 72px; }
-body[data-page="weekly-planner"] .planner-hero .story-guide p { margin: 0; font-size: 14px; padding: 8px 10px; background: #fff8e6; color: #3a1d0c; border: 2px solid #3a1d0c; border-radius: 8px; text-shadow: none; }
+body[data-page="weekly-planner"] .planner-guide { display: block; object-fit: contain; image-rendering: pixelated; }
 body[data-page="weekly-planner"] .story-status { padding: 6px 10px; font-size: 14px; }
+body[data-page="weekly-planner"] .story-status:empty { display: none; }
 body[data-page="weekly-planner"] .story-panel { margin-top: 14px; }
+body[data-page="weekly-planner"] [hidden] { display: none !important; }
 .planner-tray .story-empty { color: #6b4a2a; }
-@media (max-width: 760px) {
-  body[data-page="weekly-planner"] .planner-hero { grid-template-columns: 1fr; }
-  body[data-page="weekly-planner"] .planner-hero p:not(.story-status):not(.story-guide p) { display: none; }
+.planner-day-nav { display: none; }
+.planner-task-list { margin-top: 14px; }
+.planner-task select { min-width: 0; padding-inline: 4px; }
+.planner-header .story-eyebrow { color: #fff3d6; }
+#plannerLogin { display: inline-flex; margin-top: 8px; }
+@media (max-width: 800px) {
+  .planner-day-nav { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 12px; }
+  .planner-day-nav button { min-height: 44px; padding: 0; font: inherit; color: #ffe4a3;
+    background: #4a2a16; border: 1px solid #c9934f; border-radius: 8px; cursor: pointer; }
+  .planner-day-nav button[aria-pressed="true"] { color: #3a2115; background: #ffd76e; border-color: #fff0b4; font-weight: 800; }
+  .planner-day-nav button:focus-visible { outline: 2px solid #fff0b4; outline-offset: 2px; }
+  .planner-layout { margin-top: 12px; }
+  .planner-day:nth-child(n) { rotate: none; }
+  .planner-guide { width: 52px; height: 52px; }
+  body[data-page="weekly-planner"] .planner-hero { gap: 10px; padding-inline: 12px; }
 }
+
+body[data-page="weekly-planner"] #trayTitle { font: 700 1.08rem/1.4 system-ui, sans-serif; color: #4a2a16; margin: 0; text-shadow: none; }
+.planner-day h3 span { display: block; font: 0.78rem system-ui, sans-serif; margin-top: 3px; white-space: nowrap; }

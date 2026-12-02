@@ -17,6 +17,7 @@ import 'screens/guardian_center_page.dart';
 import 'theme/app_ui.dart';
 import 'theme/game_ui.dart';
 import 'screens/onboarding_page.dart';
+import 'screens/focus_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -55,20 +56,92 @@ class NudgeApp extends StatelessWidget {
   }
 }
 
-class _AppRoot extends StatelessWidget {
+class _AppRoot extends StatefulWidget {
   const _AppRoot({this.homeOverride});
 
   final Widget? homeOverride;
 
   @override
+  State<_AppRoot> createState() => _AppRootState();
+}
+
+class _AppRootState extends State<_AppRoot> with WidgetsBindingObserver {
+  final _navigator = GlobalKey<NavigatorState>();
+  bool _pendingFocus = false;
+  bool _focusOpen = false;
+
+  bool _isFocusLink(Uri? uri) =>
+      uri != null &&
+      uri.path == '/focus' &&
+      !uri.hasQuery &&
+      !uri.hasFragment &&
+      (uri.scheme == 'nudge' && uri.authority == 'open' ||
+          !uri.hasScheme && !uri.hasAuthority);
+
+  @override
+  void initState() {
+    super.initState();
+    final binding = WidgetsBinding.instance;
+    binding.addObserver(this);
+    _pendingFocus = _isFocusLink(
+      Uri.tryParse(binding.platformDispatcher.defaultRouteName),
+    );
+  }
+
+  @override
+  Future<bool> didPushRouteInformation(
+    RouteInformation routeInformation,
+  ) async {
+    if (!_isFocusLink(routeInformation.uri)) return false;
+    if (!_focusOpen) setState(() => _pendingFocus = true);
+    return true;
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  void _openFocus() {
+    if (!mounted || !_pendingFocus || _navigator.currentState == null) return;
+    final app = context.read<AppState>();
+    if (!app.isHydrated || !app.hasCompletedOnboarding) return;
+    _pendingFocus = false;
+    _focusOpen = true;
+    _navigator.currentState!
+        .push(
+          MaterialPageRoute<void>(
+            builder: (_) => const FocusPage(immersive: true),
+          ),
+        )
+        .whenComplete(() => _focusOpen = false);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
+    if (_pendingFocus &&
+        appState.isHydrated &&
+        appState.hasCompletedOnboarding) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _openFocus());
+    }
 
     const seedColor = Color(0xFF7C6AE6);
 
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Nudge',
+      navigatorKey: _navigator,
+      // Flutter may deliver the native URL as the cold-start route. Keep
+      // the home route under the requested screen so Back works normally.
+      onGenerateInitialRoutes: (_) => [
+        MaterialPageRoute<void>(
+          settings: const RouteSettings(name: '/'),
+          builder: (_) => _NudgeHome(homeOverride: widget.homeOverride),
+        ),
+      ],
+      routes: {'/': (_) => _NudgeHome(homeOverride: widget.homeOverride)},
       themeMode: appState.currentThemeMode,
       builder: (context, child) {
         final mediaQuery = MediaQuery.of(context);
@@ -261,14 +334,23 @@ class _AppRoot extends StatelessWidget {
         chipTheme: GameTheme.chips(dark: true),
         textButtonTheme: GameTheme.secondaryButton(dark: true),
       ),
-      // App always goes directly to main shell — sign in/register via Account tab
-      home: !appState.isHydrated
-          ? const _AppLoadingScreen()
-          : homeOverride ??
-                (appState.hasCompletedOnboarding
-                    ? const MainShell()
-                    : const OnboardingPage()),
     );
+  }
+}
+
+class _NudgeHome extends StatelessWidget {
+  const _NudgeHome({this.homeOverride});
+
+  final Widget? homeOverride;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.watch<AppState>();
+    if (!app.isHydrated) return const _AppLoadingScreen();
+    return homeOverride ??
+        (app.hasCompletedOnboarding
+            ? const MainShell()
+            : const OnboardingPage());
   }
 }
 
