@@ -1,7 +1,6 @@
 (function(root){
   'use strict';
   // This page belongs in the existing town window, including direct bookmarks.
-  if(root.parent===root){root.location.replace('town.html#open=onboarding.html');return;}
   const {el,button,say,confirmed,connect,signedOut}=root.NudgeGrowthWorld,core=root.NudgeOnboardingCore;
   const $=id=>document.getElementById(id),host=$('onboardingContent');let ctx=null,profile=null,index=0,step=0,busy=false,pending=null,previousUid=null,version=0;
   const key=uid=>'nudge_onboarding_plan:'+uid;
@@ -33,14 +32,7 @@
       host.replaceChildren(el('h2','準備好進入小鎮了'),el('img',null,{src:'assets/growth/characters/character_'+pending.index+'.png',alt:pending.name+'的夥伴走進小鎮',class:'onboarding-walk',width:128,height:192}));
       const enter=()=>{
         if(!scope.alive()||own!==version)return;
-        const town=root.parent,box=town.document.getElementById('townWindow'),uid=scope.user.uid;
-        // The shared window restores background focus after its close animation.
-        // Start the tour only after that restoration, including reduced motion.
-        const guide=()=>{if(town.firebase?.auth().currentUser?.uid===uid)town.document.getElementById('townHelp')?.click();};
-        if(!box){guide();return;}
-        let expiry;const observer=new town.MutationObserver(()=>{if(box.hidden){observer.disconnect();town.clearTimeout(expiry);guide();}});
-        observer.observe(box,{attributes:true,attributeFilter:['hidden']});expiry=town.setTimeout(()=>observer.disconnect(),3000);
-        town.NudgeTownWindow?.close();
+        root.location.assign('town.html?tour=1');
       };
       if(root.matchMedia('(prefers-reduced-motion: reduce)').matches)enter();else setTimeout(enter,240);
     }catch(error){if(!scope.alive()||own!==version)return;lock(false);say('尚未全部完成：'+(error.code?'連線或網站驗證尚未就緒，請重試。':error.message||'請重試。')+' 已送出的確認不會重複建立任務；按確認可接續。');}

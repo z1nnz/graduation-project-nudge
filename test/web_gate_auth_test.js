@@ -15,8 +15,8 @@ test('profile setup preserves existing account data and retries without duplicat
  await assert.rejects(ensureProfile({...args,user:{uid:'anonymous',isAnonymous:true}}));
 });
 test('only missing characters open onboarding in the town window',()=>{
- assert.equal(destinationForProfile({}),'town.html#open=onboarding.html');
+ assert.equal(destinationForProfile({}),'onboarding.html');
  assert.equal(destinationForProfile({avatarProfile:{faceShapeIndex:0}}),'town.html');
  assert.equal(destinationForProfile({avatarProfile:{faceShapeIndex:15}}),'town.html');
- assert.equal(destinationForProfile({avatarProfile:{faceShapeIndex:'0'}}),'town.html#open=onboarding.html');
+ assert.equal(destinationForProfile({avatarProfile:{faceShapeIndex:'0'}}),'onboarding.html');
 });

@@ -81,7 +81,7 @@ class FakeElement {
  * users/{uid} document is `data`. Firebase is only read, never written.
  */
 function town({ reducedMotion = false, canvas = true, tourDone = true, failMap = false,
-  search = '', user = null, cachedUser = false } = {}) {
+  search = '', user = null, cachedUser = false, deferAuth = false, deferProfile = false } = {}) {
   const storage = new Map(tourDone ? [['nudge_town_tour_done', '1']] : []);
   const frames = [];
   const images = [];
@@ -127,8 +127,9 @@ function town({ reducedMotion = false, canvas = true, tourDone = true, failMap =
   }
 
   const callback = (options, listener) => typeof options === 'function' ? options : listener;
-  const snapshot = cb => cb({ exists: true, data: () => user.data, docs: [],
-    metadata: { fromCache: cachedUser, hasPendingWrites: false } });
+  let resolveAuth, resolveProfile, lastPlayer;
+  const snapshot = (cb, fromCache = cachedUser, data = user.data) => cb({ exists: true, data: () => data, docs: [],
+    metadata: { fromCache, hasPendingWrites: false } });
   const query = { where: () => query, orderBy: () => query, limit: () => query,
     onSnapshot: (options, listener) => {
       callback(options, listener)({ docs: [], size: 0, metadata: { fromCache: false, hasPendingWrites: false } });
@@ -137,7 +138,9 @@ function town({ reducedMotion = false, canvas = true, tourDone = true, failMap =
   const firestore = () => ({
     collection: name => (name === 'users'
       ? { doc: () => ({ onSnapshot: (options, listener) => {
-        snapshot(callback(options, listener)); return () => {};
+        resolveProfile = (fromCache, data) => snapshot(callback(options, listener), fromCache, data);
+        if (!deferProfile) resolveProfile();
+        return () => {};
       } }) }
       : query),
   });
@@ -156,9 +159,14 @@ function town({ reducedMotion = false, canvas = true, tourDone = true, failMap =
     requestAnimationFrame: cb => { frames.push(cb); return frames.length; },
     setInterval: () => 0,
     addEventListener: () => {},
+    NudgeTownHud: { setBuildings() {}, updateUser() {}, updateReceipts() {},
+      setPlayer: player => { lastPlayer = player; } },
     firebase: {
       apps: [{}],
-      auth: () => ({ onAuthStateChanged: cb => cb(user ? { uid: user.uid } : null) }),
+      auth: () => ({ onAuthStateChanged: cb => {
+        resolveAuth = () => cb(user ? { uid: user.uid } : null);
+        if (!deferAuth) resolveAuth();
+      } }),
       firestore,
     },
   };
@@ -185,7 +193,10 @@ function town({ reducedMotion = false, canvas = true, tourDone = true, failMap =
     (docListeners[type] || []).forEach(cb => cb(e));
   };
   const t = {
-    nodes, doc, location, storage, frames, sceneCalls,
+    nodes, doc, location, storage, frames, sceneCalls, images,
+    player: () => lastPlayer,
+    resolveAuth: () => resolveAuth(),
+    resolveProfile: (...args) => resolveProfile(...args),
     el: id => nodes.get(id),
     keydown: (k, target) => key('keydown', k, target),
     keyup: k => key('keyup', k),
@@ -255,7 +266,7 @@ test('the #79 name/destination fixes are what players actually reach', () => {
 
 test('guests explore with no fake level and every login page says so', () => {
   const t = town();
-  assert.match(html, /<span id="townLevel">自由探索中<\/span>/);
+  assert.match(html, /<span id="townLevel" role="status">正在確認登入狀態…<\/span>/);
   assert.doesNotMatch(html, /登入後同步/);
   assert.equal(t.el('townName').textContent, '訪客');
   assert.equal(t.el('townLevel').textContent, '自由探索中');
@@ -294,6 +305,42 @@ test('cached account values do not unlock a garden before Cloud confirmation', (
   assert.equal(cached.el('townLevel').textContent, '雲端同步中');
   cached.building('星光花園').click();
   assert.equal(cached.entries()[0].tag, 'span');
+});
+
+test('restoring an account never renders a default character while its selected art loads', () => {
+  const user = { uid: 'u1', data: { nickname: '小安', avatarLevel: 10, avatarProfile: { faceShapeIndex: 3 } } };
+  const t = town({ user, cachedUser: true, deferAuth: true, deferProfile: true });
+  assert.equal(t.el('townAvatar').hidden, true);
+  t.building('專注塔').click();
+  assert.match(t.entries()[0].note, /正在確認登入/);
+  t.resolveAuth();
+  assert.equal(t.el('townName').textContent, '自律夥伴');
+  assert.equal(t.entries()[0].href, 'rooms.html');
+  assert.equal(t.el('townAvatar').hidden, true);
+  t.resolveProfile(true, { avatarProfile: { faceShapeIndex: 0 } });
+  assert.equal(t.images.some(image => image.src.includes('character_0')), false);
+  assert.equal(t.el('townLevel').textContent, '雲端同步中');
+  t.resolveProfile(false);
+  const selected = t.images.find(image => image.src.endsWith('character_3.webp'));
+  assert.ok(selected);
+  assert.equal(t.images.some(image => image.src.includes('character_0')), false);
+  assert.equal(t.el('townAvatar').hidden, true);
+  selected.fire('load');
+  assert.equal(t.el('townAvatar').hidden, false);
+  assert.match(t.el('townAvatar').src, /character_3\.webp$/);
+  assert.equal(t.el('townLevel').textContent, 'Lv 10');
+});
+
+test('one far ground tap completes the full walk, then stops at the target', () => {
+  const t = town();
+  const goal = { x: START.x + 30, y: START.y + 200 };
+  t.tap(goal);
+  t.run(1);
+  assert.ok(t.player().y > START.y && t.player().y < goal.y);
+  t.run(55);
+  assert.ok(Math.hypot(t.player().x - goal.x, t.player().y - goal.y) < 0.001);
+  t.run(8);
+  assert.ok(Math.hypot(t.player().x - goal.x, t.player().y - goal.y) < 0.001);
 });
 
 test('tapping a building walks the companion to its door, then opens the panel', () => {

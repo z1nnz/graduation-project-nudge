@@ -1,7 +1,10 @@
 (function(root){
   'use strict';
   const target='town.html';
-  function destinationForProfile(profile,next){if(next==='weekly-planner')return 'weekly-planner.html';return Number.isInteger(profile?.avatarProfile?.faceShapeIndex)&&profile.avatarProfile.faceShapeIndex>=0?target:'town.html#open=onboarding.html';}
+  function destinationForProfile(profile,next){
+    if(next==='weekly-planner')return 'weekly-planner.html';
+    return Number.isInteger(profile?.avatarProfile?.faceShapeIndex)&&profile.avatarProfile.faceShapeIndex>=0?target:'onboarding.html';
+  }
   function initialProfile(user,stamp){
     return {id:user.uid,email:user.email||'',nickname:'自律使用者',myNudgeId:'NDG_'+user.uid.substring(0,6).toUpperCase(),
       username:'NDG_'+user.uid.substring(0,6).toUpperCase(),planetCount:0,weeklyPlanetEarned:false,tasks:[],dailySummaries:[],createdAt:stamp,updatedAt:stamp};
@@ -39,8 +42,13 @@
   }));
   async function finish(user,ownEpoch){
     const profile=await ensureProfile({db,user,stamp:()=>root.firebase.firestore.FieldValue.serverTimestamp(),alive:()=>epoch===ownEpoch&&auth.currentUser?.uid===user.uid});
+    const requested = localStorage.getItem('nudgePostLoginRedirect') || '';
+    const facility = /^[a-z0-9_-]+\.html(?:\?[^#]*)?$/i.test(requested) &&
+      !/^(?:index|town|login)\.html(?:\?|$)/i.test(requested) ? requested : null;
     clearPreview();localStorage.setItem('nudgeWebLoggedIn','true');localStorage.setItem('nudgeActiveDemoUserId',user.uid);
-    root.location.assign(destinationForProfile(profile,new URLSearchParams(root.location.search).get('next')));
+    const next = new URLSearchParams(root.location.search).get('next');
+    const destination = destinationForProfile(profile,next);
+    root.location.assign(destination === target && facility ? facility : destination);
   }
   async function perform(signIn,verification=false){
     if(busy||!auth)return;const ownEpoch=epoch;lock(true);sayError('');note.textContent='正在登入並確認帳號資料…';

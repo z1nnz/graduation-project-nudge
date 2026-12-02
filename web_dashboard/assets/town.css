@@ -174,7 +174,7 @@ kbd { font-size: 11px; padding: 1px 5px; border-radius: 4px; background: rgba(25
 .town-panel-entry small { font-size: 12px; opacity: 0.8; }
 .town-panel-entry.is-open:hover, .town-directory-building:hover { background: rgba(255, 197, 77, 0.18); }
 .town-panel-entry.is-login { border-color: rgba(139, 108, 240, 0.7); }
-.town-panel-entry.is-locked, .town-panel-entry.is-planned { cursor: default; opacity: 0.7; border-style: dashed; }
+.town-panel-entry.is-locked, .town-panel-entry.is-planned, .town-panel-entry.is-checking { cursor: default; opacity: 0.7; border-style: dashed; }
 .town-directory { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .town-directory-hint { margin: 6px 0 10px; font-size: 13px; opacity: 0.8; }
 .town-directory-note { margin: 8px 0 4px; font-size: 14px; line-height: 1.5; color: var(--town-gold); }
