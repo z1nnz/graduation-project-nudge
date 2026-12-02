@@ -3,6 +3,7 @@
   const target='town.html';
   function destinationForProfile(profile,next){
     if(next==='weekly-planner')return 'weekly-planner.html';
+    if(next==='personal')return 'personal.html';
     return Number.isInteger(profile?.avatarProfile?.faceShapeIndex)&&profile.avatarProfile.faceShapeIndex>=0?target:'onboarding.html';
   }
   function initialProfile(user,stamp){
@@ -34,7 +35,7 @@
   function mode(value){
     if(busy)return;register=value;$('tabLogin').setAttribute('aria-pressed',String(!value));$('tabRegister').setAttribute('aria-pressed',String(value));
     $('groupConfirm').hidden=!value;$('inputConfirmPassword').required=value;$('inputPassword').autocomplete=value?'new-password':'current-password';
-    submit.textContent=value?'建立帳號並進入小鎮':'登入並進入小鎮';sayError('');
+    submit.textContent=value?'建立帳號':'登入';sayError('');
   }
   $('tabLogin').addEventListener('click',()=>mode(false));$('tabRegister').addEventListener('click',()=>mode(true));
   document.querySelectorAll('[data-password-toggle]').forEach(b=>b.addEventListener('click',()=>{

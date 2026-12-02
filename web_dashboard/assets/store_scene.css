@@ -1,5 +1,6 @@
 /* General store: purse HUD, shelf slots and the cash box ledger. */
 .store-main { padding: 0; }
+.store-shelf { margin-block-end: 24px; }
 .store-hud { display: flex; align-items: center; gap: 12px; }
 body[data-page="operations"] .w-hud .store-purse.hero-card {
   background: var(--w-parchment);

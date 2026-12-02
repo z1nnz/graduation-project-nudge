@@ -1185,7 +1185,7 @@ function injectAINavigator() {
       : `無近期數據。`;
 
     const systemText = `你是一個名為 Nudge 的智慧助理，同時也是溫和且專業的「Nudge 自律導師」。你負責協助使用者理解目前頁面、整理自律資料，並提供下一步時間管理與自律任務建議。回答要簡潔、有操作性，不要給出落落長的文章。
-如果使用者要求開始專注、倒數計時，請加上：[ACTION:START_FOCUS:分鐘數]
+如果使用者想專注或倒數計時，請提醒他在 Nudge App 開始。
 如果使用者要求新增任務，請加上：[ACTION:ADD_TASK:任務名稱]
 如果使用者要求前往某個頁面(例如總覽、家長中心、營運後台等)，請加上：[ACTION:NAVIGATE:該頁面網址.html] (頁面包含: dashboard.html, personal.html, guardian.html, groups.html, operations.html, planet.html, friend.html)。
 如果使用者說他完成了某個任務，或者要求你幫他完成（例如「我完成了準備期中報告的任務」、「我剛剛去跑步了」，或者「幫我完成看書任務」），請在回覆中包含：[ACTION:COMPLETE_TASK:任務ID]。請務必使用對應任務的 ID。
@@ -1219,10 +1219,7 @@ ${summariesContext}
 
       const focusMatch = reply.match(/\[ACTION:START_FOCUS:(\d+)\]/);
       if (focusMatch) {
-        reply = reply.replace(focusMatch[0], '');
-        setTimeout(() => {
-          window.location.href = `personal-focus.html?start=true&focus=${focusMatch[1]}`;
-        }, 1500);
+        reply = reply.replace(focusMatch[0], '要開始時，打開 Nudge App 的「專注」。');
       }
 
       const taskMatch = reply.match(/\[ACTION:ADD_TASK:([^\]\n]+)\]/);
@@ -8194,9 +8191,7 @@ function renderWebDisciplineIdentity(snapshot) {
       <strong>${recoveryAction ? "復原步驟" : "下一個小行動"}</strong>
       <p>${escapeHtml(recovery.message)}</p>
       <small>中斷不扣分，也不需要補做錯過的份量；新活動會保留原本歷史。</small>
-      <a class="button primary" href="personal-focus.html?focus=${recovery.recommendedFocusMinutes}">
-        開始 ${recovery.recommendedFocusMinutes} 分鐘${recoveryAction ? "復原步驟" : "行動"}
-      </a>
+      <a class="button primary" href="focus-desk.html">到專注書桌</a>
     </section>
     <section class="panel">
       <strong>這不是性格診斷</strong>

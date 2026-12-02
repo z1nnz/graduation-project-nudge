@@ -18,8 +18,8 @@
       }
       content.append(grid);
       const next=node('section',null,{class:'museum-panel'});next.append(node('h2','為下一步留一點空間'),node('p',snapshot.recovery.message),
-        node('a','考慮一段 '+snapshot.recovery.recommendedFocusMinutes+' 分鐘的專注',{href:'personal-focus.html?focus='+snapshot.recovery.recommendedFocusMinutes}),
-        node('p','只開啟書桌，不會替你開始活動；中斷不扣分，也不需要補做錯過的份量。'));content.append(next);
+        node('p','可以先專注 '+snapshot.recovery.recommendedFocusMinutes+' 分鐘。'),
+        node('a','到專注書桌',{href:'focus-desk.html'}));content.append(next);
       const source=node('details');source.append(node('summary','資料來源與觀察窗'),node('code','discipline_identity_snapshots/'+uid),
         node('p',snapshot.window.startedAt+' — '+snapshot.window.endedAt),node('p','最後更新：'+snapshot.updatedAt),
         node('p','最近28個05:00自律日的 canonical Activity Ledger；身分會隨新行動更新，不是性格或健康診斷。'));content.append(source);

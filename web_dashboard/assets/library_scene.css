@@ -53,8 +53,6 @@
 }
 .library-leaf {
   padding: 16px;
-  border: 2px solid var(--w-frame);
-  background: var(--w-parchment-hi);
 }
 .library-leaf h3 {
   font-family: var(--w-pixel);
@@ -104,6 +102,21 @@
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
+}
+.library-more {
+  margin-top: 18px;
+}
+.library-more .library-tools {
+  margin-top: 10px;
+}
+.library-back,
+body[data-library-view="week"] :is(#museumWorld, #libraryScene, #libraryTools, #libraryTools + nav, .library-more),
+body[data-growth-museum="home"] #growthStatus:empty {
+  display: none;
+}
+body[data-library-view="week"] .library-back { display: inline-flex; }
+body[data-growth-museum="home"] .facility-status {
+  position: static;
 }
 @media (max-width: 650px) {
   .library-spread {
