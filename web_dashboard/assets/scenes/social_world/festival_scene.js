@@ -13,27 +13,6 @@
   const festival = core.festivalAt(new Date(), preview);
   const reduced = () => root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-  function soundOn() {
-    try { return JSON.parse(root.localStorage.getItem('nudge_town_audio_v1') || '{}').ambience === true; } catch { return false; }
-  }
-  function playMelody(notes) {
-    if (!soundOn() || reduced()) return;
-    const Ctx = root.AudioContext || root.webkitAudioContext;
-    if (!Ctx) return;
-    const ctx = new Ctx();
-    notes.forEach((semi, i) => {
-      const osc = ctx.createOscillator(), gain = ctx.createGain();
-      osc.type = 'square';
-      osc.frequency.value = 440 * Math.pow(2, (semi - 9) / 12);
-      gain.gain.setValueAtTime(0.0001, ctx.currentTime + i * 0.22);
-      gain.gain.exponentialRampToValueAtTime(0.05, ctx.currentTime + i * 0.22 + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.22 + 0.2);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(ctx.currentTime + i * 0.22);
-      osc.stop(ctx.currentTime + i * 0.22 + 0.21);
-    });
-  }
-
   function decorate(room) {
     doc.body.dataset.festival = festival ? festival.key : 'none';
     if (!festival) return;
@@ -74,7 +53,6 @@
     const room = root.NudgeLivingPage;
     if (!room) return;
     decorate(room);
-    if (festival) doc.addEventListener('pointerdown', () => playMelody(festival.melody), { once: true });
     watchGoal(room);
   }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', () => root.setTimeout(start, 0), { once: true });

@@ -385,40 +385,7 @@
 
     function songTime() {
       if (!s) return 0;
-      if (s.audio) return s.audio.currentTime - s.t0;
       return s.clock;
-    }
-    function makeAudio(chart, songDef) {
-      const AC = root.AudioContext || root.webkitAudioContext;
-      if (!AC) return null;
-      let ac;
-      try { ac = new AC(); } catch { return null; }
-      const master = ac.createGain();
-      master.gain.value = 0.32;
-      master.connect(ac.destination);
-      const t0 = ac.currentTime + 0.15;
-      const voice = (ev, type, vol) => {
-        const osc = ac.createOscillator();
-        const gain = ac.createGain();
-        osc.type = type;
-        osc.frequency.value = ev.hz;
-        const start = t0 + ev.t;
-        gain.gain.setValueAtTime(0, start);
-        gain.gain.linearRampToValueAtTime(vol, start + 0.005);
-        gain.gain.setValueAtTime(vol, start + Math.max(0.01, ev.dur - 0.03));
-        gain.gain.linearRampToValueAtTime(0, start + ev.dur);
-        osc.connect(gain); gain.connect(master);
-        osc.start(start); osc.stop(start + ev.dur + 0.02);
-      };
-      for (const ev of chart.melody) voice(ev, songDef.wave, 0.22);
-      for (const ev of chart.bass) voice(ev, 'triangle', 0.3);
-      // a soft tick on each beat helps keep time
-      const beat = 60 / songDef.bpm;
-      for (let t = rhythmCore.LEAD_IN_S - beat * 4; t < chart.duration - 1; t += beat) {
-        if (t < 0) continue;
-        voice({ t, dur: 0.03, hz: 1800 }, 'square', 0.04);
-      }
-      return { ac, t0 };
     }
     function renderSongs() {
       const list = els('rhythmSongs');
@@ -453,9 +420,7 @@
     }
     function start(songDef) {
       const chart = rhythmCore.buildChart(songDef);
-      s = { song: songDef, chart, run: rhythmCore.newRun(chart.notes), clock: 0, flash: [0, 0, 0], judge: '', done: false, audio: null, t0: 0 };
-      const audio = makeAudio(chart, songDef);
-      if (audio) { s.audio = audio.ac; s.t0 = audio.t0; }
+      s = { song: songDef, chart, run: rhythmCore.newRun(chart.notes), clock: 0, flash: [0, 0, 0], judge: '', done: false };
       els('rhythmPick').hidden = true;
       els('rhythmPlay').hidden = false;
       els('rhythmJudge').textContent = '';
@@ -514,7 +479,6 @@
     function finish(reason) {
       if (!s || s.done) return;
       s.done = true;
-      try { s.audio?.close(); } catch { /* already closed */ }
       ctx.setPlaying(false);
       if (reason === 'time' || reason === 'exit') rhythmCore.sweep(s.run, s.chart.notes, songTime());
       const played = s.run.counts.perfect + s.run.counts.good + s.run.counts.miss;
@@ -554,11 +518,9 @@
         if (type === 'down' && !event.repeat) hit(lane);
         return true;
       },
-      pause() { if (s?.audio && !s.done) s.audio.suspend?.(); },
-      resume() { if (s?.audio && !s.done) s.audio.resume?.(); },
       tick(now, dtMs) {
         if (!s || s.done) return;
-        if (!s.audio) s.clock += dtMs / 1000;
+        s.clock += dtMs / 1000;
         const t = songTime();
         const missed = rhythmCore.sweep(s.run, s.chart.notes, t);
         if (missed.length) { els('rhythmJudge').textContent = 'Miss'; hud(); }
@@ -566,7 +528,7 @@
         if (t >= s.chart.duration) finish('song');
       },
       end(reason) { finish(reason); },
-      leave() { if (s && !s.done) { s.done = true; try { s.audio?.close(); } catch { /* closed */ } } },
+      leave() { if (s) s.done = true; },
     };
   })();
 

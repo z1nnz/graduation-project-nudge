@@ -29,8 +29,7 @@ test('all seven original sounds exist and have a WAV header and license entry', 
   }
 });
 
-test('town loads audio controls after HUD and before main input', () => {
+test('the town does not load game sounds or show audio controls', () => {
   const html = fs.readFileSync(path.join(__dirname, '../web_dashboard/town.html'), 'utf8');
-  assert.ok(html.indexOf('town_hud.js') < html.indexOf('town_audio.js'));
-  assert.ok(html.indexOf('town_audio.js') < html.indexOf('town.js'));
+  assert.doesNotMatch(html, /(?:town_audio(?:_core)?|game_sfx)\.js|townAudioSettings/);
 });
