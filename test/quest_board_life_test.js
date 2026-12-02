@@ -34,12 +34,12 @@ test('board and study nook rooms keep both layouts with a live window', () => {
   }
 });
 
-test('the weekly planner gets a trail and planet missions become notes', () => {
+test('the planner stays focused while planet missions use notes', () => {
   const trail = read('web_dashboard/assets/weekly_planner_trail.js');
   assert.ok(trail.includes('.planner-day') && trail.includes('.planner-task'));
   assert.ok(!/firestore|httpsCallable|setItem/.test(trail));
   const html = read('web_dashboard/weekly-planner.html');
-  assert.ok(html.indexOf('weekly_planner.js') < html.indexOf('weekly_planner_trail.js'));
+  assert.doesNotMatch(html, /weekly_planner_trail/);
   for (const id of ['plannerDays', 'plannerTasks', 'plannerSave']) assert.ok(html.includes(`id="${id}"`), id);
   const notes = read('web_dashboard/assets/scenes/commission/planet_notes.js');
   assert.ok(notes.includes('.mission-check') && !/firestore|httpsCallable/.test(notes));

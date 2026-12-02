@@ -277,6 +277,13 @@ class _FocusPageState extends State<FocusPage> {
 
     if (!mounted) return;
 
+    if (widget.immersive && finishedPhase == _PomodoroPhase.rest) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('休息結束，準備好就開始下一輪。')),
+      );
+      return;
+    }
+
     if (widget.immersive && finishedPhase == _PomodoroPhase.focus) {
       final startRest = await _showResult(
         minutes: finishedFocusMinutes,

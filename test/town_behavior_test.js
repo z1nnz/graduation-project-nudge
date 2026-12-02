@@ -260,8 +260,7 @@ test('the #79 name/destination fixes are what players actually reach', () => {
   t.building('你的小屋').click();
   assert.ok(!t.entries().some(e => e.href === 'personal.html'));
   assert.ok(!t.entries().some(e => e.href === 'personal-focus.html'));
-  t.entries().find(e => e.title === '看看專注書桌').control.click();
-  assert.equal(t.sceneCalls.at(-1).id, 'desk');
+  assert.equal(t.entries().find(e => e.title === '專注書桌').href, 'focus-desk.html');
 });
 
 test('guests explore with no fake level and every login page says so', () => {
@@ -280,10 +279,7 @@ test('guests explore with no fake level and every login page says so', () => {
   t.building('委託告示板').click();
   const board = t.entries();
   assert.ok(board.some(e => e.href === 'weekly-planner.html' && e.kind === 'open'), 'guests can reach the planner sign-in prompt');
-  const scene = board.find(e => e.title.startsWith('看告示板'));
-  assert.equal(scene.kind, 'open', 'guests can preview the board');
-  scene.control.click();
-  assert.equal(t.sceneCalls.at(-1).id, 'board');
+  assert.ok(board.every(e => e.href !== 'dashboard.html'), 'the planner is the direct board entry');
 });
 
 test('signed-in identity shows the Cloud level and the garden follows it', () => {

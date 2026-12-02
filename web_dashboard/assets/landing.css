@@ -36,7 +36,7 @@ body.landing {
 
 /* ---------- pinned scenes ---------- */
 .ls-scene { position: relative; height: 230vh; }
-.ls-open { height: 280vh; }
+.ls-open { height: 145vh; }
 .ls-end { height: 180vh; }
 .ls-stage {
   position: sticky;
@@ -219,3 +219,6 @@ body.landing {
   .ls-copy, .ls-copy [data-at] { transition: none; animation: none; opacity: 1; translate: none; }
   .ls-hint, .ls-ring i, .ls-note.is-on, .ls-stamp.is-on, .ls-pop.is-on, .ls-emote.is-on { animation: none; }
 }
+
+.ls-copy--hero .ls-cta { margin-top: 12px; text-shadow: none; }
+.ls-copy--hero p { margin-top: 10px; }

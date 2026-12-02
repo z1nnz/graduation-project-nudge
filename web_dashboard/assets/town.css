@@ -384,18 +384,7 @@ body[data-town-layout="tall"] .town-prompt button { min-height: 52px; font-size:
 .town-hotbar .town-hotbar-focus { color: #fff0b4; background: #704317; }
 .town-hud-tools button[aria-expanded="true"] { background: #704317; box-shadow: inset 0 0 0 1px #ffda86; }
 
-.town-desk-preview, .town-board-preview { display: block; width: 100%; border: 1px solid #bd9053;
-  border-radius: 12px; overflow: hidden; box-sizing: border-box; }
-.town-desk-preview { position: relative; aspect-ratio: 3 / 2; background: #322036; }
-.town-board-preview { aspect-ratio: 2.4; object-fit: cover; object-position: center 36%; }
-.town-desk-art, .town-desk-preview canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.town-desk-preview canvas { pointer-events: none; }
-.town-desk-reader { position: absolute; width: 15.7%; height: 38.8%; left: 59.2%; top: 39.1%;
-  background: url('avatar/poses/pose_0_read.png') center / contain no-repeat; image-rendering: pixelated; }
-.town-desk-preview[data-animated="true"] .town-desk-reader { visibility: hidden; }
-.town-scene-actions .town-open-app { display: none; }
-.town-desk-instructions { margin-bottom: 0; }
-@media (pointer: coarse), (max-width: 560px) {
-  .town-scene-actions .town-open-app { display: inline-flex; min-height: 44px; align-items: center; }
-}
+
+#townQuestNext { display: block; color: #ffe0a0; padding-block: .45rem; text-decoration: none; }
+#townQuestNext:hover, #townQuestNext:focus-visible { text-decoration: underline; }
 .town-emote-wheel .town-icon { color: #ffda86; width: 17px; height: 17px; }

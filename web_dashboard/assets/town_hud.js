@@ -149,7 +149,6 @@
     el('townQuestToggle').setAttribute('aria-expanded', String(expanded));
     el('townQuestBody').hidden = !expanded;
   });
-  el('townQuestNext').addEventListener('click', () => openScene('board'));
   el('townMail').addEventListener('click', () => openPage('mailbox.html'));
   el('townMapToggle').addEventListener('click', () => toggleMap());
   el('townSettingsToggle').addEventListener('click', () => toggleSettings());

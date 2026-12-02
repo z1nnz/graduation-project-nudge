@@ -80,11 +80,10 @@ test('entry state explains login and level gates without granting access', () =>
 
 test('the town showcases the focus desk and gives the board a weekly planning entry', () => {
   const cabin = routes.destinationsFor('cabin');
-  const desk = cabin.find(x => x.scene === 'desk');
+  const desk = cabin.find(x => x.href === 'focus-desk.html');
   assert.equal(routes.entryState(desk, { signedIn: false }).kind, 'open');
   assert.ok(!cabin.some(x => file(x.href) === 'personal-focus.html'));
   const board = routes.destinationsFor('board');
-  assert.equal(routes.entryState(board.find(x => x.scene === 'board'), { signedIn: false }).kind, 'open');
-  assert.ok(board.some(x => x.href === 'weekly-planner.html'));
+  assert.equal(routes.entryState(board.find(x => x.href === 'weekly-planner.html'), { signedIn: false }).kind, 'open');
   assert.ok(!board.some(x => x.href === 'dashboard.html' || x.href === 'planet.html'));
 });

@@ -49,10 +49,10 @@ void main() {
     expect(find.text('25 分鐘'), findsOneWidget);
     expect(find.text('第 2 輪'), findsOneWidget);
     // Rewards are never guessed: they wait for the Cloud.
-    expect(find.text('金幣與經驗：雲端確認中…'), findsOneWidget);
+    expect(find.text('正在同步專注紀錄…'), findsOneWidget);
     feedback.value = const ConfirmedActivityFeedback('r1', '專注');
     await tester.pump();
-    expect(find.text('✓ 雲端已確認這次專注'), findsOneWidget);
+    expect(find.text('已同步專注紀錄'), findsOneWidget);
     await tester.tap(find.text('回小屋'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
@@ -65,7 +65,7 @@ void main() {
       const ConfirmedActivityFeedback('old', '專注'),
     );
     await open(tester, feedback);
-    expect(find.text('金幣與經驗：雲端確認中…'), findsOneWidget);
+    expect(find.text('正在同步專注紀錄…'), findsOneWidget);
     await tester.tap(find.text('回小屋'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));

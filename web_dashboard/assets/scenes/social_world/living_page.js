@@ -1,9 +1,7 @@
 (function (root) {
   'use strict';
   // Mounts a living social scene for the page named by <body data-living-room>.
-  // Each object opens one of the page's own sections (same nodes, listeners
-  // and Cloud calls) after the companion walks over, or leads to a sibling
-  // room of the same facility with a door transition. Config: social_rooms.js.
+  // The companion leads to the page section or to another room.
   const doc = root.document;
   // Mount after every synchronous page script (sprite player, dialog, app.js
   // listeners) has run, whatever order the page lists them in.
@@ -19,11 +17,7 @@
   const sections = new Map();
   for (const o of config.objects) {
     if (!o.section) continue;
-    const node = doc.querySelector(o.section);
-    if (!node) continue;
-    sections.set(o.id, node);
-    node.dataset.roomHidden = '1';
-    node.hidden = true;
+    sections.set(o.id, o.section);
   }
   for (const sel of config.hide || []) doc.querySelectorAll(sel).forEach(n => { n.hidden = true; n.dataset.livingHidden = '1'; });
 
@@ -32,6 +26,18 @@
     if (reduced()) { root.location.href = href; return; }
     doc.body.classList.add('living-leaving');
     root.setTimeout(() => { root.location.href = href; }, 420);
+  }
+  function visitSection(id) {
+    const selector = sections.get(id);
+    if (!selector) return false;
+    const section = [...doc.querySelectorAll(selector)].find(node => node.getClientRects().length);
+    if (!section) return false;
+    const heading = section.matches('h1, h2, h3') ? section :
+      section.querySelector('h1, h2, h3') || section;
+    if (!heading.hasAttribute('tabindex')) heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+    section.scrollIntoView({ block: 'start', behavior: reduced() ? 'instant' : 'smooth' });
+    return true;
   }
 
   const room = root.NudgeLivingRoom.mount({
@@ -46,8 +52,9 @@
     tips: config.tips || [],
     objects: config.objects.map(o => ({
       ...o,
-      content: o.section ? () => sections.get(o.id) || null : null,
-      onUse: o.href ? () => leave(o.href) : o.say ? r => r.say(o.say(doc)) : null,
+      onUse: o.href ? () => leave(o.href) : o.section ? r => {
+        if (!visitSection(o.id)) r.say([key === 'rooms' ? '先選一間自律房吧。' : '這裡目前無法使用。']);
+      } : o.say ? r => r.say(o.say(doc)) : null,
     })),
   });
   root.NudgeLivingPage = room;
@@ -60,6 +67,6 @@
   }
   config.afterMount?.(room, doc);
   const arrive = new URLSearchParams(root.location.search).get('open') || config.openOnArrive;
-  if (arrive && config.objects.some(o => o.id === arrive && o.section)) room.use(arrive);
+  if (arrive && sections.has(arrive)) visitSection(arrive);
   }
 })(typeof globalThis !== 'undefined' ? globalThis : this);

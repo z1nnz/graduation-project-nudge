@@ -294,7 +294,7 @@
 
     // ===== H7: focus tower =====
     rooms: {
-      title: '自習大廳', npc: 'bell', far: { band: [0, 0.08], kind: 'stars' }, near: { plants: true, petals: false },
+      title: '自習大廳', npc: 'bell', host: '[data-tower-scene]', far: { band: [0, 0.08], kind: 'stars' }, near: { plants: true, petals: false },
       layouts: {
         wide: { art: S + 'study_hall/hall.webp', aspect: 960 / 640, npcAt: [0.06, 0.88], playerAt: [0.5, 0.88], effects: [glow([[0.17, 0.25], [0.83, 0.25]]), dust],
           rects: { clock: [0.41, 0.0, 0.18, 0.24], table: [0.27, 0.52, 0.46, 0.25], shelf: [0.18, 0.2, 0.17, 0.29], lamp: [0.4, 0.22, 0.05, 0.08], board: [0.67, 0.23, 0.16, 0.18], notes: [0.77, 0.02, 0.14, 0.18], roster: [0.9, 0.18, 0.09, 0.35], door: [0.01, 0.18, 0.09, 0.35], window: [0.08, 0.02, 0.14, 0.18] } },
@@ -302,12 +302,11 @@
           rects: { clock: [0.38, 0.03, 0.24, 0.17], table: [0.15, 0.38, 0.7, 0.34], shelf: [0.06, 0.21, 0.2, 0.1], lamp: [0.06, 0.31, 0.2, 0.07], board: [0.72, 0.24, 0.18, 0.06], notes: [0.72, 0.3, 0.18, 0.06], roster: [0.7, 0.73, 0.26, 0.09], door: [0.0, 0.73, 0.14, 0.11], window: [0.74, 0.06, 0.18, 0.14] } },
       },
       greeting: () => ['歡迎來到自習大廳。大家專注就是在合力打倒拖延怪！'],
-      hide: ['main > section.card-grid-3'],
       objects: [
         { id: 'clock', label: '番茄大鐘', hint: '一起專注', section: '[data-focus-round]', action: 'think', change: 'pulse' },
         { id: 'table', label: '自習長桌', hint: '大家的座位', section: 'main > section.room-stage-panel', action: 'rest', change: 'pulse' },
-        { id: 'shelf', label: '我的房間', hint: '選房與我的活動', section: 'main > section.room-workspace', action: 'read', change: 'shake' },
-        { id: 'lamp', label: '共振燈', hint: '非同步共振', section: 'main > section.room-resonance-panel', action: 'think', change: 'lit' },
+        { id: 'shelf', label: '我的房間', hint: '選房或查看活動', section: 'main > section.room-list-panel, main > section.room-session-panel', action: 'read', change: 'shake' },
+        { id: 'lamp', label: '分享近況', section: 'main > section.room-resonance-panel', action: 'think', change: 'lit' },
         { id: 'board', label: '樓層告示', hint: '專注塔各房', section: '[data-room-lobby]', action: 'read', change: 'flutter' },
         { id: 'notes', label: '房間歷程', hint: '活動紀錄', section: 'main > section.room-events-panel', action: 'read', change: 'flutter' },
         { id: 'roster', label: '成員名冊', hint: '最新訊息與成員管理', section: 'main > section.room-interaction-grid', action: 'read', change: 'open' },
@@ -324,8 +323,7 @@
           rects: { desk: [0.15, 0.4, 0.7, 0.2], shelf: [0.0, 0.1, 0.3, 0.25], back: [0.7, 0.1, 0.28, 0.22] } },
       },
       greeting: () => ['坐下來和夥伴聊聊，離開房間後就不能再讀寫囉。'],
-      hide: ['main > header.room-chat-hero'],
-      openOnArrive: 'desk',
+      host: '[data-chat-scene]',
       objects: [
         { id: 'desk', label: '聊天桌', hint: '房間對話', section: 'main > div.room-chat-layout', action: 'write', change: 'pulse' },
         { id: 'shelf', label: '共振書架', hint: '非同步共振', section: 'main > section.room-resonance-panel', action: 'think', change: 'shake' },

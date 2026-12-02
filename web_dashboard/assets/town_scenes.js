@@ -40,8 +40,6 @@
   let unsubscribeUser = null;
   let unsubscribeLatest = null;
   let unsubscribeSessionReceipt = null;
-  let stopDeskPreview = null;
-  let previewGeneration = 0;
 
   // ---------- shell ----------
   const shell = h('section', {
@@ -49,7 +47,7 @@
   });
   shell.hidden = true;
   doc.addEventListener('nudge-town-open-scene', event => {
-    if (['board', 'desk', 'cabin'].includes(event.detail?.kind)) open(event.detail.kind);
+    if (['desk', 'cabin'].includes(event.detail?.kind)) open(event.detail.kind);
   });
   const title = h('h2', { id: 'townSceneTitle' });
   const closeButton = h('button', { type: 'button', class: 'town-ghost', 'aria-label': '關閉，回到小鎮', onclick: () => close() }, '✕ ', h('kbd', { text: 'Esc' }));
@@ -66,6 +64,10 @@
   });
 
   function open(kind, options = {}) {
+    if (kind === 'desk' && !state.session) {
+      root.location.assign('focus-desk.html');
+      return;
+    }
     if (shell.hidden) state.returnFocus = options.returnFocus || doc.activeElement;
     state.open = kind;
     say('');
@@ -79,7 +81,6 @@
     if (shell.hidden) return;
     shell.hidden = true;
     state.open = null;
-    cancelDeskPreview();
     if (state.session?.status === 'awaiting' && state.sessionReceipt) clearSession();
     doc.dispatchEvent(new CustomEvent('nudge-town-scene', { detail: { open: false } }));
     const back = state.returnFocus;
@@ -95,16 +96,8 @@
       .filter(control => control.getClientRects().length);
   }
 
-  function cancelDeskPreview() {
-    ++previewGeneration;
-    stopDeskPreview?.();
-    stopDeskPreview = null;
-  }
-
   function render() {
     if (shell.hidden) return;
-    // The public preview doesn't depend on live data after initialization.
-    if (state.open === 'desk' && !state.session && body.querySelector('.town-desk-preview')) return;
     // Keep keyboard focus on the same control when live data re-renders the scene.
     // A button that becomes disabled drops focus to <body>; pull it back into the scene.
     const active = doc.activeElement;
@@ -118,26 +111,15 @@
   }
 
   function paint() {
-    cancelDeskPreview();
     body.textContent = '';
-    if (state.open === 'board') return renderBoard();
-    if (state.open === 'desk') return renderDesk();
     if (!state.uid) {
       title.textContent = '你的小屋';
       body.append(h('p', { text: '登入後才能看到你自己的任務與專注紀錄。' }),
         h('a', { class: 'town-gold', href: 'login.html', onclick: () => store.set('nudgePostLoginRedirect', 'town.html') }, '登入'));
       return;
     }
-    if (state.open === 'cabin') renderCabin();
-  }
-
-  function renderBoard() {
-    title.textContent = '委託告示板';
-    body.append(
-      h('img', { class: 'town-board-preview', src: 'assets/scenes/board/board_wide.webp', alt: '' }),
-      h('p', { text: '把任務排到這週。到了那天，打開 App 就能看到。' }),
-      h('div', { class: 'town-scene-actions' },
-        h('a', { class: 'town-gold', href: 'weekly-planner.html', onclick: () => close() }, '排這週的任務')));
+    if (state.open === 'desk') renderDesk();
+    else if (state.open === 'cabin') renderCabin();
   }
 
   // ---------- focus desk ----------
@@ -201,15 +183,7 @@
     title.textContent = '專注書桌';
     const s = state.session;
     if (!s) {
-      const preview = h('div', { class: 'town-desk-preview' },
-        h('img', { class: 'town-desk-art', src: 'assets/scenes/board/study_nook_wide.webp', alt: '' }),
-        h('span', { class: 'town-desk-reader', 'aria-hidden': 'true' }));
-      body.append(preview,
-        h('p', { text: '開始專注時，夥伴會坐下來陪你讀書。' }),
-        h('div', { class: 'town-scene-actions' },
-          h('a', { class: 'town-gold town-open-app', href: 'nudge://open/focus' }, '在 App 開始專注')),
-        h('p', { class: 'town-scene-note town-desk-instructions', text: '打開手機上的 Nudge，點小屋下方的「專注」。' }));
-      mountDeskPreview(preview);
+      body.append(h('a', { class: 'town-gold', href: 'focus-desk.html' }, '前往專注書桌'));
       return;
     }
     body.append(companionImage(s.status !== 'awaiting' ? 'study' : state.sessionReceipt ? 'celebrate' : 'idle'));
@@ -228,17 +202,6 @@
     actions.append(h('button', { type: 'button', class: 'town-ghost', onclick: () => deskAction('discard') }, '放棄這一輪'));
     if (state.busy) actions.querySelectorAll('button').forEach(b => { b.disabled = true; });
     body.append(actions, h('p', { class: 'town-sr-only', text: `剩餘 ${Math.ceil(remaining / 60)} 分鐘` }));
-  }
-
-  function mountDeskPreview(preview) {
-    if (reducedMotion || doc.body.classList.contains('town-reduced-motion')) return;
-    const generation = ++previewGeneration;
-    import('./town_desk_preview.mjs?v=1').then(({ startDeskPreview }) => {
-      if (generation === previewGeneration && preview.isConnected && !shell.hidden &&
-          !doc.body.classList.contains('town-reduced-motion')) {
-        stopDeskPreview = startDeskPreview(preview);
-      }
-    }).catch(() => { /* The desk illustration also works without WebGL. */ });
   }
 
   function renderAwaiting() {
@@ -403,8 +366,6 @@
     });
   }
 
-  routes.registerScene('board', options => open('board', options));
-  routes.registerScene('desk', options => open('desk', options));
   routes.registerScene('cabin', options => open('cabin', options));
   doc.addEventListener('firebase-ready', connect);
   root.addEventListener('storage', event => {
@@ -434,17 +395,5 @@
       }
     }
   }, 1000);
-  doc.addEventListener('nudge-town-preference', event => {
-    const preview = body.querySelector('.town-desk-preview');
-    if (!preview) return;
-    cancelDeskPreview();
-    if (!event.detail?.reducedMotion) mountDeskPreview(preview);
-  });
-  root.addEventListener('pagehide', cancelDeskPreview);
-  root.addEventListener('pageshow', event => {
-    if (!event.persisted) return;
-    const preview = body.querySelector('.town-desk-preview');
-    if (preview) mountDeskPreview(preview);
-  });
   connect();
 })(typeof globalThis !== 'undefined' ? globalThis : this);

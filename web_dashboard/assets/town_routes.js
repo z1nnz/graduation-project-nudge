@@ -39,11 +39,10 @@
     // ----- world -----
     d('town', 'town.html', null, '夥伴小鎮', 'player', 'public', null, 'cloud', '#82'),
     scene('cabin-feedback', 'cabin', 'cabin', '夥伴的反應', '#82'),
-    scene('desk-scene', 'desk', 'cabin', '看看專注書桌', '#82', 'public'),
+    d('desk-scene', 'focus-desk.html', 'cabin', '專注書桌', 'player', 'public', null, 'static', '#82'),
     d('cabin-scene', 'cabin.html', 'cabin', '布置小屋', 'player', 'login', null, 'cloud', '#82'),
     d('focus-desk', 'personal-focus.html', 'cabin', '書桌專注', 'player', 'login', null, 'cloud', '#82', undefined, false),
     d('profile', 'profile.html', 'cabin', '我的名片與角色', 'player', 'login', null, 'cloud', '#82'),
-    scene('quest-board-scene', 'board', 'board', '看告示板', '#82', 'public'),
     d('quest-board', 'dashboard.html', 'board', '今日下一步', 'player', 'public', null, 'mixed', '#82', undefined, false),
     d('quest-book', 'quests.html', 'board', '委託冊：每週挑戰', 'player', 'login', null, 'cloud', 'core'),
     d('townsfolk-request', 'quests.html?view=request', 'board', '鎮民的請託', 'player', 'login', null, 'cloud', 'core'),

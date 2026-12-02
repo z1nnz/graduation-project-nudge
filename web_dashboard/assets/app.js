@@ -2831,6 +2831,9 @@ function roomSessionStatusLabel(status) {
 }
 
 function renderWebRoomSessionPanel() {
+  if (document.body.dataset.page === "rooms") {
+    document.body.dataset.roomView = activeWebRoom ? "room" : "index";
+  }
   if (window.NudgeFocusRound) {
     const viewerId = db ? firebase.auth().currentUser?.uid : null;
     const roomId = activeWebRoom?.id;
@@ -2910,9 +2913,9 @@ function renderWebRoomSessionPanel() {
   );
   const progress = Math.min(100, Math.max(0, target > 0 ? metricValue / target * 100 : 0));
   const controls = !memberApproved
-    ? `<div class="room-approval-note">等待房間管理者核准加入；核准後，你仍然自行控制自己的活動。</div>`
+    ? `<div class="room-approval-note">${activeWebRoomMember ? "等房主核准後就能開始。" : "正在確認房間成員…"} </div>`
     : trustedHealthOnly
-      ? `<div class="room-approval-note">此房間使用受信任健康資料；請從 App 觸發 Health Connect／Apple Health 同步，Web 不接受手動輸入。</div>`
+      ? `<div class="room-approval-note">請在 App 同步健康紀錄。</div>`
     : !status || ["completed", "cancelled", "verified"].includes(status)
       ? `<button class="primary-btn" type="button" data-room-start>開始我的紀錄</button>`
       : `
@@ -2925,9 +2928,8 @@ function renderWebRoomSessionPanel() {
   panel.innerHTML = `
     <div class="room-session-heading">
       <div>
-        <span class="eyebrow">${escapeHtml(roomTypeLabel(activeWebRoom))} Activity</span>
         <h2>${escapeHtml(activeWebRoom.name || "未命名活動房")}</h2>
-        <p>${escapeHtml(activeWebRoom.description || "和同儕在各自的節奏裡一起前進。")}</p>
+        ${activeWebRoom.description ? `<p>${escapeHtml(activeWebRoom.description)}</p>` : ""}
       </div>
       <span class="room-session-status status-${escapeHtml(status || "idle")}">${escapeHtml(roomSessionStatusLabel(status))}</span>
     </div>
@@ -2935,15 +2937,12 @@ function renderWebRoomSessionPanel() {
       <div><span>我的進度</span><strong>${metricValue.toLocaleString("zh-TW")} / ${target.toLocaleString("zh-TW")} ${escapeHtml(unit)}</strong></div>
       <div class="room-progress-track"><span style="width:${progress}%"></span></div>
     </div>
-    <label class="room-metric-input">
-      <span>這一輪累積值</span>
-      <input type="number" min="${metricValue}" step="0.1" value="${metricValue}" data-room-metric-value ${trustedHealthOnly ? "disabled" : ""} />
-      <small>${trustedHealthOnly ? "只顯示由健康 Adapter 驗證的數值" : `${escapeHtml(unit)}，進度只能向前增加`}</small>
-    </label>
-    <div class="room-session-controls">${controls}</div>
-    <p class="room-control-note">${trustedHealthOnly
-      ? "房間管理者只能查看經同意的彙整貢獻，不能修改健康數值或替成員同步。"
-      : "房間管理者負責規則與成員資格；由你自己開始、暫停與完成，事件會送入 Cloud Activity Ledger。"}</p>`;
+    ${!trustedHealthOnly && memberApproved && ["active", "paused"].includes(status) ? `
+      <label class="room-metric-input">
+        <span>這一輪的進度（${escapeHtml(unit)}）</span>
+        <input type="number" min="${metricValue}" step="0.1" value="${metricValue}" data-room-metric-value />
+      </label>` : ""}
+    <div class="room-session-controls">${controls}</div>`;
 
   $$("[data-room-start], [data-room-transition]", panel).forEach(button => {
     button.disabled = webRoomCommandPending;
@@ -3617,6 +3616,7 @@ function selectWebRoom(roomId, room) {
 function listenToWebRooms(userId) {
   const list = $("[data-room-list]");
   if (!db || !list || !userId) return;
+  const isRoomIndex = document.body.dataset.page === "rooms";
   bindWebRoomInteractionControls();
   bindWebRoomSceneControls();
   if (document.body.dataset.roomReadVisibilityBound !== "true") {
@@ -3632,22 +3632,21 @@ function listenToWebRooms(userId) {
         .filter(room => room.status !== "closed")
         .sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
       if (!rooms.length) {
-        list.innerHTML = `
-          <div class="room-empty-state">
-            <span>目前沒有活動房</span>
-            <strong>從專注塔大廳探索或建立房間</strong>
-            <p>加入後，這裡會顯示相同的成員資格與活動紀錄。</p>
-          </div>`;
+        list.innerHTML = '<p class="room-inline-empty">你還沒有加入房間。</p>';
         resetWebRoomState();
         return;
       }
-      list.innerHTML = rooms.map(room => `
+      list.innerHTML = rooms.map(room => isRoomIndex ? `
+        <a class="room-list-card" href="rooms.html?room=${encodeURIComponent(room.id)}" data-room-id="${escapeHtml(room.id)}">
+          <strong>${escapeHtml(room.name || "未命名活動房")}</strong>
+          <small>${escapeHtml(roomTypeLabel(room))} · ${Number(room.memberIds?.length || 0)} 位成員</small>
+        </a>` : `
         <button class="room-list-card${activeWebRoom?.id === room.id ? " active" : ""}" type="button" data-room-id="${escapeHtml(room.id)}">
           <span>${escapeHtml(roomTypeLabel(room))}</span>
           <strong>${escapeHtml(room.name || "未命名活動房")}</strong>
           <small>${Number(room.memberIds?.length || 0)} 位成員 · ${escapeHtml(room.joinMode === "approval" ? "加入需審核" : "開放加入")}</small>
         </button>`).join("");
-      $$("[data-room-id]", list).forEach(button => {
+      $$("button[data-room-id]", list).forEach(button => {
         button.addEventListener("click", () => {
           const room = rooms.find(item => item.id === button.dataset.roomId);
           if (room) selectWebRoom(room.id, room);
@@ -3656,7 +3655,12 @@ function listenToWebRooms(userId) {
       const requestedRoomId = new URLSearchParams(window.location.search).get("room");
       const selected = rooms.find(room => room.id === activeWebRoom?.id) ||
         rooms.find(room => room.id === requestedRoomId) ||
-        rooms[0];
+        (isRoomIndex ? null : rooms[0]);
+      if (!selected) {
+        if (requestedRoomId) list.insertAdjacentHTML("afterbegin", '<p class="room-inline-empty" role="status">這間房目前無法開啟。</p>');
+        resetWebRoomState();
+        return;
+      }
       if (window.NudgeVoiceRoom && activeWebRoom?.id === selected.id && activeWebRoomMember) {
         activeWebRoom = selected;
         renderWebRoomSessionPanel();

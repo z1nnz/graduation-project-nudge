@@ -612,3 +612,5 @@ body.world-page[data-page="privacy"] [data-privacy-revoke] {
   body.world-page .subnav a,
   body.world-page .quest-slip { transition: none; }
 }
+
+.w-npc-dialog__text { color: inherit; }

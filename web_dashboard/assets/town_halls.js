@@ -33,7 +33,7 @@
       npc: 'scroll', line: '我是阿紙。來告示板排這週要做的事吧！',
       wide: W('assets/scenes/board/board_wide.webp', 1.5, {
         'weekly-planner': [0.21, 0.18, 0.47, 0.4], 'quest-book': [0.73, 0.25, 0.18, 0.3],
-        'townsfolk-request': [0.63, 0.6, 0.3, 0.24], 'quest-board-scene': [0.01, 0.25, 0.17, 0.46],
+        'townsfolk-request': [0.63, 0.6, 0.3, 0.24],
       }, {
         npcAt: [0.36, 0.92],
         effects: [lights([[0.5, 0.07], [0.43, 0.06], [0.57, 0.06], [0.94, 0.22], [0.72, 0.63]], 0.02), { type: 'flutter', count: 6, top: 0.2, fall: 0.4, x: 0.45 }, { type: 'dust', count: 18 }],
@@ -41,7 +41,7 @@
       }),
       tall: W('assets/scenes/board/board.webp', 2 / 3, {
         'weekly-planner': [0.12, 0.17, 0.63, 0.36], 'quest-book': [0.76, 0.29, 0.22, 0.22],
-        'townsfolk-request': [0.52, 0.63, 0.44, 0.2], 'quest-board-scene': [0.0, 0.2, 0.11, 0.4],
+        'townsfolk-request': [0.52, 0.63, 0.44, 0.2],
       }, { npcAt: [0.2, 0.95], effects: [lights([[0.47, 0.07], [0.67, 0.67], [0.92, 0.2]], 0.03), { type: 'dust', count: 12 }] }),
     },
     tower: {
