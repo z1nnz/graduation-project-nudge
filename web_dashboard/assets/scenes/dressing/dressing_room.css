@@ -8,16 +8,18 @@
   display: grid;
   place-items: end center;
 }
-.dr-reflect { transform: scaleX(-1); filter: saturate(0.85) brightness(1.05); opacity: 0.92; }
+.dr-glass { justify-items: center; }
+.dr-glass > .dr-reflect { position: absolute; left: 50%; bottom: 0; }
+.dr-reflect { transform-origin: 50% 96%; filter: saturate(0.85) brightness(1.05); opacity: 0.92; }
 .dr-hung { z-index: 4; display: flex; justify-content: space-around; align-items: flex-start; }
 .dr-garment {
-  width: 22%;
-  aspect-ratio: 48 / 56;
-  background-size: 1200% 2000%;
+  width: 30%;
+  aspect-ratio: 1;
+  background-size: 600% 1000%;
   background-position: 0 0;
   background-repeat: no-repeat;
   image-rendering: pixelated;
-  margin-top: -18%;
+  margin-top: -6%;
   animation: dr-swing 3.6s steps(6) infinite alternate;
   transform-origin: 50% 0;
 }
@@ -25,10 +27,12 @@
 .dr-garment.is-worn { opacity: 0.35; }
 @keyframes dr-swing { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
 
+/* Along the top of the room (the wall and window), so you still see the
+   character and the mirror below while you pick. */
 .dr-rack {
   position: absolute;
   left: 50%;
-  bottom: 12px;
+  top: 12px;
   transform: translateX(-50%);
   width: min(720px, 94%);
   z-index: 300;
@@ -37,8 +41,9 @@
   padding: 10px 12px 12px;
   animation: dr-rise 0.4s steps(5) both;
 }
-@keyframes dr-rise { from { transform: translate(-50%, 40%); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
-.dr-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+@keyframes dr-rise { from { transform: translate(-50%, -40%); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
+.dr-tabs { display: flex; gap: 6px; flex-wrap: nowrap; }
+.dr-tabs .dr-tab { flex: 1 1 0; width: auto; min-width: 0; padding-inline: 4px; white-space: nowrap; }
 .dr-tab[aria-selected="true"] { background: var(--w-gold, #ffc54d); }
 .dr-rail {
   display: flex;
@@ -70,9 +75,9 @@
 .dr-item[aria-selected="true"] { border-color: var(--w-gold, #ffc54d); box-shadow: 0 0 0 3px #c4710b; }
 .dr-hook { position: absolute; top: -14px; width: 8px; height: 12px; border: 3px solid #b8b0c0; border-bottom: 0; border-radius: 6px 6px 0 0; }
 .dr-item-pic {
-  width: 72px;
+  width: 84px;
   height: 84px;
-  background-size: 864px 1680px;
+  background-size: 504px 840px;
   background-position: 0 0;
   background-repeat: no-repeat;
   image-rendering: pixelated;
@@ -83,8 +88,9 @@
 .dr-card { perspective: 900px; }
 .dr-card-inner { position: relative; display: grid; transform-style: preserve-3d; transition: transform 0.5s steps(6); }
 .dr-card.is-flipped .dr-card-inner { transform: rotateY(180deg); }
-.dr-card-face { grid-area: 1 / 1; backface-visibility: hidden; }
-.dr-card-front { display: grid; justify-items: center; gap: 6px; padding: 16px; border: 4px double #8a5a34; }
+.dr-card-face { grid-area: 1 / 1; align-self: start; backface-visibility: hidden; }
+.dr-card-face[hidden] { display: none; }
+.dr-card-front { display: grid; justify-items: center; align-content: start; gap: 6px; padding: 16px; border: 4px double #8a5a34; }
 .dr-card-back { transform: rotateY(180deg); }
 .dr-card-portrait { display: block; }
 .dr-card-name { margin: 0; }
@@ -94,3 +100,6 @@
   .dr-garment, .dr-rack { animation: none; }
   .dr-card-inner, .dr-item { transition: none; }
 }
+
+/* The page title stays on one line on phones. */
+body[data-page="profile"] .w-hud h1 { white-space: nowrap; font-size: clamp(16px, 5vw, 22px); }

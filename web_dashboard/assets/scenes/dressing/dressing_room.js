@@ -20,6 +20,11 @@
   const P = () => PLACES[key()] || PLACES.tall;
 
   const life = root.NudgeWorldLife?.attach(room, {
+    player: 'layered', // the dressing room shows the layered character you dress
+    // The mirror and the rack are props over the art: they move themselves.
+    pieceNode: id => (id === 'mirror' ? mirrorImg : id === 'rack' ? rackImg : null),
+    playerScale: 1,
+    playerScaleMin: 1,
     layouts: {
       tall: { rects: { mirror: PLACES.tall.mirror, rack: PLACES.tall.rack, card: [0.43, 0.37, 0.18, 0.1], shelf: [0.12, 0.29, 0.25, 0.2] }, spots: { mirror: PLACES.tall.mirrorSpot, rack: PLACES.tall.rackSpot }, start: PLACES.tall.start, skyRect: [0.3, 0.05, 0.4, 0.19], floor: [0.64, 0.9], near: { fall: 'dust', plants: [{ x: 0.02, y: 0, size: 0.12, kind: 'ivy' }] } },
       wide: { rects: { mirror: PLACES.wide.mirror, rack: PLACES.wide.rack, card: [0.42, 0.39, 0.17, 0.13], shelf: [0.23, 0.34, 0.14, 0.2] }, spots: { mirror: PLACES.wide.mirrorSpot, rack: PLACES.wide.rackSpot }, start: PLACES.wide.start, skyRect: [0.38, 0.09, 0.26, 0.26], floor: [0.72, 0.94], near: { fall: 'dust', plants: [{ x: 0.01, y: 0, size: 0.14, kind: 'ivy' }] } },
@@ -46,7 +51,7 @@
   const hung = make('div', 'dr-hung');
   hung.setAttribute('aria-hidden', 'true');
   room.frame.append(rackImg, hung, glass, mirrorImg);
-  let reflect = A.create(reflectNode, { look: A.loadLook(), scale: 2, animation: 'idle' });
+  let reflect = A.create(reflectNode, { look: A.loadLook(), scale: 1, animation: 'idle' });
 
   function place(n, r) {
     Object.assign(n.style, { left: r[0] * 100 + '%', top: r[1] * 100 + '%', width: r[2] * 100 + '%', height: r[3] * 100 + '%' });
@@ -57,10 +62,16 @@
     place(glass, [p.mirror[0] + p.mirror[2] * 0.18, p.mirror[1] + p.mirror[3] * 0.09, p.mirror[2] * 0.64, p.mirror[3] * 0.72]);
     place(rackImg, p.rack);
     place(hung, [p.rack[0] + p.rack[2] * 0.08, p.rack[1] + p.rack[3] * 0.2, p.rack[2] * 0.84, p.rack[3] * 0.75]);
-    const h = glass.getBoundingClientRect().height || 120;
-    const s = Math.max(1, Math.round(h / 56));
+    const g = glass.getBoundingClientRect();
+    // Whole figure in the glass: limited by its height and its width.
+    // The whole figure fits the glass: a 128 px cell scaled to its height.
+    const k = Math.min((g.height || 120) / 124, ((g.width || 60) * 1.9) / 128);
     reflect.destroy();
-    reflect = A.create(reflectNode, { look: life?.player()?.look || A.loadLook(), scale: s, animation: 'idle' });
+    reflect = A.create(reflectNode, { look: life?.player()?.look || A.loadLook(), scale: 1, animation: 'idle' });
+    // Centre the scaled figure, then mirror it.
+    Object.assign(reflectNode.style, { position: 'absolute', left: '50%', bottom: '0' });
+    reflectNode.style.transform = `translateX(-50%) scale(${k.toFixed(3)}) scaleX(-1)`;
+    reflectNode.style.transformOrigin = '50% 96%';
     paintHung();
   }
   // A few garments always hang on the rack art itself.
@@ -103,8 +114,9 @@
         b.setAttribute('aria-selected', String(look[tab] === it.id));
         b.dataset.part = `${tab}:${it.id ?? 'none'}`;
         const pic = make('span', 'dr-item-pic');
-        if (it.id) {
-          const stack = tab === 'body' ? [`body_${it.id}`] : tab === 'outfit' ? [`outfit_${it.id}`] : [`body_${look.body}`, `${tab}_${it.id}`];
+        {
+          const worn = { ...look, [tab]: it.id };
+          const stack = A.MANIFEST.order.filter(k => worn[k]).map(k => `${k}_${worn[k]}`);
           pic.style.backgroundImage = stack.reverse().map(f => `url("${A.BASE}${f}.webp")`).join(',');
         }
         b.append(make('i', 'dr-hook'), pic, Object.assign(make('span', 'dr-item-name'), { textContent: it.name }));
@@ -178,6 +190,8 @@
   inner.append(front, back);
   flip.append(inner);
   flip.hidden = true;
+  flip.dataset.roomHidden = '1'; // the room panel hides it again on close
+  back.hidden = true; // one face at a time, so the front keeps its own height
   room.stage.after(flip);
   let cardAvatar = null;
   const sync = () => {
@@ -185,9 +199,25 @@
     fSign.textContent = doc.getElementById('profileMainSignature')?.textContent || '';
     fTitle.textContent = doc.getElementById('profileMainBadge')?.textContent?.trim() || '小鎮居民';
   };
+  let turnTimer = 0;
+  const stillCard = () => Boolean(root.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  function showSide(toBackSide) {
+    root.clearTimeout(turnTimer);
+    front.hidden = toBackSide;
+    back.hidden = !toBackSide;
+    flip.classList.toggle('is-flipped', toBackSide);
+  }
   function turn(toBackSide) {
     root.NudgeSfx?.play('page');
-    flip.classList.toggle('is-flipped', toBackSide);
+    if (stillCard()) showSide(toBackSide);
+    else {
+      // Both faces show while the card turns; the hidden one goes after.
+      root.clearTimeout(turnTimer);
+      front.hidden = false;
+      back.hidden = false;
+      flip.classList.toggle('is-flipped', toBackSide);
+      turnTimer = root.setTimeout(() => showSide(toBackSide), 520);
+    }
     (toBackSide ? toFront : toBack).focus();
   }
   toBack.addEventListener('click', () => turn(true));
@@ -196,8 +226,8 @@
     sync();
     if (profile) profile.hidden = false;
     cardAvatar?.destroy();
-    cardAvatar = A.create(portrait, { look: A.loadLook(), scale: 2, animation: 'wave' });
-    flip.classList.remove('is-flipped');
+    cardAvatar = A.create(portrait, { look: A.loadLook(), scale: 1, animation: 'wave' });
+    showSide(false);
     room.openPanel({ title: '名片', content: flip, from: room.object('card'), onClose: () => { cardAvatar?.destroy(); cardAvatar = null; } });
   }
 
