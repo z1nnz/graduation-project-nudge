@@ -125,6 +125,9 @@ body[data-library-view="week"] #libraryDirectory { display: none; }
 body[data-library-view="week"] .library-back { display: inline-flex; }
 body[data-growth-museum="home"] .facility-status {
   position: static;
+  border: 0;
+  background: none;
+  padding: 0;
 }
 @media (max-width: 650px) {
   .library-spread {

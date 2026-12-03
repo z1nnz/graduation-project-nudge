@@ -30,18 +30,20 @@ body[data-town-gate="login"] { background: #211823; }
 body[data-town-gate="login"] .gate-top { background: #211823; border-bottom: 1px solid #b58b594c; }
 [data-town-gate="login"] #gateMain {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr);
-  gap: clamp(24px, 5vw, 78px);
-  margin-block: clamp(24px, 5vw, 64px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, .8fr);
+  width: 100%;
+  max-width: none;
+  min-height: calc(100svh - 65px);
+  margin: 0;
   padding: 0;
 }
-.gate-illustration { position: relative; min-height: 420px; overflow: hidden; border-radius: 20px 20px 0 0; border-bottom: 1px solid #c29867; }
+.gate-illustration { position: relative; min-height: 420px; overflow: hidden; }
 .gate-illustration img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 51%; }
-.gate-content { align-self: center; min-width: 0; }
+.gate-content { align-self: center; min-width: 0; box-sizing: border-box; max-width: 640px; padding: clamp(22px, 6vw, 80px); }
 .gate-content .gate-intro { text-align: start; margin: 0 0 16px; }
 .gate-content .gate-intro h2 { color: #fff1d6; margin: 0; font: 400 clamp(32px, 4vw, 53px)/1.15 var(--w-pixel); }
 .gate-content .gate-login { color: #fff0d8; background: none; padding: 0; border: 0; margin: 0; max-width: none; }
-.gate-content .gate-notice { color: #e9cba8; background: #392b36; border-color: #e7ab70; }
+.gate-content .gate-notice { color: #e9cba8; background: none; border-color: #e7ab70; padding-block: 3px; }
 .gate-content .gate-error { border-color: #eb9787; }
 .gate-content .gate-login button { border: 1px solid #b68960; border-radius: 4px; background: #382b38; color: #ffe9ca; font-family: var(--w-text); }
 .gate-content .gate-login #submitBtn { border-color: #f6cf95; background: #efbd75; color: #291a21; }
@@ -50,7 +52,7 @@ body[data-town-gate="login"] .gate-top { background: #211823; border-bottom: 1px
 .gate-content .gate-divider a { color: #ffd398; }
 [data-town-gate="login"] .ai-navigator { display: none; }
 @media (max-width: 720px) {
-  [data-town-gate="login"] #gateMain { grid-template-columns: minmax(0, 1fr); margin-top: 18px; gap: 24px; }
-  .gate-illustration { min-height: 165px; border-radius: 10px 10px 0 0; }
+  [data-town-gate="login"] #gateMain { grid-template-columns: minmax(0, 1fr); }
+  .gate-illustration { min-height: 165px; }
   .gate-illustration img { object-position: 50% 55%; }
 }

@@ -93,6 +93,7 @@
     const note = $("[data-mailbox-status]");
     const drawer = $("[data-mailbox-drawer]");
     const detail = $("[data-mailbox-letter]");
+    const heading = $("[data-section-view='letter'] .section-page-header h2");
     if (!list || !drawer || !detail) return;
     const unread = api.unreadCount(state.letters);
     if (note) {
@@ -104,12 +105,15 @@
       list.innerHTML = `<li class="visit-empty">登入後打開你的信箱。</li>`;
       drawer.innerHTML = '<li class="visit-empty">登入後打開你的信箱。</li>';
       detail.innerHTML = '<p>登入後就能閱讀這封信。</p>';
+      if (heading) {
+        heading.textContent = "閱讀信件";
+        document.title = "閱讀信件｜Nudge";
+      }
       return;
     }
-    function present(raw) {
-      const letter = api.presentLetter(raw, state.requestStatus[raw.id]);
+    function present(letter) {
       const busy = state.pending.has(letter.id) || state.offline ? "disabled" : "";
-      return `<h3>${esc(letter.title)}</h3>
+      return `${heading ? "" : `<h3>${esc(letter.title)}</h3>`}
         <div class="mailbox-letter-head">
           <span class="social-badge${letter.unread ? "" : " is-muted"}">${letter.unread ? "未讀" : "已讀"}</span>
           ${letter.requestStatusLabel ? `<span class="social-badge is-muted">${esc(letter.requestStatusLabel)}</span>` : ""}
@@ -132,7 +136,13 @@
     drawer.innerHTML = letters.filter(letter => letter.status === "read").map(letter => row(letter, "cubbies")).join("") ||
       '<li class="visit-empty">還沒有已讀信件。</li>';
     if (currentLetter) {
-      const letter = state.letters.find(letter => letter.id === currentLetter);
+      const raw = state.letters.find(letter => letter.id === currentLetter);
+      const letter = raw ? api.presentLetter(raw, state.requestStatus[raw.id]) : null;
+      const title = letter?.title || "閱讀信件";
+      if (heading) {
+        heading.textContent = title;
+        document.title = title + "｜Nudge";
+      }
       detail.innerHTML = letter ? present(letter) : '<p>' + esc(state.error || (state.ready ? '找不到這封信。' : '正在打開信件…')) + '</p>';
     }
   }

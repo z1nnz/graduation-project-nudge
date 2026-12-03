@@ -117,6 +117,15 @@ body[data-page="rooms"][data-section-view="roster"] .room-member-tools [data-saf
 
 [data-room-moderation] form, [data-room-moderation] label { display: grid; gap: 8px; }
 [data-room-moderation] form { gap: 16px; max-width: 420px; }
+[data-room-moderation] [hidden] { display: none !important; }
+
+body[data-page="rooms"][data-section-view="table"] .room-stage-panel .room-stage {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding-inline: 0;
+}
 body[data-page="rooms"]:not([data-section-view="create"], [data-section-view="room-info"]) .room-lobby-editor {
   display: none;
 }

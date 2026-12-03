@@ -371,7 +371,8 @@
       let w = Math.max(sw, sh * a), h = w / a;
       const maxW = sw * (sh > sw ? 1.36 : 1.16); // phones may crop the sides a little more
       if (w > maxW) { w = maxW; h = w / a; }
-      if (h > sh * 1.22) { h = sh * 1.22; w = h * a; }
+      const maxH = sh * (inset ? 1.62 : 1.22);
+      if (h > maxH) { h = maxH; w = h * a; }
       frame.style.width = Math.round(w) + 'px';
       frame.style.height = Math.round(h) + 'px';
       frame.style.left = Math.round((sw - w) / 2) + 'px';
@@ -385,10 +386,12 @@
       }
       const next = Math.max(0.6, Math.min(1.4, Math.min(w, h * 1.5) / 1100));
       if (inset && npcButton) {
-        const [x] = layout.npcAt || [0.12, 0.9];
+        const [x, y] = layout.npcAt || [0.12, 0.9];
         const half = Math.min(sw / 2, npcSize * next / 2);
         const visibleX = Math.max(half, Math.min(sw - half, box.left + x * w));
+        const visibleY = Math.max(Math.min(sh, npcSize * next + 18), Math.min(sh - 8, box.top + y * h));
         npcButton.style.left = (visibleX - box.left) / w * 100 + '%';
+        npcButton.style.top = (visibleY - box.top) / h * 100 + '%';
       }
       frame.style.setProperty('--room-scale', String(next));
       if (!player || Math.abs(next - scale) > 0.04) {

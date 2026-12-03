@@ -4,12 +4,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Nudge 紀錄館</title>
-    <link rel="stylesheet" href="assets/world_ui.css?v=gameui-r2&amp;rev=2&amp;flow=3" />
+    <link rel="stylesheet" href="assets/world_ui.css?v=gameui-r2&amp;rev=2&amp;flow=5" />
     <link rel="stylesheet" href="assets/growth_world.css?v=1" />
     <link rel="stylesheet" href="assets/facility_scene.css?v=2&amp;inline=1" />
     <link rel="stylesheet" href="assets/game_panel_content.css?v=2" />
-    <link rel="stylesheet" href="assets/library_scene.css?v=5" />
-    <link rel="stylesheet" href="assets/section_pages.css?v=5" />
+    <link rel="stylesheet" href="assets/library_scene.css?v=6" />
+    <link rel="stylesheet" href="assets/section_pages.css?v=7" />
     <script defer src="assets/sprite_player.js?v=1"></script>
     <script defer src="assets/npc_dialog.js?v=1"></script>
     <script defer src="assets/facility_scene.js?v=fs4&amp;host=1&amp;inline=1"></script>
@@ -29,7 +29,6 @@
       <h1>紀錄館</h1>
     </header>
     <main id="museumMain" class="w-main">
-      <p id="growthStatus" role="status" aria-live="polite">雲端確認中。</p>
       <section id="libraryBook" aria-labelledby="libraryBookTitle" hidden>
         <h2 id="libraryBookTitle">每週紀錄</h2>
         <div id="libraryBookContent"></div>
@@ -46,6 +45,7 @@
           </ul>
         </nav>
       </div>
+      <p id="growthStatus" role="status" aria-live="polite">雲端確認中。</p>
       <details class="library-more">
         <summary>更多紀錄工具</summary>
         <nav class="library-tools" aria-label="更多紀錄工具">

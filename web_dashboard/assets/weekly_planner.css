@@ -1,15 +1,20 @@
 body[data-page="weekly-planner"] .story-world {
+  --planner-gutter: max(clamp(16px, 4vw, 48px), calc((100vw - 1260px) / 2));
+  padding: 0 var(--planner-gutter);
   background: radial-gradient(ellipse at 65% 4%,#463042,transparent 46rem), #211823;
 }
+body[data-page="weekly-planner"] .story-topbar { max-width: none; min-height: 64px; }
+body[data-page="weekly-planner"] .story-topbar a { border: 0; background: transparent; padding-inline: 0; }
 
 body[data-page="weekly-planner"] .planner-hero {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  min-height: 206px;
-  padding: clamp(20px, 5vw, 44px);
+  min-height: clamp(195px, 31svh, 330px);
+  max-width: none;
+  margin: 0 calc(-1 * var(--planner-gutter));
+  padding: clamp(18px, 4vw, 44px) var(--planner-gutter);
   gap: 16px;
   border: 0;
-  border-bottom: 1px solid #bf8c54;
   border-radius: 0;
   box-shadow: none;
   background: linear-gradient(90deg,#281b28f2 16%,#281b28c4 48%,#281b283d 100%), url('scenes/board/board_wide_mid.webp') 66% 47% / cover;
@@ -24,12 +29,23 @@ body[data-page="weekly-planner"] .planner-hero {
 body[data-page="weekly-planner"] .story-button { border: 1px solid #f6cc91; border-radius: 5px; background: #efbd75; }
 body[data-page="weekly-planner"] .story-button-secondary { background: #3c2e3c; color: #fff1db; border-color: #bd8c60; }
 
-#plannerWorkspace { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; }
+#plannerWorkspace {
+  max-width: none;
+  min-height: max(350px, calc(100svh - 300px));
+  margin: 0 calc(-1 * var(--planner-gutter));
+  padding: 22px var(--planner-gutter) 42px;
+  background: #f5e5c7;
+  color: #332125;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
 .planner-header { padding-bottom: 13px; border-bottom: 1px solid #bd8c6073; }
-.planner-header .story-eyebrow { color: #f3ceb0; font-size: 15px; letter-spacing: 0; }
+.planner-header .story-eyebrow { color: #61392a; font-size: 15px; letter-spacing: 0; }
 .planner-layout { display: grid; grid-template-columns: minmax(190px, .28fr) minmax(0, 1fr); grid-template-areas: 'tray days'; gap: 22px; margin-top: 24px; }
 .planner-tray { grid-area: tray; }
-.planner-tray h2 { margin: 0 0 14px; color: #fff0d5; font: 400 22px/1.2 var(--w-pixel); }
+.planner-tray h2 { margin: 0 0 14px; color: #442b2b; font: 400 22px/1.2 var(--w-pixel); }
+.planner-tray .story-empty { color: #694b3a; }
 .planner-tray label { display: block; margin-block: 10px 6px; }
 .planner-add { display: grid; gap: 8px; }
 .planner-add input, .planner-task select { width: 100%; min-height: 44px; padding: 7px; border: 1px solid #8c675e; border-radius: 4px; background: #f9e9cc; color: #382125; font: inherit; }
@@ -40,7 +56,7 @@ body[data-page="weekly-planner"] .story-button-secondary { background: #3c2e3c; 
 .planner-task label, .planner-task small { color: inherit; font-size: .8rem; }
 .planner-task.is-placed { animation: planner-settle .26s ease-out; }
 @keyframes planner-settle { from { translate: 0 -6px; opacity: .5; } }
-.planner-days { grid-area: days; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); min-height: 300px; background: #f5e5c7; color: #332125; }
+.planner-days { grid-area: days; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); min-height: 300px; color: #332125; }
 .planner-day { min-width: 0; padding: 12px 10px; border-inline-start: 1px solid #a276634a; }
 .planner-day:first-child { border-inline-start: 0; }
 .planner-day h3 { margin: 0; padding-bottom: 9px; border-bottom: 1px solid #aa8367;
@@ -62,7 +78,7 @@ body[data-page="weekly-planner"] .story-button-secondary { background: #3c2e3c; 
   .planner-days [data-selected="false"] { display: none; }
   .planner-day { border: 0; padding: 17px; }
   .planner-day-nav { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-top: 10px; border-bottom: 1px solid #ad80627d; }
-  .planner-day-nav button { min-height: 44px; padding: 0; color: #ffe4b5; background: transparent; border: 0; }
+  .planner-day-nav button { min-height: 44px; padding: 0; color: #532e25; background: transparent; border: 0; }
   .planner-day-nav button[aria-pressed="true"] { color: #2c1a22; background: #efbd75; border-radius: 5px 5px 0 0; }
 }
 
