@@ -148,30 +148,19 @@
 .tower-theme-pick { display: grid; justify-items: center; gap: .25rem; min-width: 0; }
 .tower-theme-pick img { width: 100%; max-width: 160px; height: auto; }
 .tower-theme-pick[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--w-gold); }
-.room-lobby-dialog {
-  box-sizing: border-box; width: min(100% - 1rem, 36rem); max-height: 90vh; overflow: auto;
-  color: var(--w-ink-dark); background: var(--w-parchment); border: 4px solid var(--w-wood-dark);
-}
-.room-lobby-dialog::backdrop { background: var(--w-ink); opacity: .65; }
-.room-lobby-dialog form, .room-lobby-dialog fieldset { display: grid; gap: .65rem; min-width: 0; }
-.room-lobby-dialog fieldset {
-  margin: 0;
-  padding: .75rem;
-  border: 2px solid var(--w-frame);
-  background: var(--w-parchment-hi);
-}
-.room-lobby-dialog fieldset legend { font-family: var(--w-pixel); }
-.room-lobby-dialog [data-lobby-gate]:not([hidden]) { display: grid; gap: .85rem; }
+.room-lobby-editor { max-width: 38rem; }
+.room-lobby-editor :is(form, fieldset), .room-lobby-search { display: grid; gap: .75rem; min-width: 0; }
+.room-lobby-editor fieldset { margin: 0; padding: .75rem 0; border: 0; }
+.room-lobby-editor legend { font-family: var(--w-pixel); }
+.room-lobby-search { padding-block: 12px; }
+.room-lobby-search input, .room-lobby-search select { max-width: 100%; }
 @media (prefers-reduced-motion: no-preference) {
   .tower-scroll { animation: tower-arrive .4s ease-out both; }
   @keyframes tower-arrive { from { opacity: .55; transform: scale(.98); } to { opacity: 1; transform: scale(1); } }
 }
 .room-lobby-theme { width: 160px; height: 100px; }
 .room-lobby-qr { display: block; max-width: 100%; height: auto; margin: .5rem auto; }
-.room-lobby-dialog p, .room-lobby-dialog li { overflow-wrap: anywhere; }
-@media (max-width: 360px) {
-  .room-lobby-dialog { padding: .625rem; }
-}
+.room-lobby-editor p, .room-lobby-editor li { overflow-wrap: anywhere; }
 .room-lobby-lights { display: flex; gap: 3px; }
 .room-lobby-lights i { width: 7px; height: 7px; background: var(--w-wood-dark); border: 1px solid var(--w-frame); }
 .room-lobby-lights .lit { background: var(--w-gold); }
@@ -191,6 +180,9 @@ body[data-page="rooms"] {
   body[data-page="rooms"] .tower-scroll { block-size: calc(100dvh - 190px); }
 }
 body[data-page="rooms"] .room-lobby { border: 4px solid var(--w-wood-deep); outline: 3px solid var(--w-frame); }
+body[data-page="rooms"][data-section-view]:not([data-section-view="board"], [data-section-view="table"]) {
+  background: linear-gradient(#392545, #1b1530) fixed !important;
+}
 @media (max-width: 859px) {
   body[data-page="rooms"] .tower-scroll { block-size: calc(100dvh - 170px); }
 }

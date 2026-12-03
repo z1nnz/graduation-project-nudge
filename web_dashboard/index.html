@@ -5,15 +5,16 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Nudge · 夥伴小鎮</title>
   <meta name="description" content="從一個做得到的下一步開始，走進 Nudge 夥伴小鎮。">
-  <link rel="stylesheet" href="assets/world_ui.css?v=3&amp;rev=2">
-  <link rel="stylesheet" href="assets/landing.css?v=2">
+  <link rel="stylesheet" href="assets/world_ui.css?v=3&amp;rev=2&amp;flow=1">
+  <link rel="stylesheet" href="assets/landing.css?v=3">
   <script defer src="assets/town_routes.js?v=7"></script>
   <script defer src="assets/town_return.js?v=2"></script>
   <script defer src="assets/sprite_player.js?v=1"></script>
   <script defer src="assets/landing.js?v=1"></script>
+  <script type="module" src="assets/landing_town.js?v=1"></script>
 </head>
 <body class="landing" data-town-gate="welcome">
-  <a class="ls-skip" href="#lsEnd">跳到入鎮</a>
+  <a class="ls-skip" href="#lsTitle">跳到首頁內容</a>
   <header class="ls-top">
     <a class="ls-brand" href="index.html">Nudge · 夥伴小鎮</a>
     <nav class="ls-nav" aria-label="快速前往">
@@ -28,6 +29,7 @@
     <section class="ls-scene ls-open" data-scene="open" aria-labelledby="lsTitle">
       <div class="ls-stage">
         <canvas class="ls-sky" aria-hidden="true"></canvas>
+        <canvas id="landingTown" aria-hidden="true"></canvas>
         <img class="ls-layer ls-far" data-depth="0.12" data-wide="assets/scenes/landing/far_wide.webp" data-tall="assets/scenes/landing/far_tall.webp" alt="" aria-hidden="true">
         <img class="ls-layer ls-town" data-depth="0.3" data-wide="assets/scenes/landing/town_wide.webp" data-tall="assets/scenes/landing/town_tall.webp" alt="" aria-hidden="true">
         <div class="ls-actors" aria-hidden="true">
@@ -35,148 +37,20 @@
         </div>
         <img class="ls-layer ls-front" data-depth="0.7" data-wide="assets/scenes/landing/front_wide.webp" data-tall="assets/scenes/landing/front_tall.webp" alt="" aria-hidden="true">
         <div class="ls-copy ls-copy--hero">
-          <h1 id="lsTitle"><span>Nudge</span>夥伴小鎮</h1>
+          <h1 id="lsTitle" tabindex="-1"><span>Nudge</span>夥伴小鎮</h1>
           <p>在小鎮安排任務，打開 App 和夥伴一起專注。</p>
           <a class="ls-cta" href="town.html">探索小鎮</a>
         </div>
       </div>
     </section>
 
-    <!-- 2. The commission board -->
-    <section class="ls-scene" data-scene="board" data-wide="assets/scenes/board/board_wide.webp" data-focus="0.42" aria-labelledby="lsBoard">
-      <div class="ls-stage">
-        <div class="ls-art">
-          <img class="ls-art-img" alt="" aria-hidden="true">
-          <span class="ls-note" style="left:52%;top:36%" data-at="0.2" aria-hidden="true">完成 25 分鐘<br>專注讀書</span>
-          <span class="ls-stamp" style="left:58%;top:44%" data-at="0.62" aria-hidden="true">✓</span>
-          <span class="ls-actor" data-who="scroll" data-path="0.78,0.88 0.66,0.88" data-span="0.1,0.3" data-end="talk" aria-hidden="true"></span>
-          <span class="ls-actor" data-who="companion" data-path="0.1,0.92 0.4,0.9" data-span="0.15,0.5" data-end="happy" aria-hidden="true"></span>
-        </div>
-        <div class="ls-copy">
-          <p class="ls-step">01 · 委託告示板</p>
-          <h2 id="lsBoard">每天，只挑一件做得到的事</h2>
-          <p data-at="0.25">把這週要做的事排進行事曆。</p>
-
-        </div>
-      </div>
-    </section>
-
-    <!-- 3. The focus desk -->
-    <section class="ls-scene" data-scene="desk" data-wide="assets/scenes/board/study_nook_wide.webp" data-focus="0.42" aria-labelledby="lsDesk">
-      <div class="ls-stage">
-        <div class="ls-art">
-          <img class="ls-art-img" alt="" aria-hidden="true">
-          <span class="ls-glass" style="left:47%;top:45%" aria-hidden="true"><i class="ls-sand-top"></i><i class="ls-sand-bottom"></i></span>
-          <span class="ls-timer" style="left:41%;top:36%" aria-hidden="true">25:00</span>
-          <span class="ls-actor" data-who="companion" data-path="0.15,0.92 0.33,0.8" data-span="0.05,0.3" data-end="think" aria-hidden="true"></span>
-          <span class="ls-pop" style="left:36%;top:52%" data-at="0.86" aria-hidden="true">★ +1 專注</span>
-        </div>
-        <div class="ls-copy">
-          <p class="ls-step">02 · 專注書桌</p>
-          <h2 id="lsDesk">坐下來，夥伴陪你讀書</h2>
-          <p data-at="0.2">打開 App，讓夥伴陪你讀一輪。</p>
-
-        </div>
-      </div>
-    </section>
-
-    <!-- 4. The focus tower -->
-    <section class="ls-scene" data-scene="tower" data-wide="assets/scenes/focus_tower/tower_wide.webp" data-tall="assets/scenes/focus_tower/tower_tall.webp" aria-labelledby="lsTower">
-      <div class="ls-stage">
-        <div class="ls-art">
-          <img class="ls-art-img" alt="" aria-hidden="true">
-          <div class="ls-windows" aria-hidden="true"></div>
-          <span class="ls-actor" data-who="bell" data-path="0.36,0.93 0.4,0.93" data-span="0,0.2" aria-hidden="true"></span>
-        </div>
-        <div class="ls-copy">
-          <p class="ls-step">03 · 專注塔</p>
-          <h2 id="lsTower">一個人不想讀，就一起讀</h2>
-          <p data-at="0.25">約同學一起專注，塔上就會亮燈。</p>
-
-        </div>
-      </div>
-    </section>
-
-    <!-- 5. Friends in town -->
-    <section class="ls-scene" data-scene="friends" data-wide="assets/scenes/town_plaza/plaza.webp" data-tall="assets/scenes/town_plaza/plaza_tall.webp" aria-labelledby="lsFriends">
-      <div class="ls-stage">
-        <div class="ls-art">
-          <img class="ls-art-img" alt="" aria-hidden="true">
-          <span class="ls-actor" data-who="companion" data-path="0.2,0.95 0.42,0.82" data-span="0.05,0.4" data-end="wave" aria-hidden="true"></span>
-          <span class="ls-actor" data-who="letty" data-path="0.85,0.95 0.6,0.82" data-span="0.1,0.45" data-end="talk" aria-hidden="true"></span>
-          <span class="ls-actor" data-who="sprout" data-path="0.62,0.62 0.7,0.66" data-span="0.3,0.7" aria-hidden="true"></span>
-          <span class="ls-emote" style="left:42%;top:64%" data-at="0.45" aria-hidden="true">一起讀書嗎？</span>
-          <span class="ls-emote ls-emote--heart" style="left:60%;top:64%" data-at="0.6" aria-hidden="true">♥</span>
-          <span class="ls-emote" style="left:70%;top:48%" data-at="0.75" aria-hidden="true">★ 加油</span>
-        </div>
-        <div class="ls-copy">
-          <p class="ls-step">04 · 小鎮廣場</p>
-          <h2 id="lsFriends">好友也住在這個小鎮</h2>
-          <p data-at="0.25">打開「在小鎮顯示我」，就能跟好友打招呼。</p>
-
-        </div>
-      </div>
-    </section>
-
-    <!-- 6. Records become stars -->
-    <section class="ls-scene" data-scene="stars" data-wide="assets/scenes/observatory/observatory_wide.webp" data-focus="0.5" aria-labelledby="lsStars">
-      <div class="ls-stage">
-        <div class="ls-art">
-          <img class="ls-art-img" alt="" aria-hidden="true">
-          <canvas class="ls-constellation" aria-hidden="true"></canvas>
-          <span class="ls-actor" data-who="stella" data-path="0.62,0.9 0.55,0.88" data-span="0.1,0.3" data-end="talk" aria-hidden="true"></span>
-        </div>
-        <div class="ls-copy">
-          <p class="ls-step">05 · 天文台</p>
-          <h2 id="lsStars">每一天的努力，都會變成星星</h2>
-          <p data-at="0.2">從星圖回顧這週的專注、睡眠和運動。</p>
-
-        </div>
-      </div>
-    </section>
-
-    <!-- 7. The device -->
-    <section class="ls-scene" data-scene="device" data-wide="assets/scenes/workbench/workbench_wide.webp" data-focus="0.55" aria-labelledby="lsDevice">
-      <div class="ls-stage">
-        <div class="ls-art">
-          <img class="ls-art-img" alt="" aria-hidden="true">
-          <span class="ls-ring" style="left:48.5%;top:45.5%" aria-hidden="true"><i></i><i></i><i></i></span>
-          <span class="ls-actor" data-who="companion" data-path="0.3,0.95 0.42,0.9" data-span="0.1,0.4" data-end="happy" aria-hidden="true"></span>
-        </div>
-        <div class="ls-copy">
-          <p class="ls-step">06 · 裝置工作台</p>
-          <h2 id="lsDevice">桌上的小燈，也在提醒你</h2>
-          <p data-at="0.25">專注亮金燈，休息時換成紫燈。</p>
-
-        </div>
-      </div>
-    </section>
-
-    <!-- 8. Enter the town -->
-    <section class="ls-scene ls-end" data-scene="gate" data-wide="assets/scenes/gate/gate_wide.webp" data-tall="assets/scenes/gate/gate.webp" aria-labelledby="lsEnd">
-      <div class="ls-stage">
-        <div class="ls-art ls-art--zoom">
-          <img class="ls-art-img" alt="" aria-hidden="true">
-          <span class="ls-actor" data-who="companion" data-path="0.5,1.05 0.5,0.86" data-span="0.05,0.35" data-end="wave" aria-hidden="true"></span>
-        </div>
-        <div class="ls-copy ls-copy--end">
-          <h2 id="lsEnd" tabindex="-1">小鎮的大門開著</h2>
-          <p data-at="0.2">今天的一小步，從這裡開始。</p>
-          <div class="ls-actions" data-at="0.3">
-            <a class="ls-cta" href="town.html">探索小鎮</a>
-            <a class="ls-cta ls-cta--alt" href="login.html">登入／建立帳號</a>
-          </div>
-          <p class="ls-fine" data-at="0.3">訪客可以先逛逛；個人紀錄只有登入本人帳號才看得到。</p>
-        </div>
-      </div>
-    </section>
   </main>
 
   <footer class="ls-footer">
-    <a href="town.html">探索小鎮</a>
-    <a href="privacy.html">隱私與資料權利</a>
-    <a href="presentation.html">專題介紹</a>
     <a href="weekly-planner.html">排這週的任務</a>
+    <a href="rooms.html">自習大廳</a>
+    <a href="personal.html">成長紀錄館</a>
+    <a href="privacy.html">隱私與資料</a>
   </footer>
 </body>
 </html>

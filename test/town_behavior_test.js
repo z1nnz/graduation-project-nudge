@@ -449,6 +449,6 @@ test('the public landing page offers 探索小鎮 and a Web planning entry', () 
   assert.match(index, /<a\b[^>]*href="town.html"[^>]*>探索小鎮<\/a>/);
   assert.match(index, /<a\b[^>]*href="weekly-planner.html"[^>]*>排這週的任務<\/a>/);
   const townHrefs = [...index.matchAll(/<a\b[^>]*href="([^"]*town[^"]*)"/g)].map(m => m[1]);
-  assert.ok(townHrefs.length >= 2);
+  assert.equal(townHrefs.length, 1, 'one primary entrance');
   assert.deepEqual([...new Set(townHrefs)], ['town.html'], 'relative GitHub Pages paths');
 });

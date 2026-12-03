@@ -24,6 +24,7 @@
   let beds = null;
   let focusIndex = 0;
   const params = new URLSearchParams(root.location.search);
+  if (params.get('view') === 'guide') doc.body.dataset.gardenGuide = '';
   const requestedPlant = params.get('plant');
   const requestedWeek = params.has('week') ? Number(params.get('week')) : null;
   function plotUrl(plot) {

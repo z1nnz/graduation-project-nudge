@@ -292,12 +292,8 @@ class AppUI {
   /// A translucent wood tone reads on both parchment (light) and dark wood.
   static const cardFrame = Color(0xFF8A5A34);
 
-  /// Pixel wood frame: small corners, thick border.
   static ShapeBorder cardShape() {
-    return RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(radiusCard),
-      side: const BorderSide(color: cardFrame, width: 3),
-    );
+    return const Border(bottom: BorderSide(color: Color(0x668A5A34)));
   }
 
   // 舊專案相容用

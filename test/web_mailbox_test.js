@@ -40,7 +40,8 @@ test("mailbox reads shared notifications and marks read only via the audited cal
   assert.match(html, /data-page="mailbox"/);
   assert.match(html, /data-mailbox-letters/);
   assert.match(html, /data-town-return/);
-  assert.match(html, /推播尚未在實機驗收/);
+  assert.match(html, /data-mailbox-letter\s+aria-live/);
+  assert.match(script, /view: "letter", letter: letter\.id/);
   assert.ok(html.indexOf("mailbox.js") < html.indexOf("assets/app.js"));
   assert.match(script, /collection\("user_notifications"\)\s*\.where\("recipientUserId", "==", uid\)/);
   assert.match(script, /httpsCallable\("markNotificationRead"\)/);

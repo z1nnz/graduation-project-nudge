@@ -17,6 +17,9 @@ import 'package:nudge/screens/group_manager_page.dart';
 import 'package:nudge/screens/guardian_center_page.dart';
 import 'package:nudge/screens/guardian_parent_page.dart';
 import 'package:nudge/screens/home_page.dart';
+import 'package:nudge/screens/leaderboard_page.dart';
+import 'package:nudge/screens/personal_analysis_page.dart';
+import 'package:nudge/screens/settings_page.dart';
 import 'package:nudge/screens/social_page.dart';
 import 'package:nudge/screens/store_scene_page.dart';
 import 'package:nudge/screens/study_room_list_page.dart';
@@ -84,6 +87,32 @@ void main() {
       await tester.tap(shortcut);
       await tester.pumpAndSettle();
       expect(find.widgetWithText(AppBar, label), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(shortcut, findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+    state.dispose();
+  });
+
+  testWidgets('feature links open independent routes and return to the list', (
+    tester,
+  ) async {
+    final state = StudioTestState();
+    for (final (root, label) in [
+      (const StudyRoomListPage(), '我的房間'),
+      (const PersonalAnalysisPage(), '每週報告'),
+      (const LeaderboardPage(), '今日專注'),
+      (const EncouragementPage(), '送出的鼓勵'),
+      (const SettingsPage(), '外觀模式'),
+    ]) {
+      await tester.pumpWidget(shell(state, root, GlobalKey(), false));
+      final shortcut = find.widgetWithText(ListTile, label);
+      await tester.ensureVisible(shortcut);
+      await tester.tap(shortcut);
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(AppBar, label), findsOneWidget);
+      expect(shortcut, findsNothing);
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(shortcut, findsOneWidget);

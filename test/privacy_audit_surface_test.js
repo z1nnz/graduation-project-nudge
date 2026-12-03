@@ -89,7 +89,7 @@ test("privacy surfaces do not claim local deletion removes Cloud data", () => {
   assert.match(appPrivacy, /不等於刪除既有 Cloud Ledger 紀錄/);
   assert.match(appPrivacy, /只清除此裝置快取/);
   assert.match(webPrivacy, /清快取不是刪雲端/);
-  assert.match(webPrivacy, /已有紀錄可透過下方功能申請刪除/);
+  assert.match(webPrivacy, /已存的紀錄可到<a href="privacy\.html\?view=door">匯出與刪除<\/a>處理/);
 });
 
 test("staff audit page queries immutable Cloud events without demo rows", () => {

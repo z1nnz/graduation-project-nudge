@@ -1,125 +1,43 @@
-import '../theme/game_ui.dart';
-
 import 'package:flutter/material.dart';
 
-import '../theme/app_ui.dart';
-import 'today_advice_page.dart';
-import 'statistics_page.dart';
-import 'weekly_report_page.dart';
-import 'tasks_page.dart';
+import '../widgets/page_links.dart';
 import 'discipline_identity_page.dart';
+import 'statistics_page.dart';
+import 'today_advice_page.dart';
+import 'weekly_report_page.dart';
 
-class PersonalAnalysisPage extends StatefulWidget {
-  final int initialTabIndex;
+class PersonalAnalysisPage extends StatelessWidget {
+  const PersonalAnalysisPage({super.key, this.initialTabIndex});
 
-  const PersonalAnalysisPage({super.key, this.initialTabIndex = 0});
+  final int? initialTabIndex;
 
-  @override
-  State<PersonalAnalysisPage> createState() => _PersonalAnalysisPageState();
-}
-
-class _PersonalAnalysisPageState extends State<PersonalAnalysisPage>
-    with SingleTickerProviderStateMixin {
-  late TabController _tabController;
-
-  @override
-  void initState() {
-    super.initState();
-    _tabController = TabController(
-      length: 4,
-      vsync: this,
-      initialIndex: widget.initialTabIndex,
-    );
-  }
-
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
-  }
+  static const _pages = [
+    PageLink('今日建議', Icons.lightbulb_outline, TodayAdvicePage()),
+    PageLink('自律人格', Icons.person_outline, _IdentityRoute()),
+    PageLink('數據統計', Icons.bar_chart_rounded, StatisticsPage()),
+    PageLink('每週報告', Icons.calendar_today_outlined, WeeklyReportPage()),
+  ];
 
   @override
   Widget build(BuildContext context) {
-    final accentColor = GamePalette.goldDeep;
-    final secondaryText = GamePalette.of(context).inkMuted;
-    final isDark = AppUI.isDark(context);
-
-    void openTasksPage() {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const TasksPage()),
-      );
-    }
+    final index = initialTabIndex;
+    if (index != null) return _pages[index].page;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          '個人進階分析',
-          style: TextStyle(fontFamily: 'Cubic11', fontWeight: FontWeight.bold),
-        ),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(50),
-          child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: isDark ? GamePalette.woodDeep : GamePalette.inkLight,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: TabBar(
-              controller: _tabController,
-              indicatorSize: TabBarIndicatorSize.tab,
-              dividerColor: Colors.transparent,
-              indicator: BoxDecoration(
-                color: isDark ? GamePalette.woodDark : GamePalette.inkLight,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  if (!isDark)
-                    BoxShadow(
-                      color: GamePalette.inkDark.withValues(alpha: 0.05),
-                      blurRadius: 4,
-                      offset: const Offset(0, 2),
-                    ),
-                ],
-              ),
-              labelColor: accentColor,
-              unselectedLabelColor: secondaryText,
-              labelStyle: const TextStyle(
-                fontFamily: 'Cubic11',
-                fontWeight: FontWeight.bold,
-                fontSize: 14,
-              ),
-              unselectedLabelStyle: const TextStyle(
-                fontWeight: FontWeight.normal,
-                fontSize: 14,
-              ),
-              tabs: const [
-                Tab(text: '今日建議'),
-                Tab(text: '自律人格'),
-                Tab(text: '數據統計'),
-                Tab(text: '每週報告'),
-              ],
-            ),
-          ),
-        ),
-      ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          TodayAdvicePage(
-            showAppBar: false,
-            onOpenTasks: openTasksPage,
-            onNavigate: (index) {
-              // Navigation inside HomePage Shell tab index.
-              // Since we are inside a pushed route, we pop and call onNavigate on Main Shell
-              Navigator.pop(context);
-            },
-          ),
-          const DisciplineIdentityPage(),
-          StatisticsPage(showAppBar: false),
-          WeeklyReportPage(showAppBar: false),
-        ],
-      ),
+      appBar: AppBar(title: const Text('個人進階分析')),
+      body: const PageLinks(links: _pages),
+    );
+  }
+}
+
+class _IdentityRoute extends StatelessWidget {
+  const _IdentityRoute();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('自律人格')),
+      body: const DisciplineIdentityPage(),
     );
   }
 }

@@ -1,8 +1,7 @@
 (function (root) {
   'use strict';
   // The starlight garden as a place: each soil bed is one plant, one sprout
-  // per week (newest on the right). Plants are buttons that open garden.js's
-  // own dialog for that week, so the story always comes from Cloud records.
+  // per week (newest on the right). Plants link to their own record pages.
   const doc = root.document;
   const grid = doc.getElementById('gardenGrid');
   const scene = doc.getElementById('gardenScene');
@@ -68,7 +67,7 @@
     ],
     objects: [
       { id: 'greenhouse', label: '溫室', hint: '植物怎麼長',
-        onSelect: () => root.NudgeSceneRoom.visitSection(scene.querySelector('.g-legend')) },
+        onSelect: () => { root.location.href = 'garden.html?view=guide'; } },
       { id: 'well', label: '水井', hint: '幫全部植物澆水',
         onSelect: (e, r) => {
           const grown = [...doc.querySelectorAll('.gs-plant:not([data-stage="0"])')];

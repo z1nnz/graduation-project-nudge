@@ -1,0 +1,118 @@
+/* The town's content pages share one reading surface and a row style. */
+:is(.w-main, .workbench-main) {
+  --flow-line: color-mix(in srgb, var(--w-frame) 42%, transparent);
+}
+
+body .w-main :is(.hero, .panel, .page-section, .metric-grid, .insight-strip) {
+  animation: none;
+}
+
+body :is(.w-main, .workbench-main) :is(
+  .w-panel, .w-parchment, .panel, .scene-panel, .tool-panel, .mini-card,
+  .hero-card, .hub-card, .metric-card, .stat-card, .chart-card, .glass-card,
+  .fb-card, .fb-create-post-card, .workbench-card, .workbench-paper, .admin-panel,
+  .room-list-card, .room-progress-card, .room-resonance-card, .social-scene-card,
+  .visit-friend-card, .mailbox-letter, .room-member-row, .room-event-row,
+  .friend-list-item, .qb-chain, .qb-cert-card, .qb-template,
+  .saved-list > article
+):not(.store-purse):not(.generated-card) {
+  background: transparent !important;
+  border: 0 !important;
+  border-block-end: 1px solid var(--flow-line) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  color: var(--w-ink) !important;
+  padding: 14px 0 !important;
+}
+
+body :is(.w-main, .workbench-main) :is(
+  .w-parchment, .hero-card, .hub-card, .metric-card, .scene-panel, .tool-panel,
+  .workbench-card, .workbench-paper, .admin-panel
+) :is(h2, h3, h4, strong, label, p, small) {
+  color: inherit !important;
+}
+
+body :is(.w-main, .workbench-main) :is(.scene-panel, .tool-panel, .w-parchment, .workbench-card, .workbench-paper) a:not(.w-btn, .button) {
+  color: var(--w-gold);
+}
+
+body :is(.w-main, .workbench-main) :is(.admin-grid, .w-grid, .card-grid-2, .card-grid-3, .workbench-grid, .quest-slip-grid, .town-service-links, .library-tools, .qb-certs) {
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 0 !important;
+}
+
+body .w-main :is(.quest-slip, .town-service-links > a, .library-tools > a, .community-intro .subnav > a) {
+  min-height: 48px;
+  padding: 12px 0;
+  border: 0;
+  border-block-end: 1px solid var(--flow-line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+  color: var(--w-ink);
+  justify-content: flex-start;
+}
+
+body .w-main .quest-slip:nth-child(n), body .w-main .quest-slip:hover {
+  transform: none;
+}
+
+body .w-main :is(.town-service-links > a, .library-tools > a, .community-intro .subnav > a):hover,
+body .w-main .community-intro .subnav > a.active {
+  color: var(--w-gold);
+  background: transparent;
+}
+
+body .w-main :is(.library-tools, .community-intro .subnav) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+body .w-main :is(.library-tools, .community-intro .subnav) > a {
+  padding-inline: 4px;
+  min-height: 48px;
+  text-align: start;
+}
+
+body .w-main :is(.w-panel, .scene-panel, .fb-card, .panel)::after { display: none; }
+
+body[data-friend-view="detail"] .w-main :is(.fb-left-column, .fb-cover-banner, .fb-profile-badge) { display: none; }
+body[data-friend-view="detail"] .w-main :is(.fb-profile-body, .fb-cover-card) {
+  display: block;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+body[data-friend-view="detail"] .fb-profile-header-bar { margin-block: 20px; }
+body[data-friend-view="detail"] .fb-profile-avatar-wrapper { margin: 0; }
+
+body .w-main .mailbox-letter a {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  color: var(--w-ink);
+  text-decoration: none;
+}
+body .w-main .mailbox-letter a:hover { color: var(--w-gold); }
+
+body.world-page[data-page="home"] .w-main :is(.quest-board-feature, .quest-board-more, .quest-board-slips a, .quest-board-more-links a) {
+  background: transparent !important;
+  border: 0 !important;
+  border-block-end: 1px solid var(--flow-line) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: var(--w-ink) !important;
+  outline: 0;
+  transform: none;
+}
+body.world-page[data-page="home"] .w-main .quest-board-feature :is(h3, p, #dailyActionStatus, summary) { color: var(--w-ink); }
+body.world-page[data-page="home"] .w-main .quest-board-pin { display: none; }
+body.world-page[data-page="home"] .w-main .quest-board-slips a:focus-visible { outline: 3px solid var(--w-gold); }
+
+@media (max-width: 600px) {
+  body :is(.w-main, .workbench-main) :is(.w-grid, .card-grid-3, .workbench-grid) > * {
+    min-width: 0;
+  }
+}

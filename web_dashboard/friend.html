@@ -597,12 +597,13 @@
         background: rgba(255,255,255,0.16);
       }
     </style>
-    <link rel="stylesheet" href="assets/world_ui.css?v=3&amp;rev=2" />
+    <link rel="stylesheet" href="assets/world_ui.css?v=3&amp;rev=2&amp;flow=1" />
     <link rel="stylesheet" href="assets/presence.css?v=1" />
     <link rel="stylesheet" href="assets/scene_room.css?v=3&amp;inline=1" />
     <link rel="stylesheet" href="assets/game_panel_content.css?v=2" />
     <link rel="stylesheet" href="assets/scenes/social_world/living_room.css?v=1" />
       <link rel="stylesheet" href="assets/profile-surface.css?v=1" />
+    <link rel="stylesheet" href="assets/section_pages.css?v=2" />
   </head>
   <body class="w-page world-page" data-page="friend" data-social-facility="plaza" data-living-room="friend">
     <header class="w-hud"><a data-town-return href="town.html">← 回小鎮</a><h1>好友功能</h1></header>
@@ -630,19 +631,13 @@
             <p data-presence-status role="status">正在確認分享設定…</p>
             <ul data-presence-list></ul>
           </section>
-          <div class="friend-tabs">
-            <button class="friend-tab active" onclick="switchFriendTab('列表', this)">好友列表</button>
-            <button class="friend-tab" onclick="switchFriendTab('申請', this)">好友申請 <span style="background: #ef4444; color: white; padding: 2px 6px; border-radius: 10px; font-size: 10px; margin-left: 4px; display: none;" id="reqBadge">0</span></button>
-            <button class="friend-tab" onclick="switchFriendTab('搜尋', this)">好友搜尋</button>
-          </div>
-
           <!-- 好友列表容器 -->
           <div class="friend-list" id="friendsListContainer">
             <div style="text-align:center; padding: 40px; color:#9ca3af;">正在載入好友清單...</div>
           </div>
 
           <!-- 好友申請容器 -->
-          <div class="friend-list" id="requestsListContainer" style="display: none;">
+          <div class="friend-list" id="requestsListContainer">
             <div style="text-align:center; padding: 40px; color:#9ca3af;">
               <div style="font-size:13px; font-weight:800; letter-spacing:1px; margin-bottom:12px; color:#9ca3af;">REQUESTS</div>
               <strong style="color:#fff;">目前沒有待確認的好友申請</strong>
@@ -651,7 +646,7 @@
           </div>
 
           <!-- 好友搜尋容器 -->
-          <div class="friend-list" id="searchContainer" style="display: none;">
+          <div class="friend-list" id="searchContainer">
             <div style="text-align:center; padding: 30px; display: flex; justify-content: center; align-items: center; gap: 10px;">
               <input type="text" id="friendSearchInput" placeholder="輸入好友 Nudge ID (如 NDG_XXXX)..." style="padding:12px 16px; border-radius:12px; border:1px solid var(--line); background:rgba(3, 5, 10, 0.6); color:#fff; width: 340px; outline: none; font-weight: 600; font-size: 14px;"/>
               <button class="button primary" id="friendSearchBtn" style="padding: 0 24px; font-size: 14px; min-height: 44px; display: inline-flex; align-items: center;">搜尋 ID</button>
@@ -664,7 +659,7 @@
         <div id="friendDetailView">
           <!-- Sticky back bar -->
           <div id="friendDetailBackBar">
-            <button class="back-button" onclick="showFriendList()">◀ 返回好友列表</button>
+            <a class="section-page-back" href="friend.html?view=board">← 回好友列表</a>
             <span class="back-title" id="friendDetailBackTitle"></span>
           </div>
 
@@ -697,12 +692,14 @@
                   </div>
                 </div>
 
-                <!-- Sub Nav Row (always visible, matches profile.html) -->
-                <div class="fb-profile-subnav" id="friendSubNav">
-                  <a class="active" href="javascript:void(0);" onclick="switchFriendDetailTab('timeline', this)">動態</a>
-                  <a href="javascript:void(0);" onclick="switchFriendDetailTab('about', this)">關於</a>
-                  <a href="javascript:void(0);" onclick="switchFriendDetailTab('progress', this)">進度</a>
-                </div>
+                <nav class="section-page-links" id="friendSubNav" aria-label="好友名片">
+                  <ul>
+                    <li><a data-profile-view="timeline">好友動態</a></li>
+                    <li><a data-profile-view="about">個人介紹</a></li>
+                    <li><a data-profile-view="progress">專注進度</a></li>
+                    <li><a data-profile-view="badges">成就徽章</a></li>
+                  </ul>
+                </nav>
               </div>
 
               <!-- Two Column Profile Content Grid -->
@@ -760,53 +757,25 @@
     </div>
     
     <script>
-      let currentTab = '列表';
-      function switchFriendTab(tabName, btnElement) {
-        document.querySelectorAll('.friend-tab').forEach(b => b.classList.remove('active'));
-        btnElement.classList.add('active');
-        currentTab = tabName;
-        
-        const listContainer = document.getElementById('friendsListContainer');
-        const reqContainer = document.getElementById('requestsListContainer');
-        const searchContainer = document.getElementById('searchContainer');
-        
-        listContainer.style.display = 'none';
-        reqContainer.style.display = 'none';
-        searchContainer.style.display = 'none';
-        
-        if (tabName === '申請') {
-          reqContainer.style.display = 'block';
-          if (reqContainer.textContent.includes("正在載入好友申請")) {
-            if (friendSystemInitializedFor || localStorage.getItem("nudgeWebLoggedIn") === "true") {
-              renderRequestsList(pendingRequestsList, outgoingRequestsList);
-            } else {
-              renderFriendLoginRequired();
-            }
-          }
-          setTimeout(() => {
-            if (!reqContainer.textContent.includes("正在載入好友申請")) return;
-            if (friendSystemInitializedFor) {
-              renderRequestsList(pendingRequestsList, outgoingRequestsList);
-            } else {
-              renderFriendLoginRequired();
-            }
-          }, 800);
-        } else if (tabName === '搜尋') {
-          searchContainer.style.display = 'block';
-        } else {
-          listContainer.style.display = 'block';
-        }
-      }
-
       let activeUserId = null;
-      const requestedFriendId = new URLSearchParams(location.search).get('friend');
+      const friendParams = new URLSearchParams(location.search);
+      const requestedFriendId = friendParams.get('friend');
+      const detailViews = new Map([
+        ['timeline', '好友動態'], ['about', '個人介紹'],
+        ['progress', '專注進度'], ['badges', '成就徽章'],
+      ]);
+      const requestedDetail = detailViews.has(friendParams.get('view')) ? friendParams.get('view') : null;
+      function friendUrl(friendId, view) {
+        const query = new URLSearchParams({ friend: friendId });
+        if (view) query.set('view', view);
+        return 'friend.html?' + query;
+      }
       if (requestedFriendId) document.body.dataset.friendView = 'detail';
       let myProfile = null;
       let friendsList = [];
       let pendingRequestsList = [];   // incoming
       let outgoingRequestsList = [];  // outgoing
       let selectedFriendData = null;
-      let detailActiveTab = 'timeline';
       let friendSystemInitializedFor = null;
       let friendSystemUnsubscribers = [];
 
@@ -1046,7 +1015,6 @@
 
       function renderFriendsList(friends) {
         const container = document.getElementById("friendsListContainer");
-        if (currentTab !== '列表') return; // Don't overwrite if tab switched
         
         container.innerHTML = friends.map(f => {
           const friendIdArg = inlineFriendArgument(f.id);
@@ -1438,7 +1406,7 @@
           return;
         }
         if (friendId !== requestedFriendId) {
-          location.assign('friend.html?friend=' + encodeURIComponent(friendId));
+          location.assign(friendUrl(friendId));
           return;
         }
         document.getElementById('friendHeroHeader').style.display = 'none';
@@ -1449,8 +1417,17 @@
         document.getElementById('friendMainName').textContent = "讀取中...";
         document.getElementById('friendMainSignature').textContent = "讀取資料中，請稍候...";
         document.getElementById('friendProfileActions').innerHTML = "";
-        // subnav always visible; right-col shows loading
-        document.getElementById('friendSubNav').querySelectorAll('a').forEach((a,i) => { a.classList.toggle('active', i===0); });
+        const subNav = document.getElementById('friendSubNav');
+        subNav.hidden = Boolean(requestedDetail);
+        for (const link of subNav.querySelectorAll('a')) {
+          link.href = friendUrl(friendId, link.dataset.profileView);
+        }
+        if (requestedDetail) {
+          const back = document.querySelector('#friendDetailBackBar a');
+          back.href = friendUrl(friendId);
+          back.textContent = '← 回好友名片';
+          document.title = detailViews.get(requestedDetail) + '｜Nudge';
+        }
         document.getElementById('friendRightColumn').innerHTML = `<div style="text-align:center; padding: 60px 20px; color:#9ca3af;">正在載入好友名片...</div>`;
 
         db.collection("public_profiles").doc(friendId).get().then(async (docSnap) => {
@@ -1576,10 +1553,10 @@
 
           // ── Subnav: only accepted friends can open the social detail area ──
           const showDetails = isFriend;
-          detailActiveTab = 'timeline';
+
           document.getElementById('friendSubNav').querySelectorAll('a').forEach((a,i) => { a.classList.toggle('active', i===0); });
 
-          if (showDetails) {
+          if (showDetails && requestedDetail === "timeline") {
             // Fetch friend messages
             try {
               const msgsSnap = await db.collection("friend_messages")
@@ -1593,7 +1570,12 @@
               selectedFriendData.messages = [];
             }
             rightColumn.innerHTML = renderFriendTimeline(selectedFriendData);
+          } else if (showDetails) {
+            if (requestedDetail === 'about') rightColumn.innerHTML = renderFriendAbout(selectedFriendData);
+            else if (requestedDetail === 'progress') rightColumn.innerHTML = renderFriendProgress(selectedFriendData);
+            else rightColumn.replaceChildren();
           } else {
+            subNav.hidden = true;
             rightColumn.innerHTML = `
               <div class="fb-card" style="text-align:center; padding:60px 40px; display:flex; flex-direction:column; align-items:center; gap:16px;">
                 <div style="font-size:54px;">🔒</div>
@@ -1606,6 +1588,12 @@
             `;
           }
           
+          if (showDetails && requestedDetail) {
+            const heading = document.createElement('h2');
+            heading.textContent = detailViews.get(requestedDetail);
+            document.querySelector('.fb-profile-body').prepend(heading);
+            if (requestedDetail === 'badges') rightColumn.append(document.getElementById('friendUnlockedBadges'));
+          }
           document.getElementById('friendDetailView').scrollTop = 0;
         }).catch(err => {
           console.error("Error loading friend detail:", err);
@@ -1615,37 +1603,13 @@
 
       function showFriendList() {
         if (requestedFriendId) {
-          location.assign('friend.html');
+          location.assign('friend.html?view=board');
           return;
         }
         document.getElementById('friendDetailView').style.display = 'none';
         document.getElementById('friendHeroHeader').style.display = '';
         document.getElementById('friendListView').style.display = 'block';
         window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-
-      function switchFriendDetailTab(tab, element) {
-        if (!selectedFriendData) return;
-        detailActiveTab = tab;
-        
-        const subNav = document.getElementById("friendSubNav");
-        if (subNav) {
-          subNav.querySelectorAll("a").forEach(a => a.classList.remove("active"));
-        }
-        if (element) {
-          element.classList.add("active");
-        }
-        
-        const rightCol = document.getElementById("friendRightColumn");
-        if (rightCol) {
-          if (tab === 'timeline') {
-            rightCol.innerHTML = renderFriendTimeline(selectedFriendData);
-          } else if (tab === 'about') {
-            rightCol.innerHTML = renderFriendAbout(selectedFriendData);
-          } else if (tab === 'progress') {
-            rightCol.innerHTML = renderFriendProgress(selectedFriendData);
-          }
-        }
       }
 
       function renderFriendTimeline(friendData) {
@@ -2002,8 +1966,9 @@
     <script src="assets/npc_dialog.js?v=1"></script>
     <script src="assets/scene_room.js?v=6&amp;inline=1"></script>
     <script src="assets/scenes/social_world/living_room.js?v=1"></script>
-    <script src="assets/scenes/social_world/social_rooms.js?v=1&amp;profiles=2"></script>
-    <script src="assets/scenes/social_world/living_page.js?v=3"></script>
+    <script src="assets/scenes/social_world/social_rooms.js?v=2&amp;profiles=2"></script>
+    <script src="assets/section_pages.js?v=2"></script>
+    <script src="assets/scenes/social_world/living_page.js?v=4"></script>
       <script src="assets/game_sfx.js?v=1"></script>
 </body>
 </html>

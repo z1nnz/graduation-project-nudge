@@ -170,7 +170,8 @@
   }
 
   function openCard() {
-    root.NudgeSceneRoom.visitSection(doc.querySelector('.profile-container'));
+    const href = root.NudgeProfilePage?.hrefFor('card');
+    if (href) root.location.href = href;
   }
 
   layout();

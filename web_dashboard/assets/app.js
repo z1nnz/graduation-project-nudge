@@ -2834,6 +2834,13 @@ function roomSessionStatusLabel(status) {
 function renderWebRoomSessionPanel() {
   if (document.body.dataset.page === "rooms") {
     document.body.dataset.roomView = activeWebRoom ? "room" : "index";
+    const title = $("[data-room-page-title]");
+    if (title) title.textContent = activeWebRoom?.name || "專注塔";
+    const thanks = $("[data-thanks-focus]");
+    if (thanks && activeWebRoom?.id) {
+      thanks.href = "rooms.html?room=" + encodeURIComponent(activeWebRoom.id)
+        + "&view=roster#roomThanksMembers";
+    }
   }
   if (window.NudgeFocusRound) {
     const viewerId = db ? firebase.auth().currentUser?.uid : null;
@@ -3169,6 +3176,14 @@ function renderWebRoomMembers() {
   renderWebRoomScene();
   const list = $("[data-room-member-list]");
   if (!list) return;
+  const userId = typeof firebase === "undefined" ? null : firebase.auth().currentUser?.uid;
+  const isOwner = Boolean(userId && activeWebRoom?.ownerId === userId && activeWebRoomMember?.approvalStatus === "approved");
+  const safetyManage = $("[data-safety-room-manage]");
+  if (safetyManage) {
+    safetyManage.hidden = !isOwner;
+    if (isOwner) safetyManage.href = `rooms.html?room=${encodeURIComponent(activeWebRoom.id)}&view=manage`;
+  }
+  window.NudgeSafety?.setRoomManagement?.(isOwner ? activeWebRoom.id : null, userId);
   if (activeWebRoom && activeWebRoomMember?.approvalStatus !== "approved") {
     list.innerHTML = `<p class="room-inline-empty">成員資格核准後才能查看夥伴與管理資訊。</p>`;
     return;
@@ -3177,10 +3192,6 @@ function renderWebRoomMembers() {
     list.innerHTML = `<p class="room-inline-empty">尚未載入成員資料。</p>`;
     return;
   }
-  const userId = firebase.auth().currentUser?.uid;
-  const isOwner = activeWebRoom?.ownerId === userId;
-  const safetyManage = $("[data-safety-room-manage]");
-  if (safetyManage) safetyManage.hidden = !isOwner;
   list.innerHTML = activeWebRoomMembers.map(member => {
     const displayName = escapeHtml(member.displayName || "自律夥伴");
     const role = member.role === "owner" ? "房主" : "成員";

@@ -174,3 +174,5 @@
   .is-watering .g-drops i { animation: none; opacity: 1; transform: translateY(40px); }
   .is-watering .g-sprite-big { animation: none; }
 }
+body[data-page="garden"]:not([data-garden-guide]) .g-legend { display: none; }
+body[data-garden-guide] :is(#gardenRoomArt, #gardenStage, #gardenStageHelp, #gardenGuideLink, .g-toolbar) { display: none; }

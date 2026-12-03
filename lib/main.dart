@@ -198,13 +198,12 @@ class _AppRootState extends State<_AppRoot> with WidgetsBindingObserver {
           ),
           titleSmall: TextStyle(color: Color(0xFF3A1D0C)),
         ),
-        cardTheme: CardThemeData(
-          color: GamePalette.light.panel,
+        cardTheme: const CardThemeData(
+          color: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
           elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
-            side: const BorderSide(color: AppUI.cardFrame, width: 3),
-          ),
+          margin: EdgeInsets.zero,
+          shape: Border(bottom: BorderSide(color: Color(0x668A5A34))),
         ),
         listTileTheme: const ListTileThemeData(
           iconColor: Color(0xFF8A5A34),
@@ -281,13 +280,12 @@ class _AppRootState extends State<_AppRoot> with WidgetsBindingObserver {
           titleMedium: TextStyle(color: Color(0xFFF3F4F6)),
           titleSmall: TextStyle(color: Color(0xFFF3F4F6)),
         ),
-        cardTheme: CardThemeData(
-          color: GamePalette.dark.panel,
+        cardTheme: const CardThemeData(
+          color: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
           elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-            side: const BorderSide(color: AppUI.cardFrame, width: 2),
-          ),
+          margin: EdgeInsets.zero,
+          shape: Border(bottom: BorderSide(color: Color(0xFF2A2F3A))),
         ),
         filledButtonTheme: FilledButtonThemeData(
           style: FilledButton.styleFrom(

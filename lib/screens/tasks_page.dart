@@ -1264,7 +1264,7 @@ class _TasksPageState extends State<TasksPage> {
     );
   }
 
-  void _showTaskDetailSheet(TaskModel task) {
+  void _openTaskDetails(TaskModel task) {
     final appState = context.read<AppState>();
     final primaryText = AppUI.textPrimaryOf(context);
     final secondaryText = AppUI.textSecondaryOf(context);
@@ -1294,161 +1294,154 @@ class _TasksPageState extends State<TasksPage> {
       );
     }
 
-    showModalBottomSheet(
-      context: context,
-      showDragHandle: true,
-      builder: (context) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 4, 18, 22),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: AppUI.softCardOf(context, categoryColor),
-                      child: Icon(
-                        getCategoryIcon(task.category),
-                        color: categoryColor,
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => Scaffold(
+          appBar: AppBar(title: const Text('任務詳情')),
+          body: ListView(
+            padding: const EdgeInsets.all(AppUI.pagePadding),
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: AppUI.softCardOf(context, categoryColor),
+                    child: Icon(
+                      getCategoryIcon(task.category),
+                      color: categoryColor,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      task.title,
+                      style: TextStyle(
+                        color: primaryText,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        task.title,
-                        style: TextStyle(
-                          color: primaryText,
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _TaskTag(
+                    text: task.category,
+                    bgColor: categoryColor.withValues(alpha: 0.12),
+                    textColor: categoryColor,
+                  ),
+                  _TaskTag(
+                    text: priority,
+                    bgColor: priorityColor.withValues(alpha: 0.12),
+                    textColor: priorityColor,
+                  ),
+                  _TaskTag(
+                    text: _displayTaskType(task.taskType),
+                    bgColor: AppUI.isDark(context)
+                        ? const Color(0xFF242A36)
+                        : const Color(0xFFF3F4F6),
+                    textColor: secondaryText,
+                  ),
+                  if (task.taskType == TaskType.deadline)
                     _TaskTag(
-                      text: task.category,
-                      bgColor: categoryColor.withValues(alpha: 0.12),
-                      textColor: categoryColor,
-                    ),
-                    _TaskTag(
-                      text: priority,
-                      bgColor: priorityColor.withValues(alpha: 0.12),
-                      textColor: priorityColor,
-                    ),
-                    _TaskTag(
-                      text: _displayTaskType(task.taskType),
+                      text: _displayDueDate(task.dueDate),
                       bgColor: AppUI.isDark(context)
                           ? const Color(0xFF242A36)
                           : const Color(0xFFF3F4F6),
                       textColor: secondaryText,
                     ),
-                    if (task.taskType == TaskType.deadline)
-                      _TaskTag(
-                        text: _displayDueDate(task.dueDate),
-                        bgColor: AppUI.isDark(context)
-                            ? const Color(0xFF242A36)
-                            : const Color(0xFFF3F4F6),
-                        textColor: secondaryText,
-                      ),
-                    if (task.isAutoTracked &&
-                        task.sourceType != null &&
-                        task.targetValue != null)
-                      _TaskTag(
-                        text:
-                            '${TaskModel.sourceTypeToChinese(task.sourceType)} ≥ ${task.targetValue! % 1 == 0 ? task.targetValue!.toInt() : task.targetValue}${task.unitLabel ?? ''}',
-                        bgColor: const Color(0xFFEFF6FF),
-                        textColor: const Color(0xFF2563EB),
-                        icon: Icons.auto_awesome_outlined,
-                      ),
-                    if (task.isSystemTask)
-                      const _TaskTag(
-                        text: '系統同步',
-                        bgColor: Color(0xFFFFF7ED),
-                        textColor: AppUI.orange,
-                        icon: Icons.lock_outline,
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                _DetailInfoRow(
-                  icon: isDeadlineTask
-                      ? Icons.monetization_on_outlined
-                      : Icons.insights_outlined,
-                  title: isDeadlineTask ? '到期獎勵' : '分數占比',
-                  value: isDeadlineTask
-                      ? '每個 +${AppState.deadlineTaskBonusCoins}，每月最多 ${AppState.deadlineTaskMonthlyCreateLimit} 個'
-                      : '約 $potentialScore 分',
-                  color: isDeadlineTask
-                      ? AppUI.orange
-                      : const Color(0xFF2563EB),
-                  onTap: () => showInfo(
-                    isDeadlineTask ? '截止日任務獎勵' : '是否列入今日分數',
-                    isDeadlineTask
-                        ? '截止日任務不列入每天分數與每日自律幣上限；每月最多建立 ${AppState.deadlineTaskMonthlyCreateLimit} 個，到期完成後每個可額外獲得 ${AppState.deadlineTaskBonusCoins} 枚自律幣。'
-                        : '這個任務會列入今日加權自律分數。系統會依任務來源與權重估算完成後可推進的分數。',
-                  ),
-                ),
-                const SizedBox(height: 10),
-                _DetailInfoRow(
-                  icon: Icons.scale_outlined,
-                  title: '權重原因',
-                  value: isDeadlineTask
-                      ? rewardReason
-                      : '$rewardReason · ${rewardWeight.toStringAsFixed(1)}x',
-                  color: const Color(0xFF10B981),
-                  onTap: () => showInfo(
-                    '分數權重',
-                    isDeadlineTask
-                        ? '截止日任務的重點是到期驗收與額外自律幣，不會拉高每天固定分數。'
-                        : '自動追蹤、健康、專注與自律房任務通常權重較高；手動日常任務權重較低，避免簡單任務過度影響分數。',
-                  ),
-                ),
-                if (isDeadlineTask && deadlineStatus.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  _DetailInfoRow(
-                    icon: isDeadlineReady
-                        ? Icons.check_circle_outline
-                        : Icons.lock_clock_outlined,
-                    title: '驗收狀態',
-                    value: deadlineStatus,
-                    color: isDeadlineReady
-                        ? const Color(0xFF10B981)
-                        : const Color(0xFFF59E0B),
-                    onTap: () => showInfo(
-                      '截止日規則',
-                      '截止日任務需要至少提前 ${AppState.deadlineTaskMinLeadDays} 天建立，未到驗收日不會算進今日任務分母，也不能提前勾選。',
+                  if (task.isAutoTracked &&
+                      task.sourceType != null &&
+                      task.targetValue != null)
+                    _TaskTag(
+                      text:
+                          '${TaskModel.sourceTypeToChinese(task.sourceType)} ≥ ${task.targetValue! % 1 == 0 ? task.targetValue!.toInt() : task.targetValue}${task.unitLabel ?? ''}',
+                      bgColor: const Color(0xFFEFF6FF),
+                      textColor: const Color(0xFF2563EB),
+                      icon: Icons.auto_awesome_outlined,
                     ),
-                  ),
+                  if (task.isSystemTask)
+                    const _TaskTag(
+                      text: '系統同步',
+                      bgColor: Color(0xFFFFF7ED),
+                      textColor: AppUI.orange,
+                      icon: Icons.lock_outline,
+                    ),
                 ],
+              ),
+              const SizedBox(height: 18),
+              _DetailInfoRow(
+                icon: isDeadlineTask
+                    ? Icons.monetization_on_outlined
+                    : Icons.insights_outlined,
+                title: isDeadlineTask ? '到期獎勵' : '分數占比',
+                value: isDeadlineTask
+                    ? '每個 +${AppState.deadlineTaskBonusCoins}，每月最多 ${AppState.deadlineTaskMonthlyCreateLimit} 個'
+                    : '約 $potentialScore 分',
+                color: isDeadlineTask ? AppUI.orange : const Color(0xFF2563EB),
+                onTap: () => showInfo(
+                  isDeadlineTask ? '截止日任務獎勵' : '是否列入今日分數',
+                  isDeadlineTask
+                      ? '截止日任務不列入每天分數與每日自律幣上限；每月最多建立 ${AppState.deadlineTaskMonthlyCreateLimit} 個，到期完成後每個可額外獲得 ${AppState.deadlineTaskBonusCoins} 枚自律幣。'
+                      : '這個任務會列入今日加權自律分數。系統會依任務來源與權重估算完成後可推進的分數。',
+                ),
+              ),
+              const SizedBox(height: 10),
+              _DetailInfoRow(
+                icon: Icons.scale_outlined,
+                title: '權重原因',
+                value: isDeadlineTask
+                    ? rewardReason
+                    : '$rewardReason · ${rewardWeight.toStringAsFixed(1)}x',
+                color: const Color(0xFF10B981),
+                onTap: () => showInfo(
+                  '分數權重',
+                  isDeadlineTask
+                      ? '截止日任務的重點是到期驗收與額外自律幣，不會拉高每天固定分數。'
+                      : '自動追蹤、健康、專注與自律房任務通常權重較高；手動日常任務權重較低，避免簡單任務過度影響分數。',
+                ),
+              ),
+              if (isDeadlineTask && deadlineStatus.isNotEmpty) ...[
                 const SizedBox(height: 10),
                 _DetailInfoRow(
-                  icon: Icons.info_outline,
-                  title: '完成方式',
-                  value: task.isAutoTracked || task.isSystemTask
-                      ? '由系統依資料自動判定'
-                      : '由你手動勾選完成',
-                  color: const Color(0xFFF59E0B),
+                  icon: isDeadlineReady
+                      ? Icons.check_circle_outline
+                      : Icons.lock_clock_outlined,
+                  title: '驗收狀態',
+                  value: deadlineStatus,
+                  color: isDeadlineReady
+                      ? const Color(0xFF10B981)
+                      : const Color(0xFFF59E0B),
                   onTap: () => showInfo(
-                    task.isAutoTracked ? '自動追蹤來源' : '完成方式',
-                    task.isAutoTracked && task.sourceType != null
-                        ? '此任務會讀取 ${TaskModel.sourceTypeToChinese(task.sourceType)} 資料，達到目標值後由系統判定完成。'
-                        : '這類任務沒有外部資料來源，需要由使用者自己確認完成。',
+                    '截止日規則',
+                    '截止日任務需要至少提前 ${AppState.deadlineTaskMinLeadDays} 天建立，未到驗收日不會算進今日任務分母，也不能提前勾選。',
                   ),
                 ),
               ],
-            ),
+              const SizedBox(height: 10),
+              _DetailInfoRow(
+                icon: Icons.info_outline,
+                title: '完成方式',
+                value: task.isAutoTracked || task.isSystemTask
+                    ? '由系統依資料自動判定'
+                    : '由你手動勾選完成',
+                color: const Color(0xFFF59E0B),
+                onTap: () => showInfo(
+                  task.isAutoTracked ? '自動追蹤來源' : '完成方式',
+                  task.isAutoTracked && task.sourceType != null
+                      ? '此任務會讀取 ${TaskModel.sourceTypeToChinese(task.sourceType)} 資料，達到目標值後由系統判定完成。'
+                      : '這類任務沒有外部資料來源，需要由使用者自己確認完成。',
+                ),
+              ),
+            ],
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 
@@ -1484,199 +1477,185 @@ class _TasksPageState extends State<TasksPage> {
           elevation: 0,
           child: InkWell(
             borderRadius: BorderRadius.circular(20),
-            onTap: () => _showTaskDetailSheet(task),
-            child: Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: isSystemTask
-                      ? AppUI.orange.withValues(alpha: 0.28)
-                      : isDone
-                      ? Theme.of(context).dividerColor
-                      : categoryColor.withValues(alpha: 0.18),
-                ),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: categoryColor.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Icon(
-                        getCategoryIcon(category),
-                        color: categoryColor,
-                      ),
+            onTap: () => _openTaskDetails(task),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: categoryColor.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(16),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            title,
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: isDone ? secondaryText : primaryText,
-                              decoration: isDone
-                                  ? TextDecoration.lineThrough
-                                  : null,
+                    child: Icon(
+                      getCategoryIcon(category),
+                      color: categoryColor,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: isDone ? secondaryText : primaryText,
+                            decoration: isDone
+                                ? TextDecoration.lineThrough
+                                : null,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            _TaskTag(
+                              text: category,
+                              bgColor: categoryColor.withValues(alpha: 0.12),
+                              textColor: categoryColor,
                             ),
-                          ),
-                          const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
+                            if (isDeadlineTask)
                               _TaskTag(
-                                text: category,
-                                bgColor: categoryColor.withValues(alpha: 0.12),
-                                textColor: categoryColor,
-                              ),
-                              if (isDeadlineTask)
-                                _TaskTag(
-                                  text: isDeadlineReady
-                                      ? '到期獎勵'
-                                      : _displayDueDate(task.dueDate),
-                                  bgColor: isDeadlineReady
-                                      ? const Color(0xFFFFF7ED)
-                                      : const Color(0xFFF3F4F6),
-                                  textColor: isDeadlineReady
-                                      ? AppUI.orange
-                                      : secondaryText,
-                                  icon: isDeadlineReady
-                                      ? Icons.monetization_on_outlined
-                                      : Icons.lock_clock_outlined,
-                                ),
-                              if (isAutoTracked || isSystemTask)
-                                _TaskTag(
-                                  text: '自動判定',
-                                  bgColor: const Color(0xFFE8F7EC),
-                                  textColor: const Color(0xFF16A34A),
-                                  icon: Icons.auto_awesome_outlined,
-                                )
-                              else
-                                _TaskTag(
-                                  text: priority,
-                                  bgColor: priorityColor.withValues(
-                                    alpha: 0.12,
-                                  ),
-                                  textColor: priorityColor,
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          if (isDeadlineTask && deadlineStatus.isNotEmpty) ...[
-                            Text(
-                              deadlineStatus,
-                              style: TextStyle(
-                                fontSize: 12,
-                                height: 1.35,
-                                color: isDeadlineReady
+                                text: isDeadlineReady
+                                    ? '到期獎勵'
+                                    : _displayDueDate(task.dueDate),
+                                bgColor: isDeadlineReady
+                                    ? const Color(0xFFFFF7ED)
+                                    : const Color(0xFFF3F4F6),
+                                textColor: isDeadlineReady
                                     ? AppUI.orange
                                     : secondaryText,
-                                fontWeight: FontWeight.w600,
+                                icon: isDeadlineReady
+                                    ? Icons.monetization_on_outlined
+                                    : Icons.lock_clock_outlined,
                               ),
-                            ),
-                            const SizedBox(height: 12),
+                            if (isAutoTracked || isSystemTask)
+                              _TaskTag(
+                                text: '自動判定',
+                                bgColor: const Color(0xFFE8F7EC),
+                                textColor: const Color(0xFF16A34A),
+                                icon: Icons.auto_awesome_outlined,
+                              )
+                            else
+                              _TaskTag(
+                                text: priority,
+                                bgColor: priorityColor.withValues(alpha: 0.12),
+                                textColor: priorityColor,
+                              ),
                           ],
-                          if (!isSystemTask || canDeleteSystemTask)
-                            Row(
-                              children: [
-                                if (!isSystemTask) ...[
-                                  _ActionTextButton(
-                                    icon: Icons.edit_outlined,
-                                    label: '編輯',
-                                    onTap: () {
-                                      showEditTaskDialog(
-                                        originalIndex: originalIndex,
-                                        oldTask: task,
-                                      );
-                                    },
-                                  ),
-                                  const SizedBox(width: 8),
-                                ],
+                        ),
+                        const SizedBox(height: 12),
+                        if (isDeadlineTask && deadlineStatus.isNotEmpty) ...[
+                          Text(
+                            deadlineStatus,
+                            style: TextStyle(
+                              fontSize: 12,
+                              height: 1.35,
+                              color: isDeadlineReady
+                                  ? AppUI.orange
+                                  : secondaryText,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                        if (!isSystemTask || canDeleteSystemTask)
+                          Row(
+                            children: [
+                              if (!isSystemTask) ...[
                                 _ActionTextButton(
-                                  icon: Icons.delete_outline,
-                                  label: '刪除',
+                                  icon: Icons.edit_outlined,
+                                  label: '編輯',
                                   onTap: () {
-                                    showDeleteDialog(originalIndex, title);
+                                    showEditTaskDialog(
+                                      originalIndex: originalIndex,
+                                      oldTask: task,
+                                    );
                                   },
                                 ),
+                                const SizedBox(width: 8),
                               ],
-                            )
-                          else
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 8,
+                              _ActionTextButton(
+                                icon: Icons.delete_outline,
+                                label: '刪除',
+                                onTap: () {
+                                  showDeleteDialog(originalIndex, title);
+                                },
                               ),
-                              decoration: BoxDecoration(
-                                color: AppUI.orange.withValues(alpha: 0.08),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(
-                                    Icons.info_outline,
-                                    size: 16,
+                            ],
+                          )
+                        else
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppUI.orange.withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.info_outline,
+                                  size: 16,
+                                  color: AppUI.orange,
+                                ),
+                                const SizedBox(width: 6),
+                                const Text(
+                                  '由自律房自動同步',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
                                     color: AppUI.orange,
                                   ),
-                                  const SizedBox(width: 6),
-                                  const Text(
-                                    '由自律房自動同步',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppUI.orange,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
-                        ],
-                      ),
+                          ),
+                      ],
                     ),
-                    const SizedBox(width: 8),
-                    Transform.scale(
-                      scale: 1.06,
-                      child: Checkbox(
-                        activeColor: accentColor,
-                        value: isDone,
-                        onChanged:
-                            isAutoTracked ||
-                                isSystemTask ||
-                                (isDeadlineTask && !isDeadlineReady)
-                            ? null
-                            : (value) async {
-                                final appState = context.read<AppState>();
-                                final messenger = ScaffoldMessenger.of(context);
-                                final changed = await appState.toggleTask(
-                                  originalIndex,
-                                  value ?? false,
-                                );
-                                if (!mounted) return;
-                                messenger.showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      changed
-                                          ? '任務狀態已安全保存，正式獎勵等待 Cloud 驗證'
-                                          : '任務狀態未變更，請確認登入與 Ledger 儲存狀態',
-                                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Transform.scale(
+                    scale: 1.06,
+                    child: Checkbox(
+                      activeColor: accentColor,
+                      value: isDone,
+                      onChanged:
+                          isAutoTracked ||
+                              isSystemTask ||
+                              (isDeadlineTask && !isDeadlineReady)
+                          ? null
+                          : (value) async {
+                              final appState = context.read<AppState>();
+                              final messenger = ScaffoldMessenger.of(context);
+                              final changed = await appState.toggleTask(
+                                originalIndex,
+                                value ?? false,
+                              );
+                              if (!mounted) return;
+                              messenger.showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    changed
+                                        ? '任務狀態已安全保存，正式獎勵等待 Cloud 驗證'
+                                        : '任務狀態未變更，請確認登入與 Ledger 儲存狀態',
                                   ),
-                                );
-                              },
-                      ),
+                                ),
+                              );
+                            },
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),

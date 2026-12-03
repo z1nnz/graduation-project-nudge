@@ -16,28 +16,25 @@ import 'privacy_data_page.dart';
 import 'reminder_center_page.dart';
 import 'nudge_device_page.dart';
 import '../widgets/role_pill.dart';
+import '../widgets/page_links.dart';
+
+enum _SettingsSection {
+  role('角色身分', Icons.badge_outlined),
+  mode('外觀模式', Icons.brightness_6_outlined),
+  icons('圖示顏色', Icons.palette_outlined),
+  background('背景主題', Icons.wallpaper_outlined),
+  data('資料管理', Icons.storage_outlined);
+
+  const _SettingsSection(this.title, this.icon);
+  final String title;
+  final IconData icon;
+}
 
 class SettingsPage extends StatelessWidget {
-  const SettingsPage({super.key});
+  const SettingsPage({super.key}) : _section = null;
+  const SettingsPage._(this._section);
 
-  Widget _sectionCard({
-    required BuildContext context,
-    required String title,
-    required Widget child,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(title, style: AppUI.sectionTitleOf(context)),
-          const SizedBox(height: 8),
-          child,
-          const Divider(height: 18),
-        ],
-      ),
-    );
-  }
+  final _SettingsSection? _section;
 
   Widget _themeModeOption({
     required BuildContext context,
@@ -231,6 +228,216 @@ class SettingsPage extends StatelessWidget {
     final appState = context.watch<AppState>();
     final accentColor = appState.currentIconColor;
 
+    final section = _section;
+    if (section != null) {
+      final content = switch (section) {
+        _SettingsSection.role => Column(
+          children: [
+            Row(
+              children: [
+                RolePill(
+                  label: '個人模式',
+                  role: 'personal',
+                  activeRole: appState.userRole,
+                  accentColor: accentColor,
+                  onTap: () => appState.setUserRole('personal'),
+                ),
+                const SizedBox(width: 8),
+                RolePill(
+                  label: '孩子端',
+                  role: 'child',
+                  activeRole: appState.userRole,
+                  accentColor: accentColor,
+                  onTap: () => appState.setUserRole('child'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                RolePill(
+                  label: '家長端',
+                  role: 'guardian',
+                  activeRole: appState.userRole,
+                  accentColor: accentColor,
+                  onTap: () => appState.setUserRole('guardian'),
+                ),
+                const SizedBox(width: 8),
+                RolePill(
+                  label: '團體/企業',
+                  role: 'group',
+                  activeRole: appState.userRole,
+                  accentColor: accentColor,
+                  onTap: () => appState.setUserRole('group'),
+                ),
+              ],
+            ),
+          ],
+        ),
+        _SettingsSection.mode => Row(
+          children: [
+            _themeModeOption(
+              context: context,
+              label: '跟隨系統',
+              value: 'system',
+              currentValue: appState.themeModeSetting,
+              accentColor: accentColor,
+            ),
+            const SizedBox(width: 10),
+            _themeModeOption(
+              context: context,
+              label: '淺色',
+              value: 'light',
+              currentValue: appState.themeModeSetting,
+              accentColor: accentColor,
+            ),
+            const SizedBox(width: 10),
+            _themeModeOption(
+              context: context,
+              label: '深色',
+              value: 'dark',
+              currentValue: appState.themeModeSetting,
+              accentColor: accentColor,
+            ),
+          ],
+        ),
+        _SettingsSection.icons => Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            _iconColorOption(
+              context: context,
+              value: 'purple',
+              color: const Color(0xFF7C6AE6),
+              currentValue: appState.iconColorSetting,
+            ),
+            _iconColorOption(
+              context: context,
+              value: 'blue',
+              color: const Color(0xFF4F8CFF),
+              currentValue: appState.iconColorSetting,
+            ),
+            _iconColorOption(
+              context: context,
+              value: 'teal',
+              color: const Color(0xFF14B8A6),
+              currentValue: appState.iconColorSetting,
+            ),
+            _iconColorOption(
+              context: context,
+              value: 'green',
+              color: const Color(0xFF10B981),
+              currentValue: appState.iconColorSetting,
+            ),
+            _iconColorOption(
+              context: context,
+              value: 'orange',
+              color: const Color(0xFFF59E0B),
+              currentValue: appState.iconColorSetting,
+            ),
+            _iconColorOption(
+              context: context,
+              value: 'pink',
+              color: const Color(0xFFEC4899),
+              currentValue: appState.iconColorSetting,
+            ),
+            _iconColorOption(
+              context: context,
+              value: 'red',
+              color: const Color(0xFFEF4444),
+              currentValue: appState.iconColorSetting,
+            ),
+            _iconColorOption(
+              context: context,
+              value: 'indigo',
+              color: const Color(0xFF6366F1),
+              currentValue: appState.iconColorSetting,
+            ),
+          ],
+        ),
+        _SettingsSection.background => Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: AppUI.backgroundThemeKeys.map((themeKey) {
+            final index = AppUI.backgroundThemeKeys.indexOf(themeKey);
+            return _backgroundThemeOption(
+              context: context,
+              themeKey: themeKey,
+              currentValue: appState.backgroundThemeSetting,
+              unlocked: appState.isAvatarItemUnlocked('appBackground', index),
+            );
+          }).toList(),
+        ),
+        _SettingsSection.data => Column(
+          children: [
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.verified_user_outlined, color: accentColor),
+              title: const Text('隱私與資料'),
+              subtitle: const Text('健康權限、資料刪除與跨裝置同步規劃'),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const PrivacyDataPage()),
+                );
+              },
+            ),
+            const Divider(height: 1),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.refresh_outlined, color: accentColor),
+              title: const Text('產生測試資料'),
+              subtitle: const Text('快速建立 7 天示範紀錄'),
+              onTap: () async {
+                await context.read<AppState>().generateMockDailySummaries();
+                if (context.mounted) {
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(const SnackBar(content: Text('已產生 7 天測試資料')));
+                }
+              },
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.delete_outline, color: accentColor),
+              title: const Text('清除測試資料'),
+              subtitle: const Text('清除歷史資料並重建今日摘要'),
+              onTap: () async {
+                await context.read<AppState>().clearDailySummaries();
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('已清除歷史資料並重建今日摘要')),
+                  );
+                }
+              },
+            ),
+          ],
+        ),
+      };
+      return Scaffold(
+        appBar: AppBar(title: Text(section.title)),
+        body: ListView(
+          padding: const EdgeInsets.all(AppUI.pagePadding),
+          children: [content],
+        ),
+      );
+    }
+
+    final links = [
+      const PageLink('帳號與同步', Icons.account_circle_outlined, AccountPage()),
+      const PageLink('Nudge 專注裝置', Icons.sensors_outlined, NudgeDevicePage()),
+      const PageLink(
+        '提醒與通知',
+        Icons.notifications_outlined,
+        ReminderCenterPage(),
+      ),
+      const PageLink('隱私與資料', Icons.shield_outlined, PrivacyDataPage()),
+      for (final area in _SettingsSection.values)
+        PageLink(area.title, area.icon, SettingsPage._(area)),
+      const PageLink('重新查看新手引導', Icons.flag_outlined, OnboardingPage()),
+      const PageLink('關於我們', Icons.info_outline, AboutPage()),
+    ];
+
     return Scaffold(
       appBar: AppBar(title: const Text('設定')),
       body: GameStudioScene(
@@ -290,331 +497,10 @@ class SettingsPage extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.all(AppUI.pagePadding),
           children: [
-            _sectionCard(
-              context: context,
-              title: '帳號與同步',
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(
-                  Icons.account_circle_outlined,
-                  color: accentColor,
-                ),
-                title: Text(appState.isSignedIn ? '已登入帳號' : '登入與個人 ID'),
-                subtitle: Text(
-                  appState.isSignedIn
-                      ? '${appState.accountProviderLabel}・${appState.myNudgeId}'
-                      : '登入後同步個人資料',
-                ),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const AccountPage()),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: AppUI.cardGap),
-            _sectionCard(
-              context: context,
-              title: '實體專注裝置',
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(Icons.sensors_outlined, color: accentColor),
-                title: const Text('Nudge 專注裝置'),
-                subtitle: Text(
-                  appState.isNudgeDeviceSupported
-                      ? '連接並同步專注紀錄'
-                      : '使用 Android 手機連接',
-                ),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const NudgeDevicePage()),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: AppUI.cardGap),
-            _sectionCard(
-              context: context,
-              title: '提醒與通知',
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(
-                  Icons.notifications_active_outlined,
-                  color: accentColor,
-                ),
-                title: const Text('提醒中心'),
-                subtitle: Text('已開啟 ${appState.enabledReminderCount} 種提醒'),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const ReminderCenterPage(),
-                    ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: AppUI.cardGap),
-            _sectionCard(
-              context: context,
-              title: '切換自律角色身份',
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      RolePill(
-                        label: '個人模式',
-                        role: 'personal',
-                        activeRole: appState.userRole,
-                        accentColor: accentColor,
-                        onTap: () => appState.setUserRole('personal'),
-                      ),
-                      const SizedBox(width: 8),
-                      RolePill(
-                        label: '孩子端',
-                        role: 'child',
-                        activeRole: appState.userRole,
-                        accentColor: accentColor,
-                        onTap: () => appState.setUserRole('child'),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      RolePill(
-                        label: '家長端',
-                        role: 'guardian',
-                        activeRole: appState.userRole,
-                        accentColor: accentColor,
-                        onTap: () => appState.setUserRole('guardian'),
-                      ),
-                      const SizedBox(width: 8),
-                      RolePill(
-                        label: '團體/企業',
-                        role: 'group',
-                        activeRole: appState.userRole,
-                        accentColor: accentColor,
-                        onTap: () => appState.setUserRole('group'),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppUI.cardGap),
-            _sectionCard(
-              context: context,
-              title: '初始偏好',
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(Icons.flag_circle_outlined, color: accentColor),
-                title: const Text('重新查看新手引導'),
-                subtitle: const Text('調整目標類型、起步任務、角色、提醒與隱私確認'),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const OnboardingPage()),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: AppUI.cardGap),
-            _sectionCard(
-              context: context,
-              title: '外觀模式',
-              child: Row(
-                children: [
-                  _themeModeOption(
-                    context: context,
-                    label: '跟隨系統',
-                    value: 'system',
-                    currentValue: appState.themeModeSetting,
-                    accentColor: accentColor,
-                  ),
-                  const SizedBox(width: 10),
-                  _themeModeOption(
-                    context: context,
-                    label: '淺色',
-                    value: 'light',
-                    currentValue: appState.themeModeSetting,
-                    accentColor: accentColor,
-                  ),
-                  const SizedBox(width: 10),
-                  _themeModeOption(
-                    context: context,
-                    label: '深色',
-                    value: 'dark',
-                    currentValue: appState.themeModeSetting,
-                    accentColor: accentColor,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppUI.cardGap),
-            _sectionCard(
-              context: context,
-              title: 'icon 顏色',
-              child: Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                children: [
-                  _iconColorOption(
-                    context: context,
-                    value: 'purple',
-                    color: const Color(0xFF7C6AE6),
-                    currentValue: appState.iconColorSetting,
-                  ),
-                  _iconColorOption(
-                    context: context,
-                    value: 'blue',
-                    color: const Color(0xFF4F8CFF),
-                    currentValue: appState.iconColorSetting,
-                  ),
-                  _iconColorOption(
-                    context: context,
-                    value: 'teal',
-                    color: const Color(0xFF14B8A6),
-                    currentValue: appState.iconColorSetting,
-                  ),
-                  _iconColorOption(
-                    context: context,
-                    value: 'green',
-                    color: const Color(0xFF10B981),
-                    currentValue: appState.iconColorSetting,
-                  ),
-                  _iconColorOption(
-                    context: context,
-                    value: 'orange',
-                    color: const Color(0xFFF59E0B),
-                    currentValue: appState.iconColorSetting,
-                  ),
-                  _iconColorOption(
-                    context: context,
-                    value: 'pink',
-                    color: const Color(0xFFEC4899),
-                    currentValue: appState.iconColorSetting,
-                  ),
-                  _iconColorOption(
-                    context: context,
-                    value: 'red',
-                    color: const Color(0xFFEF4444),
-                    currentValue: appState.iconColorSetting,
-                  ),
-                  _iconColorOption(
-                    context: context,
-                    value: 'indigo',
-                    color: const Color(0xFF6366F1),
-                    currentValue: appState.iconColorSetting,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppUI.cardGap),
-            _sectionCard(
-              context: context,
-              title: '背景主題',
-              child: Wrap(
-                spacing: 12,
-                runSpacing: 12,
-                children: AppUI.backgroundThemeKeys.map((themeKey) {
-                  final index = AppUI.backgroundThemeKeys.indexOf(themeKey);
-                  return _backgroundThemeOption(
-                    context: context,
-                    themeKey: themeKey,
-                    currentValue: appState.backgroundThemeSetting,
-                    unlocked: appState.isAvatarItemUnlocked(
-                      'appBackground',
-                      index,
-                    ),
-                  );
-                }).toList(),
-              ),
-            ),
-            const SizedBox(height: AppUI.cardGap),
-            _sectionCard(
-              context: context,
-              title: '資料管理',
-              child: Column(
-                children: [
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(
-                      Icons.verified_user_outlined,
-                      color: accentColor,
-                    ),
-                    title: const Text('隱私與資料'),
-                    subtitle: const Text('健康權限、資料刪除與跨裝置同步規劃'),
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const PrivacyDataPage(),
-                        ),
-                      );
-                    },
-                  ),
-                  const Divider(height: 1),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(Icons.refresh_outlined, color: accentColor),
-                    title: const Text('產生測試資料'),
-                    subtitle: const Text('快速建立 7 天示範紀錄'),
-                    onTap: () async {
-                      await context
-                          .read<AppState>()
-                          .generateMockDailySummaries();
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('已產生 7 天測試資料')),
-                        );
-                      }
-                    },
-                  ),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(Icons.delete_outline, color: accentColor),
-                    title: const Text('清除測試資料'),
-                    subtitle: const Text('清除歷史資料並重建今日摘要'),
-                    onTap: () async {
-                      await context.read<AppState>().clearDailySummaries();
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('已清除歷史資料並重建今日摘要')),
-                        );
-                      }
-                    },
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: AppUI.cardGap),
-            _sectionCard(
-              context: context,
-              title: '更多資訊',
-              child: Column(
-                children: [
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(Icons.info_outline, color: accentColor),
-                    title: const Text('關於我們'),
-                    subtitle: const Text('查看 App 理念與功能介紹'),
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const AboutPage()),
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ),
+            for (final link in links) ...[
+              PageLinkTile(link: link),
+              const Divider(height: 1),
+            ],
           ],
         ),
       ),

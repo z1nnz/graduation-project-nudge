@@ -209,7 +209,7 @@ class GameBackground extends StatelessWidget {
   }
 }
 
-/// Parchment panel in a wood frame, with an optional title plate.
+/// A content section with an optional heading and a divider.
 class GamePanel extends StatelessWidget {
   const GamePanel({
     super.key,
@@ -229,15 +229,9 @@ class GamePanel extends StatelessWidget {
     final p = GamePalette.of(context);
     return Container(
       decoration: BoxDecoration(
-        color: p.panel,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: p.panelBorder, width: 3),
-        boxShadow: [
-          BoxShadow(
-            color: p.wood.withValues(alpha: 0.55),
-            offset: const Offset(0, 4),
-          ),
-        ],
+        border: Border(
+          bottom: BorderSide(color: Theme.of(context).dividerColor),
+        ),
       ),
       padding: padding,
       child: Column(

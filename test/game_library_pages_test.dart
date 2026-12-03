@@ -65,7 +65,7 @@ void main() {
   });
   final pages = <String, (Widget, String)>{
     'statistics': (const StatisticsPage(), '翻開統計書'),
-    'analysis': (const PersonalAnalysisPage(), '聽聽今日建議'),
+    'analysis': (const PersonalAnalysisPage(initialTabIndex: 0), '聽聽今日建議'),
     'weekly': (const WeeklyReportPage(), '翻開每週報告'),
     'daily': (const DailyRecordsPage(), '翻開每日紀錄'),
     'today_data': (const TodayDataPage(), '查看今日數據'),

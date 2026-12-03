@@ -141,7 +141,7 @@ test('the shop page has no client-side discount or fake success, and its scripts
   const core = html.indexOf('assets/reward_shop_core.js');
   const page = html.indexOf('assets/reward_shop.js');
   assert.ok(core > 0 && page > core && html.indexOf('assets/app.js') > page);
-  assert.match(html, /data-tab="decor"/);
+  assert.match(html, /href="operations\.html\?view=decor"/);
   const js = read('web_dashboard/assets/reward_shop.js');
   assert.doesNotMatch(js, FIRESTORE_WRITE, 'the shop never writes balances or items itself');
   assert.doesNotMatch(js, /disciplineCoins\s*[-+]=/);

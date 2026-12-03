@@ -25,19 +25,24 @@
   if(typeof module==='object'&&module.exports){module.exports=api;return;}
   if(!document.querySelector('[data-town-gate="login"]'))return;
   const $=id=>document.getElementById(id),form=$('loginForm'),submit=$('submitBtn'),error=$('errorMsg'),note=$('gateAuthStatus');
-  let auth=null,db=null,authOff=null,register=false,busy=false,started=false,epoch=0;
+  let auth=null,db=null,authOff=null,busy=false,started=false,epoch=0;
   const buttons=[...document.querySelectorAll('button')];
   function sayError(text){error.textContent=text;error.hidden=!text;}
   function lock(value){busy=value;buttons.forEach(b=>b.disabled=value||!auth);for(const i of form.querySelectorAll('input'))i.disabled=value;}
   function clearPreview(){
     for(const key of ['nudgePreviewMode','nudgePreviewRole','nudgeActiveDemoUserId','nudgePostLoginRedirect'])localStorage.removeItem(key);
   }
-  function mode(value){
-    if(busy)return;register=value;$('tabLogin').setAttribute('aria-pressed',String(!value));$('tabRegister').setAttribute('aria-pressed',String(value));
-    $('groupConfirm').hidden=!value;$('inputConfirmPassword').required=value;$('inputPassword').autocomplete=value?'new-password':'current-password';
-    submit.textContent=value?'建立帳號':'登入';sayError('');
-  }
-  $('tabLogin').addEventListener('click',()=>mode(false));$('tabRegister').addEventListener('click',()=>mode(true));
+  const modeUrl = new URL(root.location.href);
+  const register = modeUrl.searchParams.get('mode') === 'register';
+  if (register) modeUrl.searchParams.delete('mode');
+  else modeUrl.searchParams.set('mode', 'register');
+  $('gateSwitch').href = modeUrl.href;
+  $('gateSwitch').textContent = register ? '已有帳號，去登入' : '建立帳號';
+  $('gateFormTitle').textContent = register ? '建立 Nudge 帳號' : '登入 Nudge';
+  submit.textContent = register ? '建立帳號' : '登入';
+  $('groupConfirm').hidden = !register;
+  $('inputConfirmPassword').required = register;
+  $('inputPassword').autocomplete = register ? 'new-password' : 'current-password';
   document.querySelectorAll('[data-password-toggle]').forEach(b=>b.addEventListener('click',()=>{
     const input=$(b.dataset.passwordToggle),visible=input.type==='password';input.type=visible?'text':'password';b.setAttribute('aria-pressed',String(visible));b.textContent=visible?'隱藏密碼':'顯示密碼';
   }));

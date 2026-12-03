@@ -152,13 +152,17 @@
     },
     mailbox: {
       title: '小鎮郵箱', npc: 'letty', layouts: POST, far: { band: [0, 0.06], kind: 'clouds' }, near: { plants: true, petals: false },
-      greeting: doc => [`信來了！${text(doc, '[data-mailbox-status]', '正在整理你的信')}`],
-      hide: ['main > section.post-office-scene', 'main > header.w-parchment'],
-      openOnArrive: 'counter',
+      greeting: () => ['未讀和已讀的信都在這裡。'],
       objects: [
-        { id: 'counter', label: '你的信', hint: '未讀信件', section: 'main > section.w-parchment', action: 'read', change: 'open' },
-        { id: 'cubbies', label: '通知中心', hint: '通知與邀請', href: 'notifications.html', action: 'greet', change: 'shake' },
-        { id: 'sorter', label: '寄出邀請', hint: '加好友', href: 'friend.html', action: 'write', change: 'flutter' },
+        { id: 'counter', label: '未讀信件', hint: '未讀信件', section: '[aria-labelledby="mailboxTitle"]', action: 'read', change: 'open' },
+        { id: 'cubbies', label: '已讀信件', hint: '已讀信件', section: '#mailboxDrawer', action: 'read', change: 'shake' },
+        { id: 'sorter', label: '通知中心', href: 'notifications.html', action: 'greet', change: 'flutter' },
+      ],
+      pages: [
+        { id: 'counter', label: '未讀信件', selector: '[aria-labelledby="mailboxTitle"]' },
+        { id: 'cubbies', label: '已讀信件', selector: '#mailboxDrawer' },
+        { id: 'letter', label: '閱讀信件', selector: '[data-mailbox-letter]', linkOnIndex: false },
+        { id: 'sorter', label: '通知中心', href: 'notifications.html' },
       ],
     },
     buddies: {
@@ -229,8 +233,17 @@
       title: '好友廣場', npc: 'letty', layouts: PLAZA, far: { band: [0, 0.12], kind: 'clouds' }, near: { plants: true, petals: 'petal' },
       greeting: () => ['好友都在這裡！看看大家今天過得怎麼樣。'],
       hide: ['#friendHeroHeader'],
+      pages: [
+        { id: 'board', label: '好友列表', selector: '#friendsListContainer' },
+        { id: 'presence', label: '好友動態', selector: '[data-friend-presence]' },
+        { id: 'requests', label: '好友申請', selector: '#requestsListContainer' },
+        { id: 'add', label: '搜尋好友', selector: '#searchContainer' },
+        { id: 'fountain', label: '拜訪好友', href: 'friend-visits.html' },
+        { id: 'mailbox', label: '小鎮郵箱', href: 'mailbox.html' },
+        { id: 'benchR', label: '自律搭檔', href: 'buddies.html' },
+      ],
       objects: [
-        { id: 'board', label: '好友動態板', hint: '好友列表與動態', section: '#friendListView', action: 'read', change: 'flutter' },
+        { id: 'board', label: '好友動態板', hint: '好友列表', section: '#friendsListContainer', action: 'read', change: 'flutter' },
         { id: 'fountain', label: '拜訪好友小屋', hint: '好友拜訪', href: 'friend-visits.html', action: 'greet', change: 'lit' },
         { id: 'mailbox', label: '邀請郵筒', hint: '寄出好友邀請', href: 'mailbox.html', action: 'write', change: 'flutter' },
         { id: 'benchR', label: '搭檔長椅', hint: '搭檔', href: 'buddies.html', action: 'rest', change: 'pulse' },
@@ -329,5 +342,18 @@
       ],
     },
   };
+  for (const [key, ids] of Object.entries({
+    notifications: ['counter', 'cubbies', 'parcels', 'window', 'sorter'],
+    buddies: ['benchL', 'mailbox', 'board', 'fountain'],
+    'thanks-cards': ['desk', 'postbox', 'cards'],
+    'friend-visits': ['guestbook', 'window', 'shelf'],
+    'safety-center': ['log', 'bell', 'keys'],
+    'town-goals': ['fountain', 'benchL', 'board', 'mailbox'],
+  })) {
+    rooms[key].pages = ids.map(id => {
+      const object = rooms[key].objects.find(entry => entry.id === id);
+      return { id, label: object.hint || object.label, selector: object.section, href: object.href };
+    });
+  }
   root.NudgeSocialRooms = rooms;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

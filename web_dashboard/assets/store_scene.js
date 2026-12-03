@@ -14,7 +14,6 @@
   }
   function openShelf(tab) {
     shop()?.selectTab(tab);
-    visit(doc.getElementById('storeShelfTitle'));
   }
 
   const coins = () => shop()?.balance?.();
