@@ -116,6 +116,18 @@ test(
     const outcomeRef = firestore
       .collection("relationship_outcomes")
       .doc(outcomeId);
+    assert.equal(
+      (await request(`relationship_outcomes/${outcomeId}`, member.idToken)).status,
+      404,
+    );
+    assert.equal(
+      (await request(`relationship_outcomes/${outcomeId}`, outsider.idToken)).status,
+      403,
+    );
+    assert.equal(
+      (await request(`relationship_outcomes/${outcomeId}/memories`, member.idToken)).status,
+      403,
+    );
     await outcomeRef.set({
       outcomeId,
       scopeType: "family",

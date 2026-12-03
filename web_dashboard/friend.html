@@ -6,7 +6,7 @@
     <title>Nudge 好友功能</title>
     <link rel="stylesheet" href="assets/styles.css" />
     <link rel="stylesheet" href="assets/social_scene.css?v=1" />
-    <link rel="stylesheet" href="assets/plaza_scene.css?v=1" />
+    <link rel="stylesheet" href="assets/plaza_scene.css?v=2" />
     <style>
       .friend-tabs {
         display: flex;
@@ -654,9 +654,9 @@
 
           <!-- 好友搜尋容器 -->
           <div class="friend-list" id="searchContainer" style="display: none;">
-            <div style="text-align:center; padding: 30px; display: flex; justify-content: center; align-items: center; gap: 10px;">
-              <input type="text" id="friendSearchInput" placeholder="輸入好友 Nudge ID (如 NDG_XXXX)..." style="padding:12px 16px; border-radius:12px; border:1px solid var(--line); background:rgba(3, 5, 10, 0.6); color:#fff; width: 340px; outline: none; font-weight: 600; font-size: 14px;"/>
-              <button class="button primary" id="friendSearchBtn" style="padding: 0 24px; font-size: 14px; min-height: 44px; display: inline-flex; align-items: center;">搜尋 ID</button>
+            <div class="friend-search">
+              <input type="text" id="friendSearchInput" aria-label="好友 Nudge ID" placeholder="輸入好友 Nudge ID" />
+              <button class="button primary" id="friendSearchBtn">搜尋 ID</button>
             </div>
             <div id="searchResultsContainer" style="padding: 10px 20px;"></div>
           </div>
@@ -1059,7 +1059,7 @@
           const friendIdArg = inlineFriendArgument(f.id);
           const friendNameArg = inlineFriendArgument(f.name);
           return `
-            <div class="friend-list-item" onclick="showFriendDetail(${friendIdArg})" style="cursor: pointer;">
+            <div class="friend-list-item friend-list-item--friend" onclick="showFriendDetail(${friendIdArg})" style="cursor: pointer;">
               <div class="friend-avatar" style="background: ${safeFriendColor(f.avatarColor)}22; color: ${safeFriendColor(f.avatarColor)};">
                 <div class="friend-lv-badge">${f.planetCount || 0} 星</div>
                 ${f.avatar}
@@ -1075,10 +1075,10 @@
                   <span>🔒 任務、步數與睡眠不從私人帳號讀取</span>
                 </div>
               </div>
-              <div class="friend-meta" style="flex-direction: row; gap: 8px; align-items: center; justify-content: flex-end; padding: 12px 16px;" onclick="event.stopPropagation();">
-                <span class="friend-last-login" style="margin-right: auto; padding-left: 10px;">${f.isStudying ? "🟢 線上專注中" : "⚪ 離線"}</span>
-                <button class="button secondary" style="padding: 6px 12px; font-size: 13px; min-height: auto; border-color: #ef4444; color: #ef4444;" onclick="deleteFriend(${friendIdArg}, ${friendNameArg})">❌ 刪除</button>
-                <button class="button primary" style="padding: 6px 16px; font-size: 13px; min-height: auto;" onclick="showFriendDetail(${friendIdArg})">查看名片</button>
+              <div class="friend-meta friend-actions" onclick="event.stopPropagation();">
+                <span class="friend-last-login">${f.isStudying ? "🟢 線上專注中" : "⚪ 離線"}</span>
+                <button class="button secondary friend-remove" onclick="deleteFriend(${friendIdArg}, ${friendNameArg})">❌ 刪除</button>
+                <button class="button primary" onclick="showFriendDetail(${friendIdArg})">查看名片</button>
               </div>
             </div>
           `;

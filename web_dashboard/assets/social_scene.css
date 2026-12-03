@@ -187,3 +187,16 @@ body[data-social-facility] :is(.care-note, #webGroupInfoCard) :is(p, span:not(.e
 body[data-social-facility] .care-note .eyebrow { color: var(--town-gold) !important; }
 /* Short pages: keep the dusk colour below the body instead of white. */
 html:has(body[data-social-facility]) { background: #140f22; }
+
+body[data-living-room="guardian-permissions"] .permission-grid .mini-card {
+  background: var(--scene-parchment);
+  color: var(--scene-ink);
+}
+body[data-living-room="guardian-permissions"] .permission-grid .mini-card p {
+  color: var(--scene-ink-soft);
+}
+body[data-living-room="guardian-permissions"] .permission-grid [data-family-consent][disabled] {
+  opacity: 1;
+  color: var(--scene-ink);
+  cursor: default;
+}

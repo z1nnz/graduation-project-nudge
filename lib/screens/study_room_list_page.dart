@@ -1157,6 +1157,12 @@ class _CreateRoomFlowPageState extends State<_CreateRoomFlowPage> {
   Color _selectedColor = const Color(0xFF7C6AE6);
 
   @override
+  void initState() {
+    super.initState();
+    _nameController.text = _defaultNameFor(_roomType);
+  }
+
+  @override
   void dispose() {
     _pageController.dispose();
     _nameController.dispose();

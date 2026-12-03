@@ -8,6 +8,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../services/firestore_device_assignment_repository.dart';
 import '../services/nudge_device_coordinator.dart';
 import '../services/nudge_device_presentation.dart';
 import '../services/nudge_device_runtime.dart';
@@ -42,15 +43,21 @@ class _NudgeDevicePageState extends State<NudgeDevicePage> {
     super.didChangeDependencies();
     if (_initialized) return;
     _initialized = true;
+    _initializeRuntime();
+  }
+
+  void _initializeRuntime() {
     try {
       final runtime =
           widget.runtimeBuilder?.call() ??
           context.read<AppState>().createNudgeDeviceRuntime();
+      _initializationError = null;
       _runtime = runtime;
       _coordinator = runtime.coordinator..addListener(_onDeviceChanged);
       unawaited(_refreshPendingCloudEvents());
     } catch (error) {
       _initializationError = error;
+      debugPrint('Nudge device initialization failed: $error');
     }
   }
 
@@ -100,8 +107,16 @@ class _NudgeDevicePageState extends State<NudgeDevicePage> {
       await _refreshPendingCloudEvents();
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('裝置操作失敗：$error')));
+        debugPrint('Nudge device operation failed: $error');
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              error is DeviceAssignmentException
+                  ? error.message
+                  : '裝置操作失敗，請再試一次。',
+            ),
+          ),
+        );
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -185,8 +200,9 @@ class _NudgeDevicePageState extends State<NudgeDevicePage> {
         : report.permanentlyRejected > 0
         ? '有 ${report.permanentlyRejected} 筆事件被 Cloud 拒絕，請檢查裝置指派。'
         : '已同步 ${report.succeeded.length} 筆裝置活動到 Cloud。';
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   String _statusLabel(NudgeDeviceCoordinatorState state) =>
@@ -225,6 +241,12 @@ class _NudgeDevicePageState extends State<NudgeDevicePage> {
     final coordinator = _coordinator;
     final state = coordinator?.state ?? const NudgeDeviceCoordinatorState();
     final connected = state.status == NudgeDeviceConnectionStatus.connected;
+    final scanning = state.status == NudgeDeviceConnectionStatus.scanning;
+    final statusLabel = switch (error) {
+      null => _statusLabel(state),
+      UnsupportedError() => '此平台無法使用 BLE',
+      _ => '裝置功能尚未就緒',
+    };
 
     return Scaffold(
       appBar: AppBar(title: const Text('Nudge 專注裝置')),
@@ -234,10 +256,7 @@ class _NudgeDevicePageState extends State<NudgeDevicePage> {
         gate: false,
         icon: Icons.devices_outlined,
         foreground: IgnorePointer(
-          child: GameDeviceWorkbench(
-            state: state,
-            label: error == null ? _statusLabel(state) : '此平台無法使用 BLE',
-          ),
+          child: GameDeviceWorkbench(state: state, label: statusLabel),
         ),
         child: ListView(
           padding: const EdgeInsets.all(AppUI.pagePadding),
@@ -252,7 +271,7 @@ class _NudgeDevicePageState extends State<NudgeDevicePage> {
                     Text('連線狀態', style: AppUI.sectionTitleOf(context)),
                     const SizedBox(height: 10),
                     Text(
-                      error == null ? _statusLabel(state) : '此平台無法使用 BLE',
+                      statusLabel,
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     if (state.deviceId != null) ...[
@@ -268,10 +287,11 @@ class _NudgeDevicePageState extends State<NudgeDevicePage> {
                         ),
                       ),
                     ],
-                    if (error != null) ...[
-                      const SizedBox(height: 8),
-                      Text('$error'),
-                    ],
+                    if (error != null && error is! UnsupportedError)
+                      TextButton(
+                        onPressed: () => setState(_initializeRuntime),
+                        child: const Text('重新初始化裝置功能'),
+                      ),
                     const SizedBox(height: 12),
                     GameSwitchTile(
                       contentPadding: EdgeInsets.zero,
@@ -286,8 +306,12 @@ class _NudgeDevicePageState extends State<NudgeDevicePage> {
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton.icon(
-                        onPressed: error == null && !_busy && !connected
-                            ? () => _perform(coordinator!.start)
+                        onPressed:
+                            coordinator != null &&
+                                !_busy &&
+                                !connected &&
+                                !scanning
+                            ? () => _perform(coordinator.start)
                             : null,
                         icon: const Icon(Icons.bluetooth_searching_rounded),
                         label: const Text('搜尋並連線'),

@@ -671,13 +671,18 @@ class _AvatarPicker extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                SizedBox(
-                  height: 132,
-                  child: Center(
-                    child: AvatarPreview(
-                      profile: profile,
-                      size: 112,
-                      showBackgroundRing: false,
+                Flexible(
+                  child: SizedBox(
+                    height: 132,
+                    child: Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: AvatarPreview(
+                          profile: profile,
+                          size: 112,
+                          showBackgroundRing: false,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -768,22 +773,29 @@ class _PrivacyConsentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = GamePalette.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
           padding: const EdgeInsets.all(16),
-          decoration: AppUI.softCardOf(context, accentColor),
+          decoration: BoxDecoration(
+            color: AppUI.isDark(context)
+                ? GamePalette.woodDeep
+                : GamePalette.parchment,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: palette.panelBorder, width: 2),
+          ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.privacy_tip_outlined, color: accentColor),
+              Icon(Icons.privacy_tip_outlined, color: palette.ink),
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   'Nudge 會使用任務、專注、睡眠、步數與運動分鐘來計算自律分數；健康資料只用於自動追蹤與統計，不會把原始資料公開給好友。',
                   style: TextStyle(
-                    color: AppUI.textPrimaryOf(context),
+                    color: palette.ink,
                     height: 1.5,
                     fontWeight: FontWeight.w600,
                   ),
@@ -793,21 +805,28 @@ class _PrivacyConsentCard extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 14),
-        CheckboxListTile(
-          value: checked,
-          onChanged: locked ? null : onChanged,
-          activeColor: accentColor,
-          contentPadding: EdgeInsets.zero,
-          title: Text(
-            locked ? '已同意隱私與健康資料說明' : '我已閱讀並同意隱私與健康資料說明',
-            style: AppUI.cardTitleOf(context),
-          ),
-          subtitle: Text(
-            '之後可以到「隱私與資料」頁解除同意並清除本機資料。',
-            style: AppUI.bodyOf(context),
+        Material(
+          type: MaterialType.transparency,
+          child: CheckboxListTile(
+            value: checked,
+            onChanged: locked ? null : onChanged,
+            activeColor: accentColor,
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+              locked ? '已同意隱私與健康資料說明' : '我已閱讀並同意隱私與健康資料說明',
+              style: AppUI.cardTitleOf(context).copyWith(color: palette.ink),
+            ),
+            subtitle: Text(
+              '之後可以到「隱私與資料」頁解除同意並清除本機資料。',
+              style: AppUI.bodyOf(context).copyWith(color: palette.inkMuted),
+            ),
           ),
         ),
         TextButton.icon(
+          style: TextButton.styleFrom(
+            foregroundColor: palette.ink,
+            textStyle: const TextStyle(decoration: TextDecoration.underline),
+          ),
           onPressed: onOpenPrivacy,
           icon: const Icon(Icons.open_in_new_rounded),
           label: const Text('查看完整隱私與資料頁'),
