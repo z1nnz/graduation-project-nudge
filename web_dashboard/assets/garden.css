@@ -104,22 +104,8 @@
 .g-legend details { margin-top: 4px; }
 .g-legend summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; }
 
-/* ---------- plant dialog ---------- */
-.g-dialog-open { overflow: hidden; }
-.g-dialog-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  display: grid;
-  place-items: center;
-  padding: 12px;
-  background: color-mix(in srgb, var(--w-night) 72%, transparent);
-}
-.g-dialog-backdrop[hidden] { display: none; }
+.g-plant-detail > a { margin-block-end: 12px; }
 .g-dialog {
-  width: min(560px, 100%);
-  max-height: calc(100vh - 24px);
-  overflow: auto;
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 16px;

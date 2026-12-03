@@ -1,7 +1,6 @@
 (function (root) {
   'use strict';
-  // Puts an existing page behind a room: each object opens one of the page's
-  // own sections (same nodes, same listeners, same Cloud calls) in a panel.
+  // Scene objects point to sections with their original controls.
   // Config lives in page_rooms.js, keyed by <body data-page>.
   const doc = root.document;
   const page = doc.body?.dataset.roomKey || doc.body?.dataset.page || doc.body?.dataset.townGate;
@@ -14,13 +13,16 @@
     const node = doc.querySelector(o.section);
     if (!node) continue;
     sections.set(o.id, node);
-    node.dataset.roomHidden = '1';
-    node.hidden = true;
   }
   for (const sel of config.hide || []) doc.querySelectorAll(sel).forEach(n => { n.hidden = true; });
 
+  const main = doc.querySelector(config.host || 'main');
+  if (!main) return;
+  const sceneHost = doc.createElement('div');
+  sceneHost.className = 'facility-inline-scene';
+  main.append(sceneHost);
   const room = root.NudgeSceneRoom.mount({
-    host: doc.querySelector(config.host || 'main'),
+    host: sceneHost,
     title: config.title,
     npc: config.npc,
     layouts: {
@@ -39,7 +41,7 @@
         if (o.href) { root.location.href = o.href; return; }
         if (o.say) { r.say(o.say(doc)); return; }
         const node = sections.get(o.id);
-        if (node) r.openPanel({ title: o.panelTitle || o.label, content: node, variant: o.variant, from: r.object(o.id) });
+        root.NudgeSceneRoom.visitSection(node);
       },
     })),
   });
@@ -54,7 +56,7 @@
   if (config.openOnArrive) {
     const target = config.objects.find(o => o.id === config.openOnArrive);
     if (target && sections.get(target.id)) {
-      room.openPanel({ title: target.panelTitle || target.label, content: sections.get(target.id), variant: target.variant, from: room.object(target.id) });
+      root.NudgeSceneRoom.visitSection(sections.get(target.id));
     }
   }
 })(typeof globalThis !== 'undefined' ? globalThis : this);

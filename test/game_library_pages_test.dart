@@ -117,6 +117,9 @@ void main() {
             () => Future<void>.delayed(const Duration(milliseconds: 80)),
           );
           await tester.pump();
+          expect(find.text('看看場景'), findsOneWidget);
+          await tester.tap(find.text('看看場景'));
+          await tester.pump();
           expect(find.text(entry.value.$2), findsOneWidget);
           await _capture(
             tester,
@@ -125,7 +128,7 @@ void main() {
           );
           await tester.tap(find.text(entry.value.$2));
           await tester.pump();
-          expect(find.text('闔上，回到場景'), findsOneWidget);
+          expect(find.text('看看場景'), findsOneWidget);
           expect(tester.takeException(), isNull);
           await _capture(
             tester,

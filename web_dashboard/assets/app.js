@@ -165,10 +165,13 @@ function buildRelationshipCapabilityInput(data = {}) {
     activeFamilyLink?.id,
     userId,
   );
+  const page = document.body.dataset.page;
+  const pageContext = page === "guardian" ? "family" :
+    page === "groups" ? "group" : null;
 
   return {
     rawRole: data.userRole,
-    activeContext: activeRelationshipContext(data),
+    activeContext: (!preview && pageContext) || activeRelationshipContext(data),
     familyLinked:
       Boolean(activeFamilyLink) ||
       (preview && ["guardian", "child"].includes(data.userRole)),
@@ -2282,6 +2285,7 @@ let activeWebGroup = null;
 let activeWebGroups = [];
 let discoveredWebGroups = [];
 let formalWebMemberships = [];
+let relationshipMembershipsLoaded = false;
 let activeWebGroupSummaries = [];
 let activeWebGroupChallengeParticipants = [];
 let currentGroupRelationshipOutcome = null;
@@ -3882,6 +3886,7 @@ function listenToWebRelationshipMemberships(userId) {
   if (!db) return;
   if (relationshipMembershipSub) relationshipMembershipSub();
   formalWebMemberships = [];
+  relationshipMembershipsLoaded = false;
   relationshipMembershipSub = db.collection("relationship_memberships")
     .where("userId", "==", userId)
     .onSnapshot(snapshot => {
@@ -3897,6 +3902,7 @@ function listenToWebRelationshipMemberships(userId) {
           return [];
         }
       });
+      relationshipMembershipsLoaded = true;
       reconcileWebFamilyRelationships(userId);
       reconcileWebGroupRelationships(userId, projectedWebGroupId);
       if (currentWebUserData) updateSidebarProfile(currentWebUserData);
@@ -5726,8 +5732,10 @@ function checkPagePermissions(data) {
   const isGuardianPage = path.includes("guardian") || document.body.getAttribute("data-page") === "guardian";
   const isGroupsPage = path.includes("groups") || document.body.getAttribute("data-page") === "groups";
   const isLinkPage = path.includes("guardian-link.html") || path.includes("groups-link.html");
-  if (isGuardianPage && !isPreviewMode() && !familyLinkLoaded) return;
-  if (isGroupsPage && !isPreviewMode() && !groupLoaded) return;
+  if (!isPreviewMode()) {
+    if (isGuardianPage && (!familyLinkLoaded || !relationshipMembershipsLoaded)) return;
+    if (isGroupsPage && (!groupLoaded || !relationshipMembershipsLoaded)) return;
+  }
   const roleGateRedirect = resolveWebRoleGateRedirect(path, data);
 
   if (roleGateRedirect) {

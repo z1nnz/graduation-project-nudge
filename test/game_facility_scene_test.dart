@@ -3,7 +3,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nudge/widgets/game_facility_scene.dart';
 
 void main() {
-  testWidgets('parchment supports ListTile ink and its original action', (tester) async { var taps=0; await tester.pumpWidget(MaterialApp(home: Scaffold(body: GameArtifact(child: ListTile(title: const Text('record'), onTap: () => taps++))))); await tester.tap(find.text('record')); await tester.pump(); expect(taps,1); expect(tester.takeException(),isNull); });
+  testWidgets('parchment supports ListTile ink and its original action', (
+    tester,
+  ) async {
+    var taps = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: GameArtifact(
+            child: ListTile(title: const Text('record'), onTap: () => taps++),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('record'));
+    await tester.pump();
+    expect(taps, 1);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'library objects, guide dialogue and parchment preserve feature actions at 360px and 1.15 text',
@@ -52,6 +69,9 @@ void main() {
           ),
         );
         await tester.pump(const Duration(milliseconds: 100));
+        expect(find.text('保留的功能'), findsOneWidget);
+        await tester.tap(find.text('看看場景'));
+        await tester.pump();
         expect(find.text('保留的功能'), findsNothing);
         await tester.tap(find.text('場景物件'));
         expect(clicks, 10);
@@ -62,7 +82,7 @@ void main() {
         expect(find.text('保留的功能'), findsOneWidget);
         await tester.tap(find.text('保留的功能'));
         expect(clicks, 11);
-        await tester.tap(find.text('闔上，回到場景'));
+        await tester.tap(find.text('看看場景'));
         await tester.pump();
         await tester.tap(find.bySemanticsLabel('與墨墨交談').first);
         await tester.pump();
@@ -95,8 +115,6 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 100));
       expect(tester.binding.transientCallbackCount, 0);
-      await tester.tap(find.text('翻開紀錄簿'));
-      await tester.pump();
       expect(find.bySemanticsLabel('紀錄沙漏'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },

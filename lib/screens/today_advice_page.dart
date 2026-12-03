@@ -64,9 +64,9 @@ class TodayAdvicePage extends StatelessWidget {
   }
 
   List<Map<String, dynamic>> _unfinishedFixedTasks(AppState appState) {
-    return _unfinishedTasks(appState)
-        .where((task) => (task['taskType'] ?? 'fixed') == 'fixed')
-        .toList();
+    return _unfinishedTasks(
+      appState,
+    ).where((task) => (task['taskType'] ?? 'fixed') == 'fixed').toList();
   }
 
   int _priorityRank(String p) {
@@ -243,13 +243,8 @@ class TodayAdvicePage extends StatelessWidget {
   }
 
   void _showAICoachDialog(BuildContext context, AppState appState) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (context) {
-        return _AICoachBottomSheet(appState: appState);
-      },
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(builder: (_) => _AICoachPage(appState: appState)),
     );
   }
 
@@ -308,117 +303,114 @@ class TodayAdvicePage extends StatelessWidget {
     final isDeadline = task.taskType == TaskType.deadline;
     final canCompleteToday = appState.isTaskActionableToday(task);
 
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (context) {
-        final primaryText = GamePalette.of(context).ink;
-        final secondaryText = GamePalette.of(context).inkMuted;
-        return Padding(
-          padding: EdgeInsets.fromLTRB(
-            AppUI.pagePadding,
-            8,
-            AppUI.pagePadding,
-            MediaQuery.of(context).viewInsets.bottom + AppUI.pagePadding,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 46,
-                    height: 46,
-                    decoration: GameRecordStyle.inset(context, accentColor),
-                    child: Icon(Icons.assignment_outlined, color: accentColor),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          task.title,
-                          style: TextStyle(
-                            fontFamily: 'Cubic11',
-                            color: primaryText,
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          task.category,
-                          style: TextStyle(color: secondaryText),
-                        ),
-                      ],
+    final parentContext = context;
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (context) {
+          final primaryText = GamePalette.of(context).ink;
+          final secondaryText = GamePalette.of(context).inkMuted;
+          return Scaffold(
+            appBar: AppBar(title: const Text('任務詳情')),
+            body: ListView(
+              padding: const EdgeInsets.all(AppUI.pagePadding),
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: GameRecordStyle.inset(context, accentColor),
+                      child: Icon(
+                        Icons.assignment_outlined,
+                        color: accentColor,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 18),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  _DetailPill(
-                    label: '今日分數',
-                    value: '+$potentialScore 分',
-                    color: accentColor,
-                  ),
-                  _DetailPill(
-                    label: '來源',
-                    value: sourceLabel,
-                    color: GamePalette.violet,
-                  ),
-                  _DetailPill(
-                    label: '狀態',
-                    value: canCompleteToday ? '今日可執行' : '等待驗收',
-                    color: canCompleteToday
-                        ? GamePalette.green
-                        : GamePalette.goldDeep,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Text(
-                rewardReason,
-                style: TextStyle(
-                  fontFamily: 'Cubic11',
-                  color: secondaryText,
-                  height: 1.5,
-                  fontWeight: FontWeight.w600,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            task.title,
+                            style: TextStyle(
+                              fontFamily: 'Cubic11',
+                              color: primaryText,
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            task.category,
+                            style: TextStyle(color: secondaryText),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-              if (isDeadline) ...[
-                const SizedBox(height: 10),
+                const SizedBox(height: 18),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    _DetailPill(
+                      label: '今日分數',
+                      value: '+$potentialScore 分',
+                      color: accentColor,
+                    ),
+                    _DetailPill(
+                      label: '來源',
+                      value: sourceLabel,
+                      color: GamePalette.violet,
+                    ),
+                    _DetailPill(
+                      label: '狀態',
+                      value: canCompleteToday ? '今日可執行' : '等待驗收',
+                      color: canCompleteToday
+                          ? GamePalette.green
+                          : GamePalette.goldDeep,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
                 Text(
-                  '截止日規則：截止日任務只在到期日或逾期後驗收，不列入每日任務分母；完成後會走額外自律幣管道。',
-                  style: TextStyle(color: secondaryText, height: 1.5),
+                  rewardReason,
+                  style: TextStyle(
+                    fontFamily: 'Cubic11',
+                    color: secondaryText,
+                    height: 1.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                if (isDeadline) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    '截止日規則：截止日任務只在到期日或逾期後驗收，不列入每日任務分母；完成後會走額外自律幣管道。',
+                    style: TextStyle(color: secondaryText, height: 1.5),
+                  ),
+                ],
+                const SizedBox(height: 18),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: accentColor,
+                      foregroundColor: GamePalette.inkLight,
+                    ),
+                    onPressed: () {
+                      Navigator.pop(context);
+                      _openTasks(parentContext);
+                    },
+                    icon: const Icon(Icons.open_in_new),
+                    label: const Text('前往任務頁'),
+                  ),
                 ),
               ],
-              const SizedBox(height: 18),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: accentColor,
-                    foregroundColor: GamePalette.inkLight,
-                  ),
-                  onPressed: () {
-                    Navigator.pop(context);
-                    _openTasks(context);
-                  },
-                  icon: const Icon(Icons.open_in_new),
-                  label: const Text('前往任務頁'),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -542,7 +534,7 @@ class TodayAdvicePage extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'AI 智能自律導師',
+                          '個人建議',
                           style: TextStyle(
                             fontFamily: 'Cubic11',
                             fontSize: 16,
@@ -1079,15 +1071,15 @@ class _AdviceActionCard extends StatelessWidget {
   }
 }
 
-class _AICoachBottomSheet extends StatefulWidget {
+class _AICoachPage extends StatefulWidget {
   final AppState appState;
-  const _AICoachBottomSheet({required this.appState});
+  const _AICoachPage({required this.appState});
 
   @override
-  State<_AICoachBottomSheet> createState() => _AICoachBottomSheetState();
+  State<_AICoachPage> createState() => _AICoachPageState();
 }
 
-class _AICoachBottomSheetState extends State<_AICoachBottomSheet> {
+class _AICoachPageState extends State<_AICoachPage> {
   bool _loading = true;
   String _advice = '';
 
@@ -1098,152 +1090,44 @@ class _AICoachBottomSheetState extends State<_AICoachBottomSheet> {
   }
 
   Future<void> _fetchAdvice() async {
-    final response = await widget.appState.askAICoach();
-    if (mounted) {
-      setState(() {
-        _advice = response;
-        _loading = false;
-      });
+    try {
+      final response = await widget.appState.askAICoach();
+      if (mounted) {
+        setState(() {
+          _advice = response;
+          _loading = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _advice = '';
+          _loading = false;
+        });
+      }
     }
   }
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final primaryText = GamePalette.of(context).ink;
-    final secondaryText = GamePalette.of(context).inkMuted;
-    final accentColor = GamePalette.goldDeep;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.cardColor,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.of(context).size.height * 0.80,
-      ),
-      child: SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 48,
-                height: 5,
-                decoration: BoxDecoration(
-                  color: theme.dividerColor,
-                  borderRadius: BorderRadius.circular(10),
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('個人建議')),
+    body: _loading
+        ? const Center(child: CircularProgressIndicator())
+        : ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              if (_advice.isEmpty) ...[
+                const Text('暫時無法取得建議。'),
+                TextButton(
+                  onPressed: () {
+                    setState(() => _loading = true);
+                    _fetchAdvice();
+                  },
+                  child: const Text('再試一次'),
                 ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                CircleAvatar(
-                  backgroundColor: accentColor.withValues(alpha: 0.12),
-                  child: Icon(
-                    Icons.psychology_alt_outlined,
-                    color: accentColor,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'AI 智能自律導師',
-                        style: TextStyle(
-                          fontFamily: 'Cubic11',
-                          color: primaryText,
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      Text(
-                        '基於歷史步數、睡眠與專注關聯性診斷',
-                        style: TextStyle(color: secondaryText, fontSize: 14),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const Divider(height: 28),
-            Expanded(
-              child: _loading
-                  ? Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const SizedBox(
-                            width: 32,
-                            height: 32,
-                            child: CircularProgressIndicator(strokeWidth: 3),
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            '正在分析你過去 7 天的自律數據...',
-                            style: TextStyle(
-                              fontFamily: 'Cubic11',
-                              color: secondaryText,
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '尋找睡眠、步數與專注之間的盲點關聯...',
-                            style: TextStyle(
-                              color: secondaryText,
-                              fontSize: 14,
-                            ),
-                          ),
-                        ],
-                      ),
-                    )
-                  : SingleChildScrollView(
-                      physics: const BouncingScrollPhysics(),
-                      child: Padding(
-                        padding: const EdgeInsets.only(bottom: 20),
-                        child: Text(
-                          _advice,
-                          style: TextStyle(
-                            color: primaryText,
-                            fontSize: 15,
-                            height: 1.6,
-                          ),
-                        ),
-                      ),
-                    ),
-            ),
-            if (!_loading) ...[
-              const SizedBox(height: 12),
-              FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: accentColor,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.check_circle_outline_rounded),
-                label: const Text(
-                  '好的，我會試著調整',
-                  style: TextStyle(
-                    fontFamily: 'Cubic11',
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
+              ] else
+                Text(_advice, style: AppUI.bodyOf(context)),
             ],
-          ],
-        ),
-      ),
-    );
-  }
+          ),
+  );
 }

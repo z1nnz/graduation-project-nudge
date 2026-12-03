@@ -1,0 +1,38 @@
+:is(#friendDetailView, body[data-page="profile"]) .profile-container .fb-cover-banner {
+  height: clamp(92px, 15vw, 172px);
+  background: url("scenes/town_plaza/plaza.webp") center 40% / cover;
+}
+
+:is(#friendDetailView, body[data-page="profile"]) .profile-container .fb-cover-banner .glowing-orb, :is(#friendDetailView, body[data-page="profile"]) .profile-container .fb-cover-banner::before {
+  display: none;
+}
+
+:is(#friendDetailView, body[data-page="profile"]) .profile-container .fb-profile-header-bar {
+  padding: 14px 18px;
+  gap: 12px;
+  align-items: center;
+  background: var(--w-parchment);
+  color: var(--w-ink-dark);
+}
+
+:is(#friendDetailView, body[data-page="profile"]) .profile-container .fb-profile-avatar-wrapper { margin: -28px 0 0; }
+:is(#friendDetailView, body[data-page="profile"]) .profile-container .fb-avatar {
+  width: 80px;
+  height: 80px;
+  border: 3px solid var(--w-frame);
+  box-shadow: none;
+  font-size: 36px;
+}
+
+:is(#friendDetailView, body[data-page="profile"]) .profile-container .fb-profile-name { color: var(--w-ink-dark); overflow-wrap: anywhere; }
+:is(#friendDetailView, body[data-page="profile"]) .profile-container .fb-profile-signature { color: var(--w-ink-soft); font-style: normal; }
+:is(#friendDetailView, body[data-page="profile"]) .profile-container .fb-profile-subnav { padding: 0 8px; flex-wrap: wrap; }
+:is(#friendDetailView, body[data-page="profile"]) .profile-container .fb-profile-subnav a { padding: 10px 12px; min-height: 44px; align-content: center; }
+
+#friendDetailBody { padding-inline: 0; }
+#friendDetailView .fb-profile-header-bar { flex-direction: row; flex-wrap: wrap; text-align: start; }
+#friendDetailView .fb-profile-info { text-align: start; min-width: 0; }
+#friendDetailView .fb-profile-name-row { justify-content: start; }
+#friendDetailView .fb-profile-actions { justify-content: start; margin: 0; }
+#friendDetailView .fb-profile-subnav { padding-inline: 8px; }
+#friendDetailView .fb-profile-subnav a { padding: 10px 12px; }

@@ -33,6 +33,10 @@ void main() {
           child: Scaffold(
             body: LivingCommunitySections(
               family: true,
+              pageForSection: (label) => Scaffold(
+                appBar: AppBar(title: Text(label)),
+                body: const Text('目標內容'),
+              ),
               greeting: '歡迎回家',
               sections: const [
                 CommunitySceneSection(
@@ -47,11 +51,17 @@ void main() {
       ),
     );
     expect(find.text('目標內容'), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('living-spot-section-0')));
-    await tester.pump();
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 10));
-    await tester.pump();
+    final spot = find.byKey(const ValueKey('living-spot-section-0'));
+    await tester.ensureVisible(spot);
+    await tester.tap(spot);
+    await tester.pumpAndSettle();
+    expect(find.text('目標內容'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    final shortcut = find.widgetWithText(ListTile, '家庭目標');
+    await tester.ensureVisible(shortcut);
+    await tester.tap(shortcut);
+    await tester.pumpAndSettle();
     expect(find.text('目標內容'), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
   });

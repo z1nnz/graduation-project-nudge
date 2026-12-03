@@ -14,7 +14,6 @@
       npcAt: [0.2, 0.95],
       greeting: doc => [text(doc, '#dailyActionTitle', '今天從一件小事開始吧。'), text(doc, '#dailyActionDetail', '')].filter(Boolean),
       tips: ['黑板上寫著接下來可以去的地方。', '桌上的書裡有更多去處和使用說明。', '完成一小步，就是很棒的一天。'],
-      float: ['.quest-board-feature'],
       hide: ['.quest-board-heading'],
       objects: [
         { id: 'chalkboard', label: '黑板', hint: '想從哪裡開始', x: 0.5, y: 0.1, w: 0.35, h: 0.22, section: '.quest-board-paths', panelTitle: '黑板：下一站' },

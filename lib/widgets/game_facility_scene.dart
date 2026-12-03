@@ -7,7 +7,7 @@ import '../theme/game_ui.dart';
 import 'npc_dialog.dart';
 import 'sprite_animation.dart';
 
-/// A facility opens on its room; the existing feature stays behind its object.
+/// Shows the feature first, with its animated room available for exploration.
 class GameFacilityScene extends StatefulWidget {
   const GameFacilityScene({
     super.key,
@@ -35,7 +35,8 @@ class _GameFacilitySceneState extends State<GameFacilityScene>
     duration: const Duration(seconds: 12),
   );
   final _objectFocus = FocusNode(), _npcFocus = FocusNode();
-  bool _open = false, _foreground = true;
+  final _sceneFocus = FocusNode();
+  bool _open = true, _foreground = true;
   @override
   void initState() {
     super.initState();
@@ -70,11 +71,9 @@ class _GameFacilitySceneState extends State<GameFacilityScene>
   void _setOpen(bool value) {
     setState(() => _open = value);
     _syncAnimation();
-    if (!value) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _objectFocus.requestFocus();
-      });
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) (value ? _sceneFocus : _objectFocus).requestFocus();
+    });
   }
 
   @override
@@ -83,6 +82,7 @@ class _GameFacilitySceneState extends State<GameFacilityScene>
     _ambient.dispose();
     _objectFocus.dispose();
     _npcFocus.dispose();
+    _sceneFocus.dispose();
     super.dispose();
   }
 
@@ -243,30 +243,13 @@ class _GameFacilitySceneState extends State<GameFacilityScene>
             offstage: !_open,
             child: Column(
               children: [
-                GamePanel(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 4,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          widget.title,
-                          style: const TextStyle(
-                            fontFamily: 'Cubic11',
-                            fontSize: 18,
-                          ),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () => _setOpen(false),
-                        child: const Text(
-                          '闔上，回到場景',
-                          style: TextStyle(fontFamily: 'Cubic11', fontSize: 14),
-                        ),
-                      ),
-                    ],
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: TextButton.icon(
+                    focusNode: _sceneFocus,
+                    onPressed: () => _setOpen(false),
+                    icon: const Icon(Icons.landscape_outlined, size: 18),
+                    label: const Text('看看場景'),
                   ),
                 ),
                 Expanded(

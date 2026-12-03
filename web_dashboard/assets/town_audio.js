@@ -3,6 +3,7 @@
   const doc = root.document, core = root.NudgeTownAudioCore;
   if (!core || doc.body?.dataset.page !== 'town') return;
   const host = doc.getElementById('townAudioSettings');
+  if (!host) return;
   const storageKey = 'nudge_town_audio_v1';
   let saved = {};
   try { saved = JSON.parse(root.localStorage.getItem(storageKey) || '{}') || {}; } catch { saved = {}; }

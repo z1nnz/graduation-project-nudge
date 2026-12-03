@@ -106,12 +106,9 @@ class SocialPage extends StatelessWidget {
 
     final myScore = _calculateMyScore(appState);
     final myFocusSeconds = appState.focusSeconds;
-    final myCompletedTasks = appState.todayActionableTaskCompleted;
-    final myTotalTasks = appState.todayActionableTaskTotal;
 
     final myNickname = appState.profileNickname;
     final mySignature = appState.profileSignature;
-    final myTitle = appState.profileTitle;
     final myAvatar = appState.avatarProfile;
     final myAvatarIconIndex = appState.currentAvatarIconIndex;
 
@@ -164,164 +161,27 @@ class SocialPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(AppUI.pagePadding),
         children: [
-          LivingSceneBanner(
-            art: 'assets/scenes/town_plaza/plaza.webp',
-            aspect: 1.5,
-            tallArt: 'assets/scenes/town_plaza/plaza_tall.webp',
-            tallAspect: 2 / 3,
-            tallNpcAt: const Offset(0.14, 0.78),
-            tallHome: const Offset(0.5, 0.75),
-            title: '小鎮廣場',
-            npc: GameCharacters.letty,
-            npcAt: const Offset(0.72, 0.5),
-            npcLine: '想找好友、看公告或寄鼓勵，都可以從廣場出發。',
-            spots: [
-              LivingSpot(
-                id: 'bench',
-                label: '好友長椅',
-                rect: const Rect.fromLTWH(0.04, 0.7, 0.17, 0.16),
-                tallRect: const Rect.fromLTWH(0.08, 0.5, 0.25, 0.08),
-                change: LivingChange.rise,
-                onArrive: () => _openFriendsPage(context),
-              ),
-              LivingSpot(
-                id: 'board',
-                label: '公告欄',
-                rect: const Rect.fromLTWH(0.09, 0.22, 0.15, 0.2),
-                tallRect: const Rect.fromLTWH(0.08, 0.13, 0.22, 0.1),
-                change: LivingChange.shake,
-                onArrive: () => _openLeaderboard(context),
-              ),
-              LivingSpot(
-                id: 'mailbox',
-                label: '鼓勵郵筒',
-                rect: const Rect.fromLTWH(0.81, 0.26, 0.12, 0.18),
-                tallRect: const Rect.fromLTWH(0.74, 0.14, 0.12, 0.1),
-                change: LivingChange.open,
-                onArrive: () => _openEncouragement(context),
-              ),
-            ],
-            objects: [
-              Semantics(
-                label: '長椅，查看好友',
-                child: GameButton(
-                  label: '好友長椅',
-                  onPressed: () => _openFriendsPage(context),
-                ),
-              ),
-              Semantics(
-                label: '公告欄，查看本週努力榜',
-                child: GameButton(
-                  label: '公告欄',
-                  onPressed: () => _openLeaderboard(context),
-                ),
-              ),
-              Semantics(
-                label: '郵筒，查看鼓勵',
-                child: GameButton(
-                  label: '鼓勵郵筒',
-                  onPressed: () => _openEncouragement(context),
-                ),
-              ),
-            ],
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: AvatarIconPreview(index: myAvatarIconIndex, size: 40),
+            title: Text(myNickname, style: AppUI.cardTitleOf(context)),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => _openMyProfile(context),
           ),
-          const SizedBox(height: AppUI.sectionGap),
-          Card(
-            shape: AppUI.cardShape(),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(AppUI.radiusCard),
-              onTap: () => _openMyProfile(context),
-              child: Padding(
-                padding: const EdgeInsets.all(AppUI.innerPadding),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        AvatarIconPreview(index: myAvatarIconIndex, size: 84),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                myNickname,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w900,
-                                  color: primaryText,
-                                ),
-                              ),
-                              if (myTitle.isNotEmpty) ...[
-                                const SizedBox(height: 6),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 5,
-                                  ),
-                                  decoration: AppUI.softCardOf(
-                                    context,
-                                    accentColor,
-                                  ),
-                                  child: Text(
-                                    myTitle,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: accentColor,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w900,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                              const SizedBox(height: 6),
-                              Text(
-                                mySignature,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: secondaryText,
-                                  height: 1.35,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _SocialMiniInfo(
-                            title: '今日分數',
-                            value: '$myScore',
-                            icon: Icons.auto_graph_outlined,
-                            color: accentColor,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _SocialMiniInfo(
-                            title: '任務完成',
-                            value: '$myCompletedTasks / $myTotalTasks',
-                            icon: Icons.task_alt_outlined,
-                            color: accentColor,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
+          const Divider(height: 1),
+          for (final (icon, title, open) in [
+            (Icons.people_outline, '好友', _openFriendsPage),
+            (Icons.menu_book_outlined, '自律房', _openStudyRooms),
+            (Icons.mail_outline, '鼓勵卡', _openEncouragement),
+            (Icons.emoji_events_outlined, '排行榜', _openLeaderboard),
+          ])
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(icon, color: GamePalette.of(context).wood),
+              title: Text(title),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => open(context),
             ),
-          ),
 
           if (appState.incomingFriendRequests.isNotEmpty) ...[
             const SizedBox(height: 12),
@@ -419,73 +279,69 @@ class SocialPage extends StatelessWidget {
 
           const SizedBox(height: AppUI.sectionGap),
 
-          const _SectionHeader(title: '快速入口'),
-          const SizedBox(height: AppUI.cardGap),
-
-          GridView.count(
-            crossAxisCount: 2,
-            crossAxisSpacing: 12,
-            mainAxisSpacing: 12,
-            childAspectRatio: 1.72,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            children: [
-              _QuickActionCard(
-                icon: Icons.group_outlined,
-                title: '好友列表',
-                color: accentColor,
-                onTap: () => _openFriendsPage(context),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(
+              Icons.dynamic_feed_outlined,
+              color: GamePalette.of(context).wood,
+            ),
+            title: const Text('好友動態'),
+            subtitle: previewStudying.isEmpty
+                ? null
+                : Text('${previewStudying.first.name} 正在專注'),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => _SocialActivityPage(
+                  studyingFriends: previewStudying,
+                  leaderboard: previewLeaderboard,
+                  friends: friends,
+                  roomCount: appState.studyRooms.length,
+                  accentColor: accentColor,
+                ),
               ),
-              _QuickActionCard(
-                icon: Icons.menu_book_outlined,
-                title: '自律房',
-                color: accentColor,
-                onTap: () => _openStudyRooms(context),
+            ),
+          ),
+          const SizedBox(height: 16),
+          LivingSceneBanner(
+            art: 'assets/scenes/town_plaza/plaza.webp',
+            aspect: 1.5,
+            tallArt: 'assets/scenes/town_plaza/plaza_tall.webp',
+            tallAspect: 2 / 3,
+            tallNpcAt: const Offset(0.14, 0.78),
+            tallHome: const Offset(0.5, 0.75),
+            title: '小鎮廣場',
+            npc: GameCharacters.letty,
+            npcAt: const Offset(0.72, 0.5),
+            npcLine: '想找好友、看公告或寄鼓勵，都可以從廣場出發。',
+            spots: [
+              LivingSpot(
+                id: 'bench',
+                label: '好友長椅',
+                rect: const Rect.fromLTWH(0.04, 0.7, 0.17, 0.16),
+                tallRect: const Rect.fromLTWH(0.08, 0.5, 0.25, 0.08),
+                change: LivingChange.rise,
+                onArrive: () => _openFriendsPage(context),
               ),
-              _QuickActionCard(
-                icon: Icons.emoji_events_outlined,
-                title: '排行榜',
-                color: accentColor,
-                onTap: () => _openLeaderboard(context),
+              LivingSpot(
+                id: 'board',
+                label: '公告欄',
+                rect: const Rect.fromLTWH(0.09, 0.22, 0.15, 0.2),
+                tallRect: const Rect.fromLTWH(0.08, 0.13, 0.22, 0.1),
+                change: LivingChange.shake,
+                onArrive: () => _openLeaderboard(context),
               ),
-              _QuickActionCard(
-                icon: Icons.favorite_outline,
-                title: '鼓勵紀錄',
-                color: accentColor,
-                onTap: () => _openEncouragement(context),
+              LivingSpot(
+                id: 'mailbox',
+                label: '鼓勵郵筒',
+                rect: const Rect.fromLTWH(0.81, 0.26, 0.12, 0.18),
+                tallRect: const Rect.fromLTWH(0.74, 0.14, 0.12, 0.1),
+                change: LivingChange.open,
+                onArrive: () => _openEncouragement(context),
               ),
             ],
           ),
-
-          const SizedBox(height: AppUI.sectionGap),
-
-          const _SectionHeader(title: '今日社交摘要'),
-          const SizedBox(height: AppUI.cardGap),
-          _SocialSummaryCard(
-            icon: Icons.dynamic_feed_outlined,
-            title: previewStudying.isEmpty
-                ? '目前社交動態平穩'
-                : '${previewStudying.first.name} 正在專注',
-            subtitle:
-                '正在專注 ${studyingFriends.length} 人、自律房 ${appState.studyRooms.length} 間、好友 ${friends.length} 位。',
-            actionLabel: '查看動態',
-            color: accentColor,
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => _SocialActivityPage(
-                    studyingFriends: previewStudying,
-                    leaderboard: previewLeaderboard,
-                    friends: friends,
-                    roomCount: appState.studyRooms.length,
-                    accentColor: accentColor,
-                  ),
-                ),
-              );
-            },
-          ),
-
           const SizedBox(height: 84),
         ],
       ),
@@ -523,126 +379,6 @@ class FriendData {
     required this.memberStatus,
     this.isCurrentUser = false,
   });
-}
-
-class _SectionHeader extends StatelessWidget {
-  final String title;
-
-  const _SectionHeader({required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    final primaryText = AppUI.textPrimaryOf(context);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.bold,
-            color: primaryText,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _SocialSummaryCard extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final String actionLabel;
-  final Color color;
-  final VoidCallback onTap;
-
-  const _SocialSummaryCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.actionLabel,
-    required this.color,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final primaryText = AppUI.textPrimaryOf(context);
-    final secondaryText = AppUI.textSecondaryOf(context);
-
-    return Card(
-      shape: AppUI.cardShape(),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppUI.radiusCard),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(AppUI.innerPadding),
-          child: Row(
-            children: [
-              Container(
-                width: 54,
-                height: 54,
-                decoration: AppUI.softCardOf(context, color),
-                child: Icon(icon, color: color),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
-                        color: primaryText,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: secondaryText,
-                        height: 1.45,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 10),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 7,
-                ),
-                decoration: AppUI.softCardOf(context, color),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      actionLabel,
-                      style: TextStyle(
-                        color: color,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const SizedBox(width: 3),
-                    Icon(Icons.chevron_right, color: color, size: 18),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _SocialActivityPage extends StatelessWidget {
@@ -1111,114 +847,6 @@ class _ActivityEmptyCard extends StatelessWidget {
                 height: 1.4,
                 fontWeight: FontWeight.w600,
               ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _QuickActionCard extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final Color color;
-  final VoidCallback onTap;
-
-  const _QuickActionCard({
-    required this.icon,
-    required this.title,
-    required this.color,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final primaryText = AppUI.textPrimaryOf(context);
-
-    return Card(
-      shape: AppUI.cardShape(),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(AppUI.radiusCard),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(
-            children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: AppUI.softCardOf(context, color),
-                child: Icon(icon, color: color, size: 22),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: primaryText,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SocialMiniInfo extends StatelessWidget {
-  final String title;
-  final String value;
-  final IconData icon;
-  final Color color;
-
-  const _SocialMiniInfo({
-    required this.title,
-    required this.value,
-    required this.icon,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final primaryText = AppUI.textPrimaryOf(context);
-    final secondaryText = AppUI.textSecondaryOf(context);
-
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: AppUI.softCardOf(context, color),
-      child: Row(
-        children: [
-          Icon(icon, color: color, size: 18),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11, color: secondaryText),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: primaryText,
-                  ),
-                ),
-              ],
             ),
           ),
         ],

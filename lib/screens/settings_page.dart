@@ -2,7 +2,6 @@ import '../widgets/game_scene_life.dart';
 import '../widgets/cabin_weather_sheet.dart';
 import '../models/cabin_sky.dart';
 import '../theme/game_ui.dart';
-import '../widgets/game_facility_scene.dart';
 import '../widgets/game_studio_scene.dart';
 
 import 'package:flutter/material.dart';
@@ -26,18 +25,16 @@ class SettingsPage extends StatelessWidget {
     required String title,
     required Widget child,
   }) {
-    return GameArtifact(
-      shape: AppUI.cardShape(),
-      child: Padding(
-        padding: const EdgeInsets.all(AppUI.innerPadding),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: AppUI.sectionTitleOf(context)),
-            const SizedBox(height: 12),
-            child,
-          ],
-        ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(title, style: AppUI.sectionTitleOf(context)),
+          const SizedBox(height: 8),
+          child,
+          const Divider(height: 18),
+        ],
       ),
     );
   }
@@ -306,7 +303,7 @@ class SettingsPage extends StatelessWidget {
                 subtitle: Text(
                   appState.isSignedIn
                       ? '${appState.accountProviderLabel}・${appState.myNudgeId}'
-                      : 'Email / Google / Apple、Nudge ID、名片同步',
+                      : '登入後同步個人資料',
                 ),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () {
@@ -327,8 +324,8 @@ class SettingsPage extends StatelessWidget {
                 title: const Text('Nudge 專注裝置'),
                 subtitle: Text(
                   appState.isNudgeDeviceSupported
-                      ? '連接已指派的 Android BLE 裝置並同步活動帳本'
-                      : 'BLE 控制需使用 Android 實體裝置',
+                      ? '連接並同步專注紀錄'
+                      : '使用 Android 手機連接',
                 ),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () {
@@ -350,9 +347,7 @@ class SettingsPage extends StatelessWidget {
                   color: accentColor,
                 ),
                 title: const Text('提醒中心'),
-                subtitle: Text(
-                  '已開啟 ${appState.enabledReminderCount} 種提醒：任務、睡眠、自律房、截止日',
-                ),
+                subtitle: Text('已開啟 ${appState.enabledReminderCount} 種提醒'),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () {
                   Navigator.push(

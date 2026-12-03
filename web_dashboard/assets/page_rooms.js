@@ -36,7 +36,7 @@
         { id: 'seal', label: '同意封蠟', hint: '健康資料同意', x: 0.72, y: 0.43, w: 0.27, h: 0.37,
           section: '[data-privacy-consent]', panelTitle: '封蠟台：健康資料同意' },
         { id: 'scrolls', label: '卷軸架', hint: '收什麼、不公開什麼', x: 0.0, y: 0.2, w: 0.24, h: 0.5,
-          section: 'main .card-grid-3', panelTitle: '卷軸：資料怎麼被使用' },
+          section: '.privacy-details', panelTitle: '卷軸：資料怎麼被使用' },
         { id: 'banner', label: '政策旗幟', hint: '目前政策版本', x: 0.42, y: 0.0, w: 0.18, h: 0.12,
           section: 'main > .hero', panelTitle: '政策版本' },
       ],

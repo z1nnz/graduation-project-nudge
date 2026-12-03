@@ -9,7 +9,9 @@ import '../theme/app_ui.dart';
 import '../widgets/relationship_role_surface_card.dart';
 
 class GroupManagerPage extends StatefulWidget {
-  const GroupManagerPage({super.key});
+  const GroupManagerPage({super.key, this.selectedSection});
+
+  final String? selectedSection;
 
   @override
   State<GroupManagerPage> createState() => _GroupManagerPageState();
@@ -221,8 +223,10 @@ class _GroupManagerPageState extends State<GroupManagerPage> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('團體與教育管理端')),
+      appBar: AppBar(title: Text(widget.selectedSection ?? '團體與教育管理端')),
       body: LivingCommunitySections(
+        selectedSection: widget.selectedSection,
+        pageForSection: (label) => GroupManagerPage(selectedSection: label),
         family: false,
         greeting: '到辦公桌發布團體挑戰、安排活動，或確認成員權限。',
         sections: [

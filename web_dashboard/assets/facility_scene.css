@@ -158,6 +158,10 @@
 html:has(.facility-stage), body:has(.facility-stage) { overflow-x: hidden; }
 .facility-stage[data-layout="wide"] .facility-npc { left: 22%; top: 62%; }
 .facility-npc .w-sprite { scale: 1.2; transform-origin: 50% 100%; }
+.facility-inline-scene .facility-stage {
+  height: min(630px, 76dvh);
+  margin-block: 16px 0;
+}
 @media (max-width: 480px) {
   .facility-stage { min-height: 0; height: calc(100dvh - 56px); }
 }

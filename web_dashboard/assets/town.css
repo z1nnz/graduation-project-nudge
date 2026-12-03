@@ -188,6 +188,10 @@ kbd { font-size: 11px; padding: 1px 5px; border-radius: 4px; background: rgba(25
   margin: 132px auto 24px; width: min(calc(100% - 24px), 560px); max-height: none; overflow: visible; }
 .town-static .town-panel, .town-static .town-scene { position: fixed; }
 .town-directory a { color: var(--town-ink); }
+.town-directory-settings { margin-block-start: 12px; border-block-start: 1px solid rgba(255, 215, 122, .28); }
+.town-directory-settings summary { padding: 12px 0; cursor: pointer; }
+#townAudioSettings { display: grid; gap: 8px; padding-block-end: 8px; accent-color: var(--town-gold); }
+#townAudioSettings label { display: flex; align-items: center; gap: 8px; min-height: 40px; }
 .town-tool-list a { display: inline-block; min-height: 32px; padding: 4px 0; }
 .town-skip { position: absolute; left: -999px; top: 8px; z-index: 30; background: var(--town-gold); color: #2a1600; padding: 8px 12px; border-radius: 8px; }
 .town-skip:focus { left: 8px; }

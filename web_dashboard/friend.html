@@ -110,19 +110,16 @@
         color: #9ca3af;
       }
       
-      /* Detail View — full main-area takeover */
+      /* Friend profile uses the page's regular scroll. */
       #friendDetailView {
-        --page-accent: #7c6ae6;
-        --page-accent-2: #8d7aff;
-        --page-wash: rgba(124, 106, 230, 0.12);
+        --page-accent: var(--w-gold);
+        --page-accent-2: var(--w-gold);
+        --page-wash: rgba(255, 197, 77, 0.12);
         display: none;
-        position: absolute;
-        inset: 0;
-        overflow-y: auto;
-        background: var(--bg, #03050a);
-        z-index: 200;
         padding: 0;
       }
+      body[data-friend-view="detail"] #friendListView,
+      body[data-friend-view="detail"] .facility-inline-scene { display: none; }
 
       /* Sticky back bar */
       #friendDetailBackBar {
@@ -602,9 +599,10 @@
     </style>
     <link rel="stylesheet" href="assets/world_ui.css?v=3&amp;rev=2" />
     <link rel="stylesheet" href="assets/presence.css?v=1" />
-    <link rel="stylesheet" href="assets/scene_room.css?v=3" />
+    <link rel="stylesheet" href="assets/scene_room.css?v=3&amp;inline=1" />
     <link rel="stylesheet" href="assets/game_panel_content.css?v=2" />
     <link rel="stylesheet" href="assets/scenes/social_world/living_room.css?v=1" />
+      <link rel="stylesheet" href="assets/profile-surface.css?v=1" />
   </head>
   <body class="w-page world-page" data-page="friend" data-social-facility="plaza" data-living-room="friend">
     <header class="w-hud"><a data-town-return href="town.html">← 回小鎮</a><h1>好友功能</h1></header>
@@ -699,16 +697,11 @@
                   </div>
                 </div>
 
-                <!-- Visitor mode banner -->
-                <div id="friendVisitorBanner" style="background:rgba(124,106,230,0.1); border-top:1px solid rgba(124,106,230,0.2); padding:10px 32px; font-size:13px; color:var(--muted); text-align:center;">
-                  🔭 您正在瀏覽 <strong id="friendVisitorName"></strong> 的個人名片
-                </div>
-
                 <!-- Sub Nav Row (always visible, matches profile.html) -->
                 <div class="fb-profile-subnav" id="friendSubNav">
-                  <a class="active" href="javascript:void(0);" onclick="switchFriendDetailTab('timeline', this)">動態牆 (Timeline)</a>
-                  <a href="javascript:void(0);" onclick="switchFriendDetailTab('about', this)">關於我 (About)</a>
-                  <a href="javascript:void(0);" onclick="switchFriendDetailTab('progress', this)">自律進度 (Progress)</a>
+                  <a class="active" href="javascript:void(0);" onclick="switchFriendDetailTab('timeline', this)">動態</a>
+                  <a href="javascript:void(0);" onclick="switchFriendDetailTab('about', this)">關於</a>
+                  <a href="javascript:void(0);" onclick="switchFriendDetailTab('progress', this)">進度</a>
                 </div>
               </div>
 
@@ -722,10 +715,6 @@
                       <li class="intro-item">
                         <span class="icon">🆔</span>
                         <span>Nudge ID: <strong id="friendNudgeId">NDG-Guest</strong></span>
-                      </li>
-                      <li class="intro-item">
-                        <span class="icon">📅</span>
-                        <span>加入自律星系: <strong>2026年5月</strong></span>
                       </li>
                       <li class="intro-item">
                         <span class="icon">📱</span>
@@ -810,6 +799,8 @@
       }
 
       let activeUserId = null;
+      const requestedFriendId = new URLSearchParams(location.search).get('friend');
+      if (requestedFriendId) document.body.dataset.friendView = 'detail';
       let myProfile = null;
       let friendsList = [];
       let pendingRequestsList = [];   // incoming
@@ -917,16 +908,17 @@
 	          const hint = document.getElementById("friendHeroHint");
 	          if (hint) {
 	            hint.textContent = friendDocs.length === 0
-	              ? "尚未加入好友，從搜尋 ID 開始建立自律社交圈。"
+	              ? "用 Nudge ID 找好友。"
 	              : `目前已加入 ${friendDocs.length} 位好友。`;
 	          }
 
           if (friendDocs.length === 0) {
             document.getElementById("friendsListContainer").innerHTML = `
               <div style="text-align:center; padding: 40px; color:#9ca3af;">
-                尚未加入任何好友。點擊「好友搜尋」開始建立你的自律社交圈！
+                你還沒有好友。
               </div>
             `;
+            if (requestedFriendId && !selectedFriendData) showFriendDetail(requestedFriendId);
             return;
           }
 
@@ -985,6 +977,7 @@
           
           // Re-render friends UI
           renderFriendsList(friendsList);
+          if (requestedFriendId && !selectedFriendData) showFriendDetail(requestedFriendId);
         });
         friendSystemUnsubscribers.push(friendsUnsubscribe);
 
@@ -1440,6 +1433,14 @@
 
       // Details view binding
       function showFriendDetail(friendId) {
+        if (typeof friendId !== 'string' || !/^[a-zA-Z0-9_-]{1,128}$/.test(friendId)) {
+          showFriendList();
+          return;
+        }
+        if (friendId !== requestedFriendId) {
+          location.assign('friend.html?friend=' + encodeURIComponent(friendId));
+          return;
+        }
         document.getElementById('friendHeroHeader').style.display = 'none';
         document.getElementById('friendListView').style.display = 'none';
         document.getElementById('friendDetailView').style.display = 'block';
@@ -1492,28 +1493,21 @@
           document.getElementById('friendMainName').textContent = name;
           document.getElementById('friendMainSignature').textContent = `"${signature}"`;
           const friendMainAvatarEl = document.getElementById('friendMainAvatar');
-          if (userData.avatarProfile && typeof userData.avatarProfile.avatarIconIndex === 'number') {
-            friendMainAvatarEl.innerHTML = `<img src="assets/avatar/icons/icon_${userData.avatarProfile.avatarIconIndex}.png" style="width:100%; height:100%; object-fit:cover; border-radius:50%;" />`;
-            friendMainAvatarEl.style.background = avatarColor + "22";
-          } else {
-            friendMainAvatarEl.textContent = avatar;
-            friendMainAvatarEl.style.background = avatarColor + "22";
-            friendMainAvatarEl.style.color = avatarColor;
-          }
+          const iconIndex = userData.avatarProfile?.avatarIconIndex;
+          const icon = document.createElement('img');
+          icon.alt = '';
+          icon.src = 'assets/avatar/icons/icon_' + (Number.isInteger(iconIndex) && iconIndex >= 0 ? iconIndex : 0) + '.png';
+          icon.addEventListener('error', () => { icon.src = 'assets/avatar/icons/icon_0.png'; }, { once: true });
+          icon.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:50%';
+          friendMainAvatarEl.replaceChildren(icon);
           document.getElementById('friendNudgeId').textContent = nudgeId;
           document.getElementById('friendOnlineStatus').textContent = selectedFriendData.isStudying ? "🟢 線上專注中" : "⚪ 離線";
           document.getElementById('friendOnlineStatus').style.color = selectedFriendData.isStudying ? "#10b981" : "#64748b";
-          document.getElementById('friendVisitorName').textContent = name;
           const prosperityEl = document.getElementById('friendProsperityInfo');
           if (prosperityEl) prosperityEl.textContent = '私人資料未公開';
           
           // Render Badges
           document.getElementById('friendUnlockedBadges').innerHTML = renderFriendBadges(userData);
-          
-          const banner = document.getElementById('friendCoverBanner');
-          if (banner) {
-            banner.style.background = `linear-gradient(135deg, ${avatarColor} 0%, #1e144a 50%, #03050a 100%)`;
-          }
           
           // Determine relationship status
           const friendCheck = await db.collection("users").doc(activeUserId).collection("friends").doc(friendId).get();
@@ -1620,6 +1614,10 @@
       }
 
       function showFriendList() {
+        if (requestedFriendId) {
+          location.assign('friend.html');
+          return;
+        }
         document.getElementById('friendDetailView').style.display = 'none';
         document.getElementById('friendHeroHeader').style.display = '';
         document.getElementById('friendListView').style.display = 'block';
@@ -2002,10 +2000,10 @@
     <script src="assets/app.js?v=32"></script>
     <script src="assets/sprite_player.js?v=1"></script>
     <script src="assets/npc_dialog.js?v=1"></script>
-    <script src="assets/scene_room.js?v=6"></script>
+    <script src="assets/scene_room.js?v=6&amp;inline=1"></script>
     <script src="assets/scenes/social_world/living_room.js?v=1"></script>
-    <script src="assets/scenes/social_world/social_rooms.js?v=1"></script>
-    <script src="assets/scenes/social_world/living_page.js?v=2"></script>
+    <script src="assets/scenes/social_world/social_rooms.js?v=1&amp;profiles=2"></script>
+    <script src="assets/scenes/social_world/living_page.js?v=3"></script>
       <script src="assets/game_sfx.js?v=1"></script>
 </body>
 </html>

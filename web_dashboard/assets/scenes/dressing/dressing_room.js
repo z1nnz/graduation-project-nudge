@@ -169,66 +169,8 @@
     tabs.firstChild.focus();
   }
 
-  // ---- the name card: flip to edit ----
-  const profile = doc.querySelector('.profile-container');
-  const flip = make('div', 'dr-card');
-  const inner = make('div', 'dr-card-inner');
-  const front = make('div', 'dr-card-face dr-card-front w-parchment');
-  const back = make('div', 'dr-card-face dr-card-back');
-  const portrait = make('span', 'dr-card-portrait');
-  const fName = make('h3', 'dr-card-name');
-  const fSign = make('p', 'dr-card-sign');
-  const fTitle = make('p', 'dr-card-title w-chip');
-  const toBack = make('button', 'w-btn is-gold');
-  toBack.type = 'button';
-  toBack.textContent = '翻到背面編輯 ↻';
-  const toFront = make('button', 'w-btn dr-card-turn');
-  toFront.type = 'button';
-  toFront.textContent = '↺ 翻回正面';
-  front.append(portrait, fName, fTitle, fSign, toBack);
-  if (profile) back.append(toFront, profile);
-  inner.append(front, back);
-  flip.append(inner);
-  flip.hidden = true;
-  flip.dataset.roomHidden = '1'; // the room panel hides it again on close
-  back.hidden = true; // one face at a time, so the front keeps its own height
-  room.stage.after(flip);
-  let cardAvatar = null;
-  const sync = () => {
-    fName.textContent = doc.getElementById('profileMainName')?.textContent || '你的名片';
-    fSign.textContent = doc.getElementById('profileMainSignature')?.textContent || '';
-    fTitle.textContent = doc.getElementById('profileMainBadge')?.textContent?.trim() || '小鎮居民';
-  };
-  let turnTimer = 0;
-  const stillCard = () => Boolean(root.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-  function showSide(toBackSide) {
-    root.clearTimeout(turnTimer);
-    front.hidden = toBackSide;
-    back.hidden = !toBackSide;
-    flip.classList.toggle('is-flipped', toBackSide);
-  }
-  function turn(toBackSide) {
-    root.NudgeSfx?.play('page');
-    if (stillCard()) showSide(toBackSide);
-    else {
-      // Both faces show while the card turns; the hidden one goes after.
-      root.clearTimeout(turnTimer);
-      front.hidden = false;
-      back.hidden = false;
-      flip.classList.toggle('is-flipped', toBackSide);
-      turnTimer = root.setTimeout(() => showSide(toBackSide), 520);
-    }
-    (toBackSide ? toFront : toBack).focus();
-  }
-  toBack.addEventListener('click', () => turn(true));
-  toFront.addEventListener('click', () => turn(false));
   function openCard() {
-    sync();
-    if (profile) profile.hidden = false;
-    cardAvatar?.destroy();
-    cardAvatar = A.create(portrait, { look: A.loadLook(), scale: 1, animation: 'wave' });
-    showSide(false);
-    room.openPanel({ title: '名片', content: flip, from: room.object('card'), onClose: () => { cardAvatar?.destroy(); cardAvatar = null; } });
+    root.NudgeSceneRoom.visitSection(doc.querySelector('.profile-container'));
   }
 
   layout();

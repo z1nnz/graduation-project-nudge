@@ -1,6 +1,5 @@
 /* Plants growing on the garden art (garden_scene.js). */
-body[data-garden-room] .g-main > #gardenScene { display: none; }
-body[data-garden-room] .room-panel #gardenScene { display: block; }
+body[data-garden-detail="true"] :is(#gardenScene, #gardenRoomArt, #gardenStatus) { display: none; }
 .gs-beds { position: absolute; inset: 0; pointer-events: none; }
 .gs-bed { position: absolute; display: flex; align-items: center; justify-content: center; gap: 6%; pointer-events: none; }
 /* sprites stand on the middle of the soil: shift up so the stem base sits at the bed's centre line */

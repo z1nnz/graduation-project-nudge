@@ -614,3 +614,38 @@ body.world-page[data-page="privacy"] [data-privacy-revoke] {
 }
 
 .w-npc-dialog__text { color: inherit; }
+.facility-shortcuts, .community-intro .subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 0 16px;
+}
+
+.community-intro {
+  margin-block-end: 22px;
+}
+
+.community-intro h2 {
+  margin-block: 0 8px;
+}
+
+.facility-shortcuts a, .community-return, .community-intro .subnav a {
+  min-height: 44px;
+  align-content: center;
+}
+
+.community-return {
+  margin-block-end: 14px;
+}
+
+.privacy-details {
+  margin-block: 16px;
+}
+
+.privacy-details summary {
+  width: fit-content;
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+  color: var(--w-gold);
+}

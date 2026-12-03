@@ -396,43 +396,42 @@ class _TasksPageState extends State<TasksPage> {
   }
 
   void showAddTaskDialog() {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => _TaskTypePickerSheet(
-        onDailyTap: () {
-          Navigator.pop(context);
-          _showManualTaskDialog(
-            initialTaskType: 'fixed',
-            lockTaskType: true,
-            flowTitle: '新增每日固定活動',
-            flowDescription: '適合喝水、家事、背單字、整理房間等每天自己勾選的習慣。',
-          );
-        },
-        onDeadlineTap: () {
-          Navigator.pop(context);
-          _showManualTaskDialog(
-            initialTaskType: 'deadline',
-            lockTaskType: true,
-            flowTitle: '新增截止日任務',
-            flowDescription: '適合報告、作業、考試準備。截止日前不能勾選，到期完成可拿額外自律幣。',
-          );
-        },
-        onAutoTap: () {
-          Navigator.pop(context);
-          _showAutoTaskDialog(
-            lockTaskType: true,
-            flowTitle: '新增自動追蹤任務',
-            flowDescription: '選擇專注、睡眠、步數或運動，系統會依資料自動判定完成。',
-            allowedSources: const {
-              TaskSourceType.focusMinutes,
-              TaskSourceType.sleepHours,
-              TaskSourceType.steps,
-              TaskSourceType.exerciseMinutes,
-            },
-          );
-        },
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => _TaskTypePickerPage(
+          onDailyTap: () {
+            Navigator.pop(context);
+            _showManualTaskDialog(
+              initialTaskType: 'fixed',
+              lockTaskType: true,
+              flowTitle: '新增每日固定活動',
+              flowDescription: '每天完成後自行勾選。',
+            );
+          },
+          onDeadlineTap: () {
+            Navigator.pop(context);
+            _showManualTaskDialog(
+              initialTaskType: 'deadline',
+              lockTaskType: true,
+              flowTitle: '新增截止日任務',
+              flowDescription: '到期當天可勾選完成。',
+            );
+          },
+          onAutoTap: () {
+            Navigator.pop(context);
+            _showAutoTaskDialog(
+              lockTaskType: true,
+              flowTitle: '新增自動追蹤任務',
+              flowDescription: '達到你設定的目標就會完成。',
+              allowedSources: const {
+                TaskSourceType.focusMinutes,
+                TaskSourceType.sleepHours,
+                TaskSourceType.steps,
+                TaskSourceType.exerciseMinutes,
+              },
+            );
+          },
+        ),
       ),
     );
   }
@@ -467,388 +466,391 @@ class _TasksPageState extends State<TasksPage> {
         ? '中'
         : _priorityChinese(editingTask);
 
-    showDialog(
-      context: context,
-      builder: (context) {
-        final accentColor = context.read<AppState>().currentIconColor;
-        final primaryText = AppUI.textPrimaryOf(context);
-        final secondaryText = AppUI.textSecondaryOf(context);
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (context) {
+          final accentColor = context.read<AppState>().currentIconColor;
+          final primaryText = AppUI.textPrimaryOf(context);
+          final secondaryText = AppUI.textSecondaryOf(context);
 
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            final categoryOptions = selectedTaskType == 'deadline'
-                ? deadlineCategories
-                : categories;
-            final dropdownCategories =
-                categoryOptions.contains(selectedCategory)
-                ? categoryOptions
-                : [selectedCategory, ...categoryOptions];
-            final isDeadline = selectedTaskType == 'deadline';
+          return StatefulBuilder(
+            builder: (context, setDialogState) {
+              final categoryOptions = selectedTaskType == 'deadline'
+                  ? deadlineCategories
+                  : categories;
+              final dropdownCategories =
+                  categoryOptions.contains(selectedCategory)
+                  ? categoryOptions
+                  : [selectedCategory, ...categoryOptions];
+              final isDeadline = selectedTaskType == 'deadline';
 
-            TaskModel previewTask() {
-              final now = DateTime.now();
-              return TaskModel(
-                id: editingTask?.id ?? 'preview',
-                userId: 'local_user',
-                title: titleController.text.trim().isEmpty
-                    ? '尚未輸入任務名稱'
-                    : titleController.text.trim(),
-                category: selectedCategory,
-                taskType: TaskModel.taskTypeFromString(selectedTaskType),
-                priority: TaskModel.priorityFromChinese(selectedPriority),
-                dueDate: selectedTaskType == 'fixed' ? null : selectedDueDate,
-                createdAt: editingTask?.createdAt ?? now,
-                updatedAt: now,
-              );
-            }
-
-            bool validateCurrentStep() {
-              if (flowStep == 0 && titleController.text.trim().isEmpty) {
-                ScaffoldMessenger.of(
-                  context,
-                ).showSnackBar(const SnackBar(content: Text('請先輸入任務名稱')));
-                return false;
-              }
-              if (flowStep == 1 &&
-                  editingTask == null &&
-                  selectedTaskType == 'deadline' &&
-                  (selectedDueDate == null ||
-                      selectedDueDate!.isBefore(minDeadlineDate))) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      '截止日任務需設定至少 ${AppState.deadlineTaskMinLeadDays} 天後的日期',
-                    ),
-                  ),
-                );
-                return false;
-              }
-              if (flowStep == 1 &&
-                  selectedTaskType == 'deadline' &&
-                  selectedDueDate != null &&
-                  !context.read<AppState>().canCreateDeadlineTaskForDate(
-                    selectedDueDate!,
-                    excludingIndex: editingIndex,
-                  )) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      '這個月份最多只能設定 ${AppState.deadlineTaskMonthlyCreateLimit} 個截止日任務',
-                    ),
-                  ),
-                );
-                return false;
-              }
-              return true;
-            }
-
-            void saveTask() {
-              final title = titleController.text.trim();
-              if (title.isEmpty) return;
-
-              if (editingTask == null) {
-                context.read<AppState>().addTask(
-                  title,
-                  selectedCategory,
-                  taskType: selectedTaskType,
-                  dueDate: selectedTaskType == 'fixed'
-                      ? null
-                      : (selectedDueDate == null
-                            ? null
-                            : _formatDate(selectedDueDate!)),
-                  priority: selectedPriority,
-                );
-              } else {
-                context.read<AppState>().updateTask(
-                  index: editingIndex!,
-                  title: title,
+              TaskModel previewTask() {
+                final now = DateTime.now();
+                return TaskModel(
+                  id: editingTask?.id ?? 'preview',
+                  userId: 'local_user',
+                  title: titleController.text.trim().isEmpty
+                      ? '尚未輸入任務名稱'
+                      : titleController.text.trim(),
                   category: selectedCategory,
-                  taskType: selectedTaskType,
-                  dueDate: selectedTaskType == 'fixed'
-                      ? null
-                      : (selectedDueDate == null
-                            ? null
-                            : _formatDate(selectedDueDate!)),
-                  priority: selectedPriority,
+                  taskType: TaskModel.taskTypeFromString(selectedTaskType),
+                  priority: TaskModel.priorityFromChinese(selectedPriority),
+                  dueDate: selectedTaskType == 'fixed' ? null : selectedDueDate,
+                  createdAt: editingTask?.createdAt ?? now,
+                  updatedAt: now,
                 );
               }
 
-              Navigator.pop(context);
-            }
-
-            return AlertDialog(
-              title: Text(
-                editingTask == null ? (flowTitle ?? '新增一般任務') : '編輯一般任務',
-              ),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _TaskFlowStepper(
-                      currentStep: flowStep,
-                      accentColor: accentColor,
+              bool validateCurrentStep() {
+                if (flowStep == 0 && titleController.text.trim().isEmpty) {
+                  ScaffoldMessenger.of(
+                    context,
+                  ).showSnackBar(const SnackBar(content: Text('請先輸入任務名稱')));
+                  return false;
+                }
+                if (flowStep == 1 &&
+                    editingTask == null &&
+                    selectedTaskType == 'deadline' &&
+                    (selectedDueDate == null ||
+                        selectedDueDate!.isBefore(minDeadlineDate))) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        '截止日任務需設定至少 ${AppState.deadlineTaskMinLeadDays} 天後的日期',
+                      ),
                     ),
-                    const SizedBox(height: 16),
-                    if (editingTask == null && flowDescription != null) ...[
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          flowDescription,
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: secondaryText,
-                            height: 1.45,
+                  );
+                  return false;
+                }
+                if (flowStep == 1 &&
+                    selectedTaskType == 'deadline' &&
+                    selectedDueDate != null &&
+                    !context.read<AppState>().canCreateDeadlineTaskForDate(
+                      selectedDueDate!,
+                      excludingIndex: editingIndex,
+                    )) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        '這個月份最多只能設定 ${AppState.deadlineTaskMonthlyCreateLimit} 個截止日任務',
+                      ),
+                    ),
+                  );
+                  return false;
+                }
+                return true;
+              }
+
+              void saveTask() {
+                final title = titleController.text.trim();
+                if (title.isEmpty) return;
+
+                if (editingTask == null) {
+                  context.read<AppState>().addTask(
+                    title,
+                    selectedCategory,
+                    taskType: selectedTaskType,
+                    dueDate: selectedTaskType == 'fixed'
+                        ? null
+                        : (selectedDueDate == null
+                              ? null
+                              : _formatDate(selectedDueDate!)),
+                    priority: selectedPriority,
+                  );
+                } else {
+                  context.read<AppState>().updateTask(
+                    index: editingIndex!,
+                    title: title,
+                    category: selectedCategory,
+                    taskType: selectedTaskType,
+                    dueDate: selectedTaskType == 'fixed'
+                        ? null
+                        : (selectedDueDate == null
+                              ? null
+                              : _formatDate(selectedDueDate!)),
+                    priority: selectedPriority,
+                  );
+                }
+
+                Navigator.pop(context);
+              }
+
+              return _TaskEditorPage(
+                title: Text(
+                  editingTask == null ? (flowTitle ?? '新增一般任務') : '編輯一般任務',
+                ),
+                body: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _TaskFlowStepper(
+                        currentStep: flowStep,
+                        accentColor: accentColor,
+                      ),
+                      const SizedBox(height: 16),
+                      if (editingTask == null && flowDescription != null) ...[
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            flowDescription,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: secondaryText,
+                              height: 1.45,
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-                    if (flowStep == 0) ...[
-                      TextField(
-                        controller: titleController,
-                        decoration: const InputDecoration(
-                          labelText: '任務名稱',
-                          hintText: '請輸入任務內容',
-                          border: OutlineInputBorder(),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      DropdownButtonFormField<String>(
-                        initialValue: selectedCategory,
-                        decoration: const InputDecoration(
-                          labelText: '任務分類',
-                          border: OutlineInputBorder(),
-                        ),
-                        items: dropdownCategories.map((category) {
-                          return DropdownMenuItem<String>(
-                            value: category,
-                            child: Text(category),
-                          );
-                        }).toList(),
-                        onChanged: (value) {
-                          if (value == null) return;
-                          setDialogState(() {
-                            selectedCategory = value;
-                          });
-                        },
-                      ),
-                      if (!lockTaskType) ...[
                         const SizedBox(height: 16),
-                        _FormSectionTitle(title: '任務型態', color: primaryText),
+                      ],
+                      if (flowStep == 0) ...[
+                        TextField(
+                          controller: titleController,
+                          decoration: const InputDecoration(
+                            labelText: '任務名稱',
+                            hintText: '請輸入任務內容',
+                            border: OutlineInputBorder(),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        DropdownButtonFormField<String>(
+                          initialValue: selectedCategory,
+                          decoration: const InputDecoration(
+                            labelText: '任務分類',
+                            border: OutlineInputBorder(),
+                          ),
+                          items: dropdownCategories.map((category) {
+                            return DropdownMenuItem<String>(
+                              value: category,
+                              child: Text(category),
+                            );
+                          }).toList(),
+                          onChanged: (value) {
+                            if (value == null) return;
+                            setDialogState(() {
+                              selectedCategory = value;
+                            });
+                          },
+                        ),
+                        if (!lockTaskType) ...[
+                          const SizedBox(height: 16),
+                          _FormSectionTitle(title: '任務型態', color: primaryText),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _SegmentChip(
+                                  label: '每日固定活動',
+                                  selected: selectedTaskType == 'fixed',
+                                  accentColor: accentColor,
+                                  onTap: () {
+                                    setDialogState(() {
+                                      selectedTaskType = 'fixed';
+                                      selectedDueDate = null;
+                                    });
+                                  },
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: _SegmentChip(
+                                  label: '有截止日任務',
+                                  selected: selectedTaskType == 'deadline',
+                                  accentColor: accentColor,
+                                  onTap: () {
+                                    setDialogState(() {
+                                      selectedTaskType = 'deadline';
+                                    });
+                                  },
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ],
+                      if (flowStep == 1) ...[
+                        if (isDeadline) ...[
+                          _FormSectionTitle(title: '截止日', color: primaryText),
+                          const SizedBox(height: 10),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(14),
+                            onTap: () => _pickCustomDate(
+                              context,
+                              (picked) {
+                                setDialogState(() {
+                                  selectedDueDate = picked;
+                                });
+                              },
+                              selectedDueDate,
+                              firstDateOverride: editingTask == null
+                                  ? minDeadlineDate
+                                  : null,
+                            ),
+                            child: Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 14,
+                              ),
+                              decoration: BoxDecoration(
+                                border: Border.all(
+                                  color: Theme.of(context).dividerColor,
+                                ),
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.calendar_today_outlined,
+                                    size: 18,
+                                    color: secondaryText,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      selectedDueDate == null
+                                          ? '選擇截止日'
+                                          : _displayDueDate(selectedDueDate),
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        color: selectedDueDate == null
+                                            ? secondaryText
+                                            : primaryText,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                  if (selectedDueDate != null)
+                                    GestureDetector(
+                                      onTap: () {
+                                        setDialogState(() {
+                                          selectedDueDate = null;
+                                        });
+                                      },
+                                      child: Icon(
+                                        Icons.close,
+                                        size: 18,
+                                        color: secondaryText,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          Text(
+                            '截止日任務到期後才能勾選完成，完成後會走額外自律幣獎勵。',
+                            style: TextStyle(
+                              color: secondaryText,
+                              fontSize: 12,
+                              height: 1.4,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                        ],
+                        _FormSectionTitle(title: '優先級', color: primaryText),
                         const SizedBox(height: 10),
                         Row(
-                          children: [
-                            Expanded(
-                              child: _SegmentChip(
-                                label: '每日固定活動',
-                                selected: selectedTaskType == 'fixed',
-                                accentColor: accentColor,
-                                onTap: () {
-                                  setDialogState(() {
-                                    selectedTaskType = 'fixed';
-                                    selectedDueDate = null;
-                                  });
-                                },
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: _SegmentChip(
-                                label: '有截止日任務',
-                                selected: selectedTaskType == 'deadline',
-                                accentColor: accentColor,
-                                onTap: () {
-                                  setDialogState(() {
-                                    selectedTaskType = 'deadline';
-                                  });
-                                },
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ],
-                    if (flowStep == 1) ...[
-                      if (isDeadline) ...[
-                        _FormSectionTitle(title: '截止日', color: primaryText),
-                        const SizedBox(height: 10),
-                        InkWell(
-                          borderRadius: BorderRadius.circular(14),
-                          onTap: () => _pickCustomDate(
-                            context,
-                            (picked) {
-                              setDialogState(() {
-                                selectedDueDate = picked;
-                              });
-                            },
-                            selectedDueDate,
-                            firstDateOverride: editingTask == null
-                                ? minDeadlineDate
-                                : null,
-                          ),
-                          child: Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 14,
-                            ),
-                            decoration: BoxDecoration(
-                              border: Border.all(
-                                color: Theme.of(context).dividerColor,
-                              ),
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.calendar_today_outlined,
-                                  size: 18,
-                                  color: secondaryText,
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Text(
-                                    selectedDueDate == null
-                                        ? '選擇截止日'
-                                        : _displayDueDate(selectedDueDate),
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      color: selectedDueDate == null
-                                          ? secondaryText
-                                          : primaryText,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                                if (selectedDueDate != null)
-                                  GestureDetector(
-                                    onTap: () {
-                                      setDialogState(() {
-                                        selectedDueDate = null;
-                                      });
-                                    },
-                                    child: Icon(
-                                      Icons.close,
-                                      size: 18,
-                                      color: secondaryText,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        Text(
-                          '截止日任務到期後才能勾選完成，完成後會走額外自律幣獎勵。',
-                          style: TextStyle(
-                            color: secondaryText,
-                            fontSize: 12,
-                            height: 1.4,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                      ],
-                      _FormSectionTitle(title: '優先級', color: primaryText),
-                      const SizedBox(height: 10),
-                      Row(
-                        children: priorities.map((priority) {
-                          final color = getPriorityColor(priority);
-                          final selected = selectedPriority == priority;
+                          children: priorities.map((priority) {
+                            final color = getPriorityColor(priority);
+                            final selected = selectedPriority == priority;
 
-                          return Expanded(
-                            child: Padding(
-                              padding: EdgeInsets.only(
-                                right: priority != priorities.last ? 8 : 0,
-                              ),
-                              child: GestureDetector(
-                                onTap: () {
-                                  setDialogState(() {
-                                    selectedPriority = priority;
-                                  });
-                                },
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 180),
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: 12,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: selected
-                                        ? color
-                                        : Theme.of(context).cardColor,
-                                    borderRadius: BorderRadius.circular(999),
-                                    border: Border.all(
+                            return Expanded(
+                              child: Padding(
+                                padding: EdgeInsets.only(
+                                  right: priority != priorities.last ? 8 : 0,
+                                ),
+                                child: GestureDetector(
+                                  onTap: () {
+                                    setDialogState(() {
+                                      selectedPriority = priority;
+                                    });
+                                  },
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 180),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 12,
+                                    ),
+                                    decoration: BoxDecoration(
                                       color: selected
                                           ? color
-                                          : Theme.of(context).dividerColor,
+                                          : Theme.of(context).cardColor,
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(
+                                        color: selected
+                                            ? color
+                                            : Theme.of(context).dividerColor,
+                                      ),
                                     ),
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: Text(
-                                    priority,
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      color: selected ? Colors.white : color,
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      priority,
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        color: selected ? Colors.white : color,
+                                      ),
                                     ),
                                   ),
                                 ),
                               ),
-                            ),
-                          );
-                        }).toList(),
-                      ),
+                            );
+                          }).toList(),
+                        ),
+                      ],
+                      if (flowStep == 2)
+                        _TaskRewardPreviewCard(
+                          task: previewTask(),
+                          potentialScore: context
+                              .read<AppState>()
+                              .taskPotentialScoreForTask(previewTask()),
+                          reason: context
+                              .read<AppState>()
+                              .taskRewardReasonForTask(previewTask()),
+                          accentColor: accentColor,
+                          dueDateText: isDeadline
+                              ? _displayDueDate(selectedDueDate)
+                              : '每日固定活動',
+                        ),
                     ],
-                    if (flowStep == 2)
-                      _TaskRewardPreviewCard(
-                        task: previewTask(),
-                        potentialScore: context
-                            .read<AppState>()
-                            .taskPotentialScoreForTask(previewTask()),
-                        reason: context
-                            .read<AppState>()
-                            .taskRewardReasonForTask(previewTask()),
-                        accentColor: accentColor,
-                        dueDateText: isDeadline
-                            ? _displayDueDate(selectedDueDate)
-                            : '每日固定活動',
-                      ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () {
-                    if (flowStep == 0) {
-                      Navigator.pop(context);
-                      return;
-                    }
-                    setDialogState(() {
-                      flowStep -= 1;
-                    });
-                  },
-                  child: Text(flowStep == 0 ? '取消' : '上一步'),
-                ),
-                ElevatedButton(
-                  onPressed: () {
-                    if (!validateCurrentStep()) {
-                      return;
-                    }
-                    if (flowStep < 2) {
-                      setDialogState(() {
-                        flowStep += 1;
-                      });
-                      return;
-                    }
-                    saveTask();
-                  },
-                  child: Text(
-                    flowStep < 2 ? '下一步' : (editingTask == null ? '新增' : '儲存'),
                   ),
                 ),
-              ],
-            );
-          },
-        );
-      },
+                actions: [
+                  TextButton(
+                    onPressed: () {
+                      if (flowStep == 0) {
+                        Navigator.pop(context);
+                        return;
+                      }
+                      setDialogState(() {
+                        flowStep -= 1;
+                      });
+                    },
+                    child: Text(flowStep == 0 ? '取消' : '上一步'),
+                  ),
+                  ElevatedButton(
+                    onPressed: () {
+                      if (!validateCurrentStep()) {
+                        return;
+                      }
+                      if (flowStep < 2) {
+                        setDialogState(() {
+                          flowStep += 1;
+                        });
+                        return;
+                      }
+                      saveTask();
+                    },
+                    child: Text(
+                      flowStep < 2
+                          ? '下一步'
+                          : (editingTask == null ? '新增' : '儲存'),
+                    ),
+                  ),
+                ],
+              );
+            },
+          );
+        },
+      ),
     );
   }
 
@@ -882,324 +884,330 @@ class _TasksPageState extends State<TasksPage> {
         ? 'fixed'
         : _taskTypeValue(editingTask);
 
-    showDialog(
-      context: context,
-      builder: (context) {
-        final accentColor = context.read<AppState>().currentIconColor;
-        final primaryText = AppUI.textPrimaryOf(context);
-        final secondaryText = AppUI.textSecondaryOf(context);
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (context) {
+          final accentColor = context.read<AppState>().currentIconColor;
+          final primaryText = AppUI.textPrimaryOf(context);
+          final secondaryText = AppUI.textSecondaryOf(context);
 
-        void syncTitleFromTarget() {
-          if (!useCustomTitle &&
-              selectedSource != null &&
-              targetController.text.trim().isNotEmpty) {
-            titleController.text = _autoTaskDefaultTitle(
-              selectedSource!,
-              targetController.text.trim(),
-            );
+          void syncTitleFromTarget() {
+            if (!useCustomTitle &&
+                selectedSource != null &&
+                targetController.text.trim().isNotEmpty) {
+              titleController.text = _autoTaskDefaultTitle(
+                selectedSource!,
+                targetController.text.trim(),
+              );
+            }
           }
-        }
 
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              title: Text(
-                editingTask == null ? (flowTitle ?? '新增自動追蹤任務') : '編輯自動追蹤任務',
-              ),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (editingTask == null && flowDescription != null) ...[
+          return StatefulBuilder(
+            builder: (context, setDialogState) {
+              return _TaskEditorPage(
+                title: Text(
+                  editingTask == null ? (flowTitle ?? '新增自動追蹤任務') : '編輯自動追蹤任務',
+                ),
+                body: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (editingTask == null && flowDescription != null) ...[
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            flowDescription,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: secondaryText,
+                              height: 1.45,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                      _FormSectionTitle(title: '追蹤類型', color: primaryText),
+                      const SizedBox(height: 6),
                       Align(
                         alignment: Alignment.centerLeft,
                         child: Text(
-                          flowDescription,
+                          fixedSource
+                              ? '這個流程固定連到自律房，不會混入健康或專注來源。'
+                              : '選擇資料來源後，系統會依目標值自動判定完成。',
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: 12,
                             color: secondaryText,
-                            height: 1.45,
+                            height: 1.4,
                           ),
                         ),
                       ),
-                      const SizedBox(height: 16),
-                    ],
-                    _FormSectionTitle(title: '追蹤類型', color: primaryText),
-                    const SizedBox(height: 6),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        fixedSource
-                            ? '這個流程固定連到自律房，不會混入健康或專注來源。'
-                            : '選擇資料來源後，系統會依目標值自動判定完成。',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: secondaryText,
-                          height: 1.4,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    if (fixedSource &&
-                        selectedSource == TaskSourceType.studyRoom)
-                      _FixedSourceCard(
-                        icon: Icons.groups_2_outlined,
-                        title: '自律房',
-                        subtitle: '依你在自律房累積的今日進度自動判定完成',
-                        color: const Color(0xFFF59E0B),
-                      )
-                    else
-                      Wrap(
-                        spacing: 10,
-                        runSpacing: 10,
-                        children: [
-                          if (allowedSources == null ||
-                              allowedSources.contains(
-                                TaskSourceType.focusMinutes,
-                              ))
-                            _AutoSourceChip(
-                              icon: Icons.timer_outlined,
-                              label: '專注',
-                              selected:
-                                  selectedSource == TaskSourceType.focusMinutes,
-                              color: const Color(0xFF4F8CFF),
-                              onTap: () {
-                                setDialogState(() {
-                                  selectedSource = TaskSourceType.focusMinutes;
-                                  selectedCategory = '讀書';
-                                  syncTitleFromTarget();
-                                });
-                              },
-                            ),
-                          if (allowedSources == null ||
-                              allowedSources.contains(
-                                TaskSourceType.sleepHours,
-                              ))
-                            _AutoSourceChip(
-                              icon: Icons.bedtime_outlined,
-                              label: '睡眠',
-                              selected:
-                                  selectedSource == TaskSourceType.sleepHours,
-                              color: const Color(0xFF8B5CF6),
-                              onTap: () {
-                                setDialogState(() {
-                                  selectedSource = TaskSourceType.sleepHours;
-                                  selectedCategory = '睡眠';
-                                  syncTitleFromTarget();
-                                });
-                              },
-                            ),
-                          if (allowedSources == null ||
-                              allowedSources.contains(TaskSourceType.steps))
-                            _AutoSourceChip(
-                              icon: Icons.directions_walk,
-                              label: '步數',
-                              selected: selectedSource == TaskSourceType.steps,
-                              color: const Color(0xFF10B981),
-                              onTap: () {
-                                setDialogState(() {
-                                  selectedSource = TaskSourceType.steps;
-                                  selectedCategory = '運動';
-                                  syncTitleFromTarget();
-                                });
-                              },
-                            ),
-                          if (allowedSources == null ||
-                              allowedSources.contains(
-                                TaskSourceType.exerciseMinutes,
-                              ))
-                            _AutoSourceChip(
-                              icon: Icons.local_fire_department_outlined,
-                              label: '運動',
-                              selected:
-                                  selectedSource ==
-                                  TaskSourceType.exerciseMinutes,
-                              color: const Color(0xFFF97316),
-                              onTap: () {
-                                setDialogState(() {
-                                  selectedSource =
-                                      TaskSourceType.exerciseMinutes;
-                                  selectedCategory = '運動';
-                                  syncTitleFromTarget();
-                                });
-                              },
-                            ),
-                          if (allowedSources == null ||
-                              allowedSources.contains(TaskSourceType.studyRoom))
-                            _AutoSourceChip(
-                              icon: Icons.groups_2_outlined,
-                              label: '自律房',
-                              selected:
-                                  selectedSource == TaskSourceType.studyRoom,
-                              color: const Color(0xFFF59E0B),
-                              onTap: () {
-                                setDialogState(() {
-                                  selectedSource = TaskSourceType.studyRoom;
-                                  selectedCategory = '自律房';
-                                  syncTitleFromTarget();
-                                });
-                              },
-                            ),
-                        ],
-                      ),
-                    const SizedBox(height: 16),
-                    TextField(
-                      controller: targetController,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      decoration: InputDecoration(
-                        labelText: selectedSource == null
-                            ? '目標值'
-                            : '目標值（${_unitLabelForSource(selectedSource)}）',
-                        border: const OutlineInputBorder(),
-                      ),
-                      onChanged: (_) {
-                        setDialogState(syncTitleFromTarget);
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                    SwitchListTile(
-                      value: useCustomTitle,
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(
-                        '自訂任務名稱',
-                        style: TextStyle(
-                          color: primaryText,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      subtitle: Text(
-                        useCustomTitle ? '自行輸入顯示名稱' : '系統自動幫你產生名稱',
-                        style: TextStyle(color: secondaryText),
-                      ),
-                      onChanged: (value) {
-                        setDialogState(() {
-                          useCustomTitle = value;
-                          syncTitleFromTarget();
-                        });
-                      },
-                    ),
-                    const SizedBox(height: 8),
-                    TextField(
-                      controller: titleController,
-                      enabled: useCustomTitle,
-                      decoration: InputDecoration(
-                        labelText: '任務名稱',
-                        border: const OutlineInputBorder(),
-                        hintText: '例如：專注 30 分鐘',
-                        filled: !useCustomTitle,
-                      ),
-                    ),
-                    if (!lockTaskType) ...[
-                      const SizedBox(height: 16),
-                      _FormSectionTitle(title: '任務型態', color: primaryText),
                       const SizedBox(height: 10),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _SegmentChip(
-                              label: '每日固定活動',
-                              selected: selectedTaskType == 'fixed',
-                              accentColor: accentColor,
-                              onTap: () {
-                                setDialogState(() {
-                                  selectedTaskType = 'fixed';
-                                });
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: _SegmentChip(
-                              label: '有截止日任務',
-                              selected: selectedTaskType == 'deadline',
-                              accentColor: accentColor,
-                              onTap: () {
-                                setDialogState(() {
-                                  selectedTaskType = 'deadline';
-                                });
-                              },
-                            ),
-                          ),
-                        ],
+                      if (fixedSource &&
+                          selectedSource == TaskSourceType.studyRoom)
+                        _FixedSourceCard(
+                          icon: Icons.groups_2_outlined,
+                          title: '自律房',
+                          subtitle: '依你在自律房累積的今日進度自動判定完成',
+                          color: const Color(0xFFF59E0B),
+                        )
+                      else
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          children: [
+                            if (allowedSources == null ||
+                                allowedSources.contains(
+                                  TaskSourceType.focusMinutes,
+                                ))
+                              _AutoSourceChip(
+                                icon: Icons.timer_outlined,
+                                label: '專注',
+                                selected:
+                                    selectedSource ==
+                                    TaskSourceType.focusMinutes,
+                                color: const Color(0xFF4F8CFF),
+                                onTap: () {
+                                  setDialogState(() {
+                                    selectedSource =
+                                        TaskSourceType.focusMinutes;
+                                    selectedCategory = '讀書';
+                                    syncTitleFromTarget();
+                                  });
+                                },
+                              ),
+                            if (allowedSources == null ||
+                                allowedSources.contains(
+                                  TaskSourceType.sleepHours,
+                                ))
+                              _AutoSourceChip(
+                                icon: Icons.bedtime_outlined,
+                                label: '睡眠',
+                                selected:
+                                    selectedSource == TaskSourceType.sleepHours,
+                                color: const Color(0xFF8B5CF6),
+                                onTap: () {
+                                  setDialogState(() {
+                                    selectedSource = TaskSourceType.sleepHours;
+                                    selectedCategory = '睡眠';
+                                    syncTitleFromTarget();
+                                  });
+                                },
+                              ),
+                            if (allowedSources == null ||
+                                allowedSources.contains(TaskSourceType.steps))
+                              _AutoSourceChip(
+                                icon: Icons.directions_walk,
+                                label: '步數',
+                                selected:
+                                    selectedSource == TaskSourceType.steps,
+                                color: const Color(0xFF10B981),
+                                onTap: () {
+                                  setDialogState(() {
+                                    selectedSource = TaskSourceType.steps;
+                                    selectedCategory = '運動';
+                                    syncTitleFromTarget();
+                                  });
+                                },
+                              ),
+                            if (allowedSources == null ||
+                                allowedSources.contains(
+                                  TaskSourceType.exerciseMinutes,
+                                ))
+                              _AutoSourceChip(
+                                icon: Icons.local_fire_department_outlined,
+                                label: '運動',
+                                selected:
+                                    selectedSource ==
+                                    TaskSourceType.exerciseMinutes,
+                                color: const Color(0xFFF97316),
+                                onTap: () {
+                                  setDialogState(() {
+                                    selectedSource =
+                                        TaskSourceType.exerciseMinutes;
+                                    selectedCategory = '運動';
+                                    syncTitleFromTarget();
+                                  });
+                                },
+                              ),
+                            if (allowedSources == null ||
+                                allowedSources.contains(
+                                  TaskSourceType.studyRoom,
+                                ))
+                              _AutoSourceChip(
+                                icon: Icons.groups_2_outlined,
+                                label: '自律房',
+                                selected:
+                                    selectedSource == TaskSourceType.studyRoom,
+                                color: const Color(0xFFF59E0B),
+                                onTap: () {
+                                  setDialogState(() {
+                                    selectedSource = TaskSourceType.studyRoom;
+                                    selectedCategory = '自律房';
+                                    syncTitleFromTarget();
+                                  });
+                                },
+                              ),
+                          ],
+                        ),
+                      const SizedBox(height: 16),
+                      TextField(
+                        controller: targetController,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: InputDecoration(
+                          labelText: selectedSource == null
+                              ? '目標值'
+                              : '目標值（${_unitLabelForSource(selectedSource)}）',
+                          border: const OutlineInputBorder(),
+                        ),
+                        onChanged: (_) {
+                          setDialogState(syncTitleFromTarget);
+                        },
                       ),
-                    ],
-                    if (selectedTaskType == 'deadline') ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        '自動追蹤任務通常建議使用「每日固定活動」會更自然。',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: secondaryText,
-                          height: 1.4,
+                      const SizedBox(height: 16),
+                      SwitchListTile(
+                        value: useCustomTitle,
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          '自訂任務名稱',
+                          style: TextStyle(
+                            color: primaryText,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        subtitle: Text(
+                          useCustomTitle ? '自行輸入顯示名稱' : '系統自動幫你產生名稱',
+                          style: TextStyle(color: secondaryText),
+                        ),
+                        onChanged: (value) {
+                          setDialogState(() {
+                            useCustomTitle = value;
+                            syncTitleFromTarget();
+                          });
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        controller: titleController,
+                        enabled: useCustomTitle,
+                        decoration: InputDecoration(
+                          labelText: '任務名稱',
+                          border: const OutlineInputBorder(),
+                          hintText: '例如：專注 30 分鐘',
+                          filled: !useCustomTitle,
                         ),
                       ),
+                      if (!lockTaskType) ...[
+                        const SizedBox(height: 16),
+                        _FormSectionTitle(title: '任務型態', color: primaryText),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _SegmentChip(
+                                label: '每日固定活動',
+                                selected: selectedTaskType == 'fixed',
+                                accentColor: accentColor,
+                                onTap: () {
+                                  setDialogState(() {
+                                    selectedTaskType = 'fixed';
+                                  });
+                                },
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: _SegmentChip(
+                                label: '有截止日任務',
+                                selected: selectedTaskType == 'deadline',
+                                accentColor: accentColor,
+                                onTap: () {
+                                  setDialogState(() {
+                                    selectedTaskType = 'deadline';
+                                  });
+                                },
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                      if (selectedTaskType == 'deadline') ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          '自動追蹤任務通常建議使用「每日固定活動」會更自然。',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: secondaryText,
+                            height: 1.4,
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('取消'),
-                ),
-                ElevatedButton(
-                  onPressed: () {
-                    final title = titleController.text.trim();
-                    final targetValue = double.tryParse(
-                      targetController.text.trim(),
-                    );
-
-                    if (selectedSource == null ||
-                        targetValue == null ||
-                        targetValue <= 0) {
-                      return;
-                    }
-
-                    final finalTitle = title.isEmpty
-                        ? _autoTaskDefaultTitle(
-                            selectedSource!,
-                            targetController.text.trim(),
-                          )
-                        : title;
-
-                    if (editingTask == null) {
-                      context.read<AppState>().addTask(
-                        finalTitle,
-                        selectedCategory,
-                        taskType: selectedTaskType,
-                        dueDate: null,
-                        priority: '中',
-                        isAutoTracked: true,
-                        sourceType: selectedSource,
-                        targetValue: targetValue,
-                        unitLabel: _unitLabelForSource(selectedSource),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('取消'),
+                  ),
+                  ElevatedButton(
+                    onPressed: () {
+                      final title = titleController.text.trim();
+                      final targetValue = double.tryParse(
+                        targetController.text.trim(),
                       );
-                    } else {
-                      context.read<AppState>().updateTask(
-                        index: editingIndex!,
-                        title: finalTitle,
-                        category: selectedCategory,
-                        taskType: selectedTaskType,
-                        dueDate: null,
-                        priority: '中',
-                        isAutoTracked: true,
-                        sourceType: selectedSource,
-                        targetValue: targetValue,
-                        unitLabel: _unitLabelForSource(selectedSource),
-                      );
-                    }
 
-                    Navigator.pop(context);
-                  },
-                  child: Text(editingTask == null ? '新增' : '儲存'),
-                ),
-              ],
-            );
-          },
-        );
-      },
+                      if (selectedSource == null ||
+                          targetValue == null ||
+                          targetValue <= 0) {
+                        return;
+                      }
+
+                      final finalTitle = title.isEmpty
+                          ? _autoTaskDefaultTitle(
+                              selectedSource!,
+                              targetController.text.trim(),
+                            )
+                          : title;
+
+                      if (editingTask == null) {
+                        context.read<AppState>().addTask(
+                          finalTitle,
+                          selectedCategory,
+                          taskType: selectedTaskType,
+                          dueDate: null,
+                          priority: '中',
+                          isAutoTracked: true,
+                          sourceType: selectedSource,
+                          targetValue: targetValue,
+                          unitLabel: _unitLabelForSource(selectedSource),
+                        );
+                      } else {
+                        context.read<AppState>().updateTask(
+                          index: editingIndex!,
+                          title: finalTitle,
+                          category: selectedCategory,
+                          taskType: selectedTaskType,
+                          dueDate: null,
+                          priority: '中',
+                          isAutoTracked: true,
+                          sourceType: selectedSource,
+                          targetValue: targetValue,
+                          unitLabel: _unitLabelForSource(selectedSource),
+                        );
+                      }
+
+                      Navigator.pop(context);
+                    },
+                    child: Text(editingTask == null ? '新增' : '儲存'),
+                  ),
+                ],
+              );
+            },
+          );
+        },
+      ),
     );
   }
 
@@ -1840,6 +1848,7 @@ class _TasksPageState extends State<TasksPage> {
                 Expanded(
                   child: DropdownButtonFormField<String>(
                     initialValue: selectedFilter,
+                    isExpanded: true,
                     decoration: const InputDecoration(
                       labelText: '分類',
                       isDense: true,
@@ -1869,6 +1878,7 @@ class _TasksPageState extends State<TasksPage> {
                 Expanded(
                   child: DropdownButtonFormField<String>(
                     initialValue: selectedSort,
+                    isExpanded: true,
                     decoration: const InputDecoration(
                       labelText: '排序',
                       isDense: true,
@@ -1991,165 +2001,67 @@ class _TasksPageState extends State<TasksPage> {
   }
 }
 
-class _TaskTypePickerSheet extends StatelessWidget {
-  final VoidCallback onDailyTap;
-  final VoidCallback onDeadlineTap;
-  final VoidCallback onAutoTap;
+class _TaskEditorPage extends StatelessWidget {
+  const _TaskEditorPage({
+    required this.title,
+    required this.body,
+    required this.actions,
+  });
 
-  const _TaskTypePickerSheet({
+  final Widget title;
+  final Widget body;
+  final List<Widget> actions;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: title),
+    body: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: body,
+    ),
+    persistentFooterButtons: actions,
+  );
+}
+
+class _TaskTypePickerPage extends StatelessWidget {
+  const _TaskTypePickerPage({
     required this.onDailyTap,
     required this.onDeadlineTap,
     required this.onAutoTap,
   });
 
-  @override
-  Widget build(BuildContext context) {
-    final primaryText = AppUI.textPrimaryOf(context);
-    final secondaryText = AppUI.textSecondaryOf(context);
-    final cardColor = Theme.of(context).cardColor;
-
-    return SafeArea(
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-        decoration: BoxDecoration(
-          color: Theme.of(context).scaffoldBackgroundColor,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 42,
-                height: 5,
-                decoration: BoxDecoration(
-                  color: Theme.of(context).dividerColor,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-              ),
-              const SizedBox(height: 18),
-              Text(
-                '新增任務',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: primaryText,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                '先選任務來源，下一步再補名稱與目標。',
-                style: TextStyle(fontSize: 14, color: secondaryText),
-              ),
-              const SizedBox(height: 18),
-              _PickerCard(
-                title: '每日固定活動',
-                subtitle: '喝水、家事、整理房間等每天可以自己勾選的習慣。',
-                icon: Icons.edit_note_outlined,
-                color: const Color(0xFF7C6AE6),
-                backgroundColor: cardColor,
-                onTap: onDailyTap,
-              ),
-              const SizedBox(height: 12),
-              _PickerCard(
-                title: '有截止日任務',
-                subtitle: '報告、作業、考試準備等需要在指定日期前完成的任務。',
-                icon: Icons.event_available_outlined,
-                color: const Color(0xFFF59E0B),
-                backgroundColor: cardColor,
-                onTap: onDeadlineTap,
-              ),
-              const SizedBox(height: 12),
-              _PickerCard(
-                title: '自動追蹤任務',
-                subtitle: '專注、睡眠、步數、運動，由系統依資料自動判定完成。',
-                icon: Icons.auto_awesome_outlined,
-                color: const Color(0xFF4F8CFF),
-                backgroundColor: cardColor,
-                onTap: onAutoTap,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PickerCard extends StatelessWidget {
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final Color color;
-  final Color backgroundColor;
-  final VoidCallback onTap;
-
-  const _PickerCard({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.color,
-    required this.backgroundColor,
-    required this.onTap,
-  });
+  final VoidCallback onDailyTap;
+  final VoidCallback onDeadlineTap;
+  final VoidCallback onAutoTap;
 
   @override
-  Widget build(BuildContext context) {
-    final primaryText = AppUI.textPrimaryOf(context);
-    final secondaryText = AppUI.textSecondaryOf(context);
-
-    return Material(
-      color: backgroundColor,
-      borderRadius: BorderRadius.circular(22),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(22),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Row(
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Icon(icon, color: color),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: primaryText,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        fontSize: 13,
-                        height: 1.45,
-                        color: secondaryText,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Icon(Icons.arrow_forward_ios, size: 16, color: secondaryText),
-            ],
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('新增任務')),
+    body: ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        for (final (label, description, icon, onTap) in [
+          ('每日固定活動', '每天完成後自行勾選', Icons.edit_note_outlined, onDailyTap),
+          (
+            '有截止日任務',
+            '設定報告、作業等任務的到期日',
+            Icons.event_available_outlined,
+            onDeadlineTap,
           ),
-        ),
-      ),
-    );
-  }
+          ('自動追蹤任務', '從專注、睡眠、步數或運動取得進度', Icons.track_changes, onAutoTap),
+        ]) ...[
+          ListTile(
+            leading: Icon(icon, color: AppUI.textSecondaryOf(context)),
+            title: Text(label, style: AppUI.cardTitleOf(context)),
+            subtitle: Text(description),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: onTap,
+          ),
+          const Divider(height: 1),
+        ],
+      ],
+    ),
+  );
 }
 
 class _TaskFlowStepper extends StatelessWidget {

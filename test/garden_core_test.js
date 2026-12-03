@@ -143,7 +143,8 @@ test('a plant tells which week and which action grew it', () => {
 test('garden page keeps the gate, reads only its own sessions and never writes', () => {
   const html = read('garden.html');
   assert.match(html, /<body class="w-page"/);
-  assert.match(html, /role="dialog"/);
+  assert.match(html, /class="g-plant-detail" aria-labelledby="gardenDialogTitle"/);
+  assert.doesNotMatch(html, /role="dialog"/);
   assert.match(html, /雲端確認中/);
   const js = read('assets/garden.js');
   assert.match(js, /core\.access\(data\?\.avatarLevel\)/);

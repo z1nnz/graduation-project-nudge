@@ -5,62 +5,64 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Nudge 隱私與資料</title>
     <link rel="stylesheet" href="assets/styles.css?v=17" />
-    <link rel="stylesheet" href="assets/world_ui.css?v=3&amp;rev=2" />
-    <link rel="stylesheet" href="assets/scene_room.css?v=3" />
+    <link rel="stylesheet" href="assets/world_ui.css?v=3&amp;rev=2&amp;sections=1" />
+    <link rel="stylesheet" href="assets/scene_room.css?v=3&amp;inline=1" />
     <link rel="stylesheet" href="assets/game_panel_content.css?v=2" />
     <link rel="stylesheet" href="assets/page_room.css?v=4" />
   <link rel="stylesheet" href="assets/studio_scene.css?v=2"></head>
   <body class="w-page world-page" data-page="privacy">
-    <header class="w-hud"><a data-town-return href="town.html">← 回小鎮</a><h1>鎮公所</h1></header>
+    <header class="w-hud"><a data-town-return href="town.html">← 回小鎮</a><h1>隱私與資料</h1></header>
     <div class="world-shell">
 
       <main class="main w-main">
+        <nav class="facility-shortcuts" aria-label="隱私與資料">
+          <a class="w-btn" href="#privacyConsent">健康資料同意</a>
+          <a class="w-btn" href="#privacyRights">匯出與刪除</a>
+        </nav>
         <header class="hero split">
           <div>
-            <span class="eyebrow">鎮公所 · 資料窗口</span>
-            <h1>你的資料，由你決定。</h1>
-            <p>App 與 Web 共用同一份 Cloud consent。沒有目前版本的有效同意，Health Connect／Apple Health ingestion 會直接被拒絕。</p>
+            <h2>資料政策</h2>
+            <p>App 和 Web 共用你的同意設定。使用健康資料同步前，需要同意這份政策。</p>
           </div>
           <div class="hero-card">
             <span>目前政策版本</span>
             <strong data-privacy-version>2026-07-29</strong>
-            <p data-privacy-updated>正在讀取 Cloud 同意狀態。</p>
+            <p data-privacy-updated>正在讀取同意狀態。</p>
           </div>
         </header>
 
-        <section class="panel page-section" data-privacy-consent>
-          <span class="eyebrow">Health Ingestion Consent</span>
-          <h2 data-privacy-status>正在讀取 Cloud 同意狀態</h2>
-          <p>同意範圍只包含睡眠、步數與運動分鐘的每日彙整證據，用於 Activity Ledger、自動追蹤任務，以及你主動加入且同意分享的自律房。</p>
+        <section class="panel page-section" id="privacyConsent" data-privacy-consent>
+          <h2>健康資料同意</h2>
+          <p data-privacy-status>正在讀取同意狀態。</p>
+          <p>同步每日的睡眠、步數和運動時間，用於個人紀錄、自動追蹤任務及你同意分享的自律房。</p>
           <div class="button-row">
             <button class="button primary" type="button" data-privacy-accept disabled>同意目前版本</button>
             <button class="button ghost" type="button" data-privacy-revoke disabled>撤回同意</button>
           </div>
-          <small>撤回會停止後續 Cloud ingestion，但不會把既有 Ledger 紀錄或帳號資料假裝成已刪除。每次操作都會建立客戶端不能偽造的 audit event。</small>
+          <small>撤回後會停止同步。已有紀錄可透過下方功能申請刪除。</small>
         </section>
 
-        <section class="card-grid-3 page-section">
+        <details class="privacy-details">
+          <summary>我們如何使用你的資料</summary>
+          <div class="card-grid-3 page-section">
           <article class="panel">
-            <span class="eyebrow">Collected</span>
             <h2>實際送出的資料</h2>
             <p>活動類型、彙整值與單位、統計區間、觀察時間、資料來源，以及你已同意加入的房間 ID。</p>
           </article>
           <article class="panel">
-            <span class="eyebrow">Not Shared</span>
             <h2>不自動公開</h2>
             <p>好友看不到私人 Ledger；家庭只看孩子開放的摘要；團體只看成員主動分享的成果投影。</p>
           </article>
           <article class="panel">
-            <span class="eyebrow">Deletion Boundary</span>
             <h2>清快取不是刪雲端</h2>
             <p>App 的「清除本機資料」只影響裝置。正式匯出與刪除要求仍需經資料權利工作流程處理。</p>
           </article>
-        </section>
+          </div>
+        </details>
 
-        <section class="panel page-section" data-privacy-data-rights>
-          <span class="eyebrow">Formal Data Rights Workflow</span>
-          <h2>匯出與刪除都要有申請狀態、承辦人與 Cloud 稽核。</h2>
-          <p>匯出檔由 Cloud 依帳號本人資料產生，排除推播 Token 與伺服器祕密，7 天後自動刪除；帳號刪除先進入 7 天冷靜期，正式執行開始後會停用登入，若作業失敗則由承辦者依案件編號安全重試。</p>
+        <section class="panel page-section" id="privacyRights" data-privacy-data-rights>
+          <h2>匯出與刪除</h2>
+          <p>匯出檔保留 7 天。帳號刪除申請有 7 天冷靜期，期間可取消。</p>
           <div class="button-row">
             <button class="button primary" type="button" data-privacy-request-export>匯出我的資料</button>
             <button class="button ghost" type="button" data-privacy-request-deletion>申請刪除帳號</button>
@@ -68,7 +70,6 @@
           <div class="card-grid-2" data-privacy-request-list>
             <p>正在讀取正式資料權利申請。</p>
           </div>
-          <small>「清除本機快取」不會出現在這份申請紀錄，也不會被宣稱成雲端刪除。</small>
         </section>
       </main>
     </div>
@@ -77,9 +78,9 @@
     <script src="assets/app.js?v=32"></script>
     <script src="assets/sprite_player.js?v=1"></script>
     <script src="assets/npc_dialog.js?v=1"></script>
-    <script src="assets/scene_room.js?v=6"></script>
-    <script src="assets/page_rooms.js?v=5"></script>
-    <script src="assets/page_room.js?v=4"></script>
+    <script src="assets/scene_room.js?v=6&amp;inline=1"></script>
+    <script src="assets/page_rooms.js?v=6"></script>
+    <script src="assets/page_room.js?v=4&amp;inline=1"></script>
   <script defer src="assets/studio_scene.js?v=1"></script>    <script src="assets/game_sfx.js?v=1"></script>
 </body>
 </html>

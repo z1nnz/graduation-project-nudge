@@ -267,5 +267,17 @@
       },
     });
   }
-  root.NudgeFacilityScene = Object.freeze({ mount, el });
+
+  function mountInline({ main = doc.querySelector("main"), ...options }) {
+    const host = el("div", null, { class: "facility-inline-scene" });
+    main.after(host);
+    return mount({ ...options, host, content: null });
+  }
+  function visit(section) {
+    const heading = section.querySelector("h2, h3") || section;
+    if (!heading.hasAttribute("tabindex")) heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+    section.scrollIntoView({ block: "start" });
+  }
+  root.NudgeFacilityScene = Object.freeze({ mount, mountInline, visit, el });
 })(typeof globalThis !== "undefined" ? globalThis : this);

@@ -6,7 +6,7 @@
     <title>Nudge 夥伴小鎮</title>
     <meta name="theme-color" content="#2a1a14" />
     <link rel="stylesheet" href="assets/world_ui.css?v=gameui-r1&amp;rev=2" />
-    <link rel="stylesheet" href="assets/town.css?v=14" />
+    <link rel="stylesheet" href="assets/town.css?v=15" />
     <link rel="stylesheet" href="assets/scene_room.css?v=3" />
     <link rel="stylesheet" href="assets/game_panel_content.css?v=2" />
     <link rel="stylesheet" href="assets/town_halls.css?v=2" />
@@ -95,10 +95,10 @@
         <img src="assets/town/guide.webp" alt="" class="town-dialog-portrait" />
         <div class="town-dialog-body">
           <span class="town-dialog-name">貓頭鷹館長・歐莉</span>
-          <p id="townDialogText">歡迎來到 Nudge 夥伴小鎮！我是館長歐莉。用 WASD 或方向鍵走路，也可以直接點地面；走到建築旁按 F，或直接點建築就能進去。</p>
+          <p id="townDialogText">點地面走路，點建築就能進去。</p>
           <div class="town-dialog-actions">
             <button id="townDialogSkip" type="button" class="town-ghost">略過導覽 <kbd>Esc</kbd></button>
-            <span id="townDialogStep">1 / 9</span>
+            <span id="townDialogStep">1 / 3</span>
             <button id="townDialogNext" type="button" class="town-gold">繼續 <kbd>Space</kbd></button>
           </div>
         </div>
@@ -132,11 +132,15 @@
           <button id="townDirectoryClose" type="button" class="town-ghost" aria-label="關閉建築列表">✕</button>
         </div>
         <p id="townDirectoryNote" class="town-directory-note" role="status" hidden></p>
-        <p class="town-directory-hint">不用走路也能進入：選一棟建築，會打開和走到門口相同的選單。</p>
         <ul id="townDirectoryList"></ul>
-        <h3>其他工具</h3>
-        <p class="town-directory-hint">管理、研究與展示用頁面，不屬於小鎮世界。</p>
-        <ul id="townToolList" class="town-tool-list"></ul>
+        <details class="town-directory-settings">
+          <summary>聲音</summary>
+          <div id="townAudioSettings"></div>
+        </details>
+        <details class="town-directory-settings">
+          <summary>其他工具</summary>
+          <ul id="townToolList" class="town-tool-list"></ul>
+        </details>
       </section>
     </main>
 
@@ -151,7 +155,7 @@
     <script defer src="assets/town_hud_core.js?v=1"></script>
     <script defer src="assets/town_hud.js?v=6"></script>
     <script defer src="assets/town_audio_core.js?v=1"></script>
-    <script defer src="assets/town_audio.js?v=1"></script>
+    <script defer src="assets/town_audio.js?v=2"></script>
     <script defer src="assets/town_game_core.js?v=1"></script>
     <script defer src="assets/town_routes.js?v=9"></script>
     <script defer src="assets/daily_next_action.js?v=2"></script>
@@ -161,7 +165,7 @@
     <script defer src="assets/sprite_player.js?v=1"></script>
     <script defer src="assets/npc_dialog.js?v=1"></script>
     <script defer src="assets/game_sfx.js?v=1"></script>
-    <script defer src="assets/scene_room.js?v=6"></script>
+    <script defer src="assets/scene_room.js?v=6&amp;inline=1"></script>
     <script defer src="assets/town_halls.js?v=7"></script>
     <script defer src="assets/town_hall_view.js?v=2"></script>
     <script defer src="assets/town_crowd.js?v=5"></script>

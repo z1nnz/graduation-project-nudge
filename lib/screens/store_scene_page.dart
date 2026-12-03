@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -32,6 +34,7 @@ class _StoreScenePageState extends State<StoreScenePage>
 
   /// Chestnut's reaction bubble (waves hello, shows an item, waves goodbye).
   WorldEmoteKind? _npcEmote = WorldEmoteKind.star;
+  Timer? _emoteTimer;
   bool _catAwake = false;
 
   static const _tall = {
@@ -55,9 +58,20 @@ class _StoreScenePageState extends State<StoreScenePage>
   void initState() {
     super.initState();
     loadPlayerLook();
-    Future<void>.delayed(const Duration(seconds: 2), () {
-      if (mounted) setState(() => _npcEmote = null);
+    _clearEmoteLater();
+  }
+
+  void _clearEmoteLater() {
+    _emoteTimer?.cancel();
+    _emoteTimer = Timer(const Duration(seconds: 2), () {
+      setState(() => _npcEmote = null);
     });
+  }
+
+  @override
+  void dispose() {
+    _emoteTimer?.cancel();
+    super.dispose();
   }
 
   void _push(BuildContext context, Widget page) =>
@@ -77,9 +91,7 @@ class _StoreScenePageState extends State<StoreScenePage>
       _catAwake = true;
       playerAnim = PlayerAnimation.happy;
     });
-    Future<void>.delayed(const Duration(seconds: 2), () {
-      if (mounted) setState(() => _npcEmote = null);
-    });
+    _clearEmoteLater();
   }
 
   Future<void> _tryOn(BuildContext c) async {
@@ -193,6 +205,25 @@ class _StoreScenePageState extends State<StoreScenePage>
         npc: GameCharacters.chestnut,
         npcAt: const Offset(0.3, 0.88),
         trailing: _Purse(coins: coins),
+        footer: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          alignment: WrapAlignment.center,
+          children: [
+            GameButton(
+              label: '服裝',
+              onPressed: () => _push(context, const AvatarShopPage()),
+            ),
+            GameButton(
+              label: '家具',
+              onPressed: () => showHomeDecorSheet(context),
+            ),
+            GameButton(
+              label: '角色',
+              onPressed: () => _push(context, const CharacterPage()),
+            ),
+          ],
+        ),
         greeting: () => ['歡迎光臨！你的錢箱裡有 $coins 枚自律幣。'],
         tips: const [
           '左邊的衣服架可以買新的服裝和配件。',

@@ -25,7 +25,7 @@
 
   let room = null;
   room = root.NudgeSceneRoom.mount({
-    host: doc.querySelector('.g-main'),
+    host: doc.getElementById('gardenRoomArt'),
     title: '星光花園',
     npc: 'sprout',
     onLayout: () => render(),
@@ -68,7 +68,7 @@
     ],
     objects: [
       { id: 'greenhouse', label: '溫室', hint: '植物怎麼長',
-        onSelect: (e, r) => r.openPanel({ title: '溫室：植物怎麼長', content: scene.querySelector('.g-legend'), from: r.object('greenhouse') }) },
+        onSelect: () => root.NudgeSceneRoom.visitSection(scene.querySelector('.g-legend')) },
       { id: 'well', label: '水井', hint: '幫全部植物澆水',
         onSelect: (e, r) => {
           const grown = [...doc.querySelectorAll('.gs-plant:not([data-stage="0"])')];
@@ -77,7 +77,7 @@
           r.announce('你幫花園澆了水。澆水只是互動，不會改變任何紀錄。');
         } },
       { id: 'shed', label: '工具小屋', hint: '整本花圃紀錄',
-        onSelect: (e, r) => r.openPanel({ title: '工具小屋：整本花圃紀錄', content: scene, from: r.object('shed') }) },
+        onSelect: () => root.NudgeSceneRoom.visitSection(scene) },
     ],
   });
 

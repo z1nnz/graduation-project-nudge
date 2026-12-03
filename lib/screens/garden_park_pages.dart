@@ -172,6 +172,39 @@ class GardenScenePage extends StatelessWidget {
   }
 }
 
+class _GardenWeekPage extends StatelessWidget {
+  const _GardenWeekPage({required this.plant, required this.week});
+
+  final GardenPlant plant;
+  final GardenWeek week;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(plant.name)),
+    body: GameBackground(
+      child: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          Text(
+            '${week.start.month} 月 ${week.start.day} 日當週',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 12),
+          if (week.stage == 0)
+            Text('這週還沒有${plant.verb}紀錄。')
+          else ...[
+            Text(
+              '${week.total.toStringAsFixed(plant.id == 'moonflower' ? 1 : 0)} ${plant.unit}',
+              style: Theme.of(context).textTheme.headlineMedium,
+            ),
+            Text('成長階段 ${week.stage}'),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
 class _Bed extends StatelessWidget {
   const _Bed({required this.plant, required this.weeks});
   final GardenPlant plant;
@@ -195,14 +228,10 @@ class _Bed extends StatelessWidget {
                   '${plant.name}，${w.start.month}/${w.start.day} 那週，${w.stage == 0 ? '空土' : '第 ${w.stage} 階段'}',
               excludeSemantics: true,
               child: GestureDetector(
-                onTap: () => NpcDialog.show(
-                  context,
-                  speaker: GameCharacters.sprout,
-                  lines: [
-                    w.stage == 0
-                        ? '${w.start.month}/${w.start.day} 那週還沒有${plant.verb}紀錄，這裡是空土。'
-                        : '${plant.name}在 ${w.start.month}/${w.start.day} 那週${plant.verb}了 ${w.total.toStringAsFixed(plant.id == 'moonflower' ? 1 : 0)} ${plant.unit}，長到第 ${w.stage} 階段！',
-                  ],
+                onTap: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => _GardenWeekPage(plant: plant, week: w),
+                  ),
                 ),
                 child: Transform.translate(
                   offset: Offset(0, -size * 0.3),

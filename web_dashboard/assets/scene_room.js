@@ -555,5 +555,15 @@
     return Object.freeze(api);
   }
 
-  root.NudgeSceneRoom = Object.freeze({ mount, layoutKey, reachable, EFFECTS: Object.keys(EFFECTS) });
+  function visitSection(section) {
+    if (!section || !section.getClientRects().length) return false;
+    const heading = section.matches('h1,h2,h3,summary') ? section :
+      section.querySelector('h1,h2,h3,summary') || section;
+    if (!heading.hasAttribute('tabindex') && !heading.matches('summary')) heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+    section.scrollIntoView({ block: 'start' });
+    return true;
+  }
+
+  root.NudgeSceneRoom = Object.freeze({ mount, layoutKey, reachable, visitSection, EFFECTS: Object.keys(EFFECTS) });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

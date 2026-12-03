@@ -12,7 +12,9 @@ import '../widgets/relationship_role_surface_card.dart';
 import '../models/relationship_membership.dart';
 
 class GuardianCenterPage extends StatelessWidget {
-  const GuardianCenterPage({super.key});
+  const GuardianCenterPage({super.key, this.selectedSection});
+
+  final String? selectedSection;
 
   @override
   Widget build(BuildContext context) {
@@ -27,8 +29,10 @@ class GuardianCenterPage extends StatelessWidget {
     final encouragements = appState.guardianEncouragements;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('家庭連結與隱私')),
+      appBar: AppBar(title: Text(selectedSection ?? '家庭連結與隱私')),
       body: LivingCommunitySections(
+        selectedSection: selectedSection,
+        pageForSection: (label) => GuardianCenterPage(selectedSection: label),
         family: true,
         greeting: '在庭院看家庭樹，或打開留言桌整理家庭連結和分享設定。',
         leading: const RelationshipContextSwitcher(
@@ -36,7 +40,7 @@ class GuardianCenterPage extends StatelessWidget {
         ),
         sections: [
           CommunitySceneSection(
-            label: '家庭留言桌',
+            label: '家庭連結與分享',
             icon: Icons.event_note_outlined,
             children: [
               if (familyMembership != null) ...[
@@ -52,20 +56,20 @@ class GuardianCenterPage extends StatelessWidget {
           ),
           if (link != null)
             CommunitySceneSection(
-              label: '庭院家庭樹',
+              label: '家庭樹',
               icon: Icons.park_outlined,
               children: [_buildFamilyTreeCard(context, appState, accentColor)],
             ),
           if (activeGoal != null && isChild)
             CommunitySceneSection(
-              label: '共同目標木牌',
+              label: '共同目標',
               icon: Icons.flag_outlined,
               children: [
                 _buildGoalCard(context, activeGoal, appState, accentColor),
               ],
             ),
           CommunitySceneSection(
-            label: '庭院信箱',
+            label: '鼓勵卡',
             icon: Icons.mail_outline,
             children: [
               Row(

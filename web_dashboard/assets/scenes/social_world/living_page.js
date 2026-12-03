@@ -31,17 +31,17 @@
     const selector = sections.get(id);
     if (!selector) return false;
     const section = [...doc.querySelectorAll(selector)].find(node => node.getClientRects().length);
-    if (!section) return false;
-    const heading = section.matches('h1, h2, h3') ? section :
-      section.querySelector('h1, h2, h3') || section;
-    if (!heading.hasAttribute('tabindex')) heading.tabIndex = -1;
-    heading.focus({ preventScroll: true });
-    section.scrollIntoView({ block: 'start', behavior: reduced() ? 'instant' : 'smooth' });
-    return true;
+    return root.NudgeSceneRoom.visitSection(section);
   }
 
+  let host = config.host ? doc.querySelector(config.host) : null;
+  if (!host) {
+    host = doc.createElement('div');
+    host.className = 'facility-inline-scene';
+    main.append(host);
+  }
   const room = root.NudgeLivingRoom.mount({
-    host: doc.querySelector(config.host || 'main') || main,
+    host,
     title: config.title,
     npc: config.npc,
     companion: config.companion || 'companion',

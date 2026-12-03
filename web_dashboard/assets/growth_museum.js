@@ -39,7 +39,7 @@
     const key = globals[feature];
     if (root[key]) return Promise.resolve(root[key]);
     return new Promise((resolve,reject) => {
-      const script=node('script',null,{src:'assets/growth_'+feature+'.js?v=1'});
+      const script=node('script',null,{src:'assets/growth_'+feature+'.js?v=2'});
       script.onload=() => root[key] ? resolve(root[key]) : reject(new Error('module'));
       script.onerror=() => reject(new Error('module'));
       document.head.append(script);
@@ -61,10 +61,10 @@
     const alive=() => epoch===generation && (isDemo || (root.firebase.auth().currentUser?.uid===uid && !root.firebase.auth().currentUser?.isAnonymous));
     if (route.id==='home') {shelves();message(uid?'已登入；點選一本書開始回顧。':'登入後讀取本人成長紀錄。');return;}
     if (!uid && !isDemo) {
-      host.append(node('h2','這一頁只屬於你'),node('p','登入後，才會讀取你自己的紀錄。沒有資料時不會以範例補滿。'),node('a','登入帳號',{href:'login.html'}));
+      host.append(node('h2','登入後可查看紀錄'),node('a','登入',{href:'login.html'}));
       message('尚未登入。');return;
     }
-    message(isDemo?'展示模式：全部是虛構範例，不能寫入正式資料。':'正在讀取；尚未顯示任何個人成果。');
+    message(isDemo?'範例資料':'正在載入紀錄…');
     const context={
       uid:isDemo?'museum-demo':uid,demo:isDemo,alive,
       db:isDemo?null:root.firebase.firestore(),
@@ -79,8 +79,8 @@
       else if (typeof stop==='function') stop();
     } catch (_) {
       if (!alive()) return;
-      host.replaceChildren(node('h2','這個篇章尚未就緒'),node('p','請稍後重試；不會用固定數字代替你的資料。'),button('重新讀取',() => show(user)));
-      message('功能載入失敗或整合尚未完成。');
+      host.replaceChildren(node('h2','暫時無法載入'),button('再試一次',() => show(user)));
+      message('');
     }
   }
   function start() {

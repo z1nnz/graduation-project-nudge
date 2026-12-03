@@ -656,6 +656,7 @@
         box-shadow: 0 0 8px var(--swatch-color);
       }
     </style>
+      <link rel="stylesheet" href="assets/profile-surface.css?v=1" />
   </head>
   <body class="w-page world-page" data-page="profile">
     <header class="w-hud"><a data-town-return href="town.html">← 回小鎮</a><h1>更衣室</h1></header>
@@ -722,9 +723,9 @@
 
             <!-- 3. Sub Nav Row -->
             <div class="fb-profile-subnav">
-              <a class="active" href="javascript:void(0);" onclick="switchProfileTab('timeline')">動態牆 (Timeline)</a>
-              <a href="javascript:void(0);" onclick="switchProfileTab('about')">關於我 (About)</a>
-              <a href="javascript:void(0);" onclick="switchProfileTab('progress')">自律進度 (Progress)</a>
+              <a class="active" href="javascript:void(0);" onclick="switchProfileTab('timeline')">動態</a>
+              <a href="javascript:void(0);" onclick="switchProfileTab('about')">關於</a>
+              <a href="javascript:void(0);" onclick="switchProfileTab('progress')">進度</a>
             </div>
           </section>
 
@@ -850,13 +851,13 @@
     </script>
       <script src="assets/sprite_player.js?v=1"></script>
     <script src="assets/npc_dialog.js?v=1"></script>
-    <script src="assets/scene_room.js?v=6"></script>
-    <script src="assets/page_rooms_home.js?v=2"></script>
-    <script src="assets/page_room.js?v=4"></script>
+    <script src="assets/scene_room.js?v=6&amp;inline=1"></script>
+    <script src="assets/page_rooms_home.js?v=2&amp;inline=1"></script>
+    <script src="assets/page_room.js?v=4&amp;inline=1"></script>
     <script src="assets/avatar_layers.js?v=1&amp;rev=2"></script>
     <script src="assets/scenes/stage/world_life_core.js?v=1"></script>
     <script src="assets/scenes/stage/world_life.js?v=1&amp;rev=2"></script>
-    <script src="assets/scenes/dressing/dressing_room.js?v=1&amp;rev=2"></script>
+    <script src="assets/scenes/dressing/dressing_room.js?v=1&amp;rev=2&amp;profile=2"></script>
       <script src="assets/game_sfx.js?v=1"></script>
 </body>
 </html>

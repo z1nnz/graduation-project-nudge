@@ -23,7 +23,13 @@
   let unlocked = false;
   let beds = null;
   let focusIndex = 0;
-  let lastFocus = null;
+  const params = new URLSearchParams(root.location.search);
+  const requestedPlant = params.get('plant');
+  const requestedWeek = params.has('week') ? Number(params.get('week')) : null;
+  function plotUrl(plot) {
+    const query = new URLSearchParams({plant: plot.plant, week: String(plot.week)});
+    return 'garden.html?' + query;
+  }
   let openPlot = null;
   let waterTimer = 0;
 
@@ -106,7 +112,7 @@
         const sprite = node('span', null, { class: 'g-sprite', 'aria-hidden': 'true' });
         spriteStyle(sprite, kind.id, plot.stage);
         cell.appendChild(sprite);
-        cell.addEventListener('click', () => openDialog(plot, cell));
+        cell.addEventListener('click', () => { root.location.href = plotUrl(plot); });
         grid.appendChild(cell);
         index += 1;
       }
@@ -141,11 +147,9 @@
     return `${date} ${SOURCES[row.source] || row.source}・${core.formatNumber(row.value)} ${kind.unitLabel}`;
   }
 
-  function openDialog(plot, opener) {
+  function showPlot(plot) {
     const kind = core.plantById(plot.plant);
     openPlot = plot;
-    lastFocus = opener || doc.activeElement;
-    focusIndex = Number(opener?.dataset.index || 0);
     els('gardenDialogTitle').textContent = kind.name;
     els('gardenDialogStage').textContent = plot.stage
       ? `第 ${plot.stage} / ${core.STAGES} 階段・${core.stageName(kind, plot.stage)}`
@@ -169,19 +173,14 @@
     els('gardenWaterNote').textContent = '';
     els('gardenWater').disabled = !plot.stage;
     els('gardenDialog').hidden = false;
-    doc.body.classList.add('g-dialog-open');
-    els('gardenDialogClose').focus();
+    doc.body.dataset.gardenDetail = 'true';
   }
 
-  function closeDialog() {
-    if (els('gardenDialog').hidden) return;
+  function clearPlot() {
     els('gardenDialog').hidden = true;
-    doc.body.classList.remove('g-dialog-open');
+    delete doc.body.dataset.gardenDetail;
     stopWater();
     openPlot = null;
-    const target = plotButtons()[focusIndex] || lastFocus;
-    if (target && target.isConnected) target.focus();
-    else lastFocus?.focus?.();
   }
 
   function stopWater() {
@@ -199,18 +198,6 @@
     waterTimer = root.setTimeout(stopWater, reducedMotion() ? 1200 : 900);
   }
 
-  function trapFocus(event) {
-    if (els('gardenDialog').hidden) return;
-    if (event.key === 'Escape') { event.preventDefault(); closeDialog(); return; }
-    if (event.key !== 'Tab') return;
-    const items = Array.from(els('gardenDialog').querySelectorAll('button:not([disabled]), summary, a[href]'));
-    if (!items.length) return;
-    const first = items[0];
-    const last = items[items.length - 1];
-    if (event.shiftKey && doc.activeElement === first) { event.preventDefault(); last.focus(); }
-    else if (!event.shiftKey && doc.activeElement === last) { event.preventDefault(); first.focus(); }
-  }
-
   async function fingerprintMatches(id, fingerprint) {
     const subtle = root.crypto?.subtle;
     if (!subtle) return false;
@@ -223,6 +210,7 @@
     const nowMs = Date.now();
     const span = core.weekWindow(nowMs);
     beds = null;
+    clearPlot();
     applySeason(nowMs);
     renderGrid(nowMs);
     setSync('wait', '雲端確認中…');
@@ -255,12 +243,15 @@
       if (token !== loadToken || uid !== currentUid) return;
       beds = core.grow(rows, span.weeks);
       renderGrid(nowMs);
-      const grown = beds.flatMap(b => b.plots).filter(p => p.stage > 0).length;
+      const plots = beds.flatMap(b => b.plots);
+      const selected = plots.find(plot => plot.plant === requestedPlant && plot.week === requestedWeek);
+      if (selected) showPlot(selected);
+      const grown = plots.filter(plot => plot.stage > 0).length;
       const truncated = result.docs.length > core.QUERY_LIMIT;
       setSync('ok', '✓ 雲端已確認');
       els('gardenStatus').textContent = grown
-        ? `花園裡有 ${grown} 株植物，全部來自你雲端確認的行動。`
-        : '最近 6 週還沒有雲端確認的專注、運動、睡眠或步數紀錄，花圃還是空土。完成一次行動後再回來看看。';
+        ? `花園裡有 ${grown} 株植物。`
+        : '最近 6 週還沒有活動紀錄。';
       els('gardenSource').textContent = `來源：你本人 status=completed 的活動紀錄，${core.weekRange(span.weeks[0]).split('–')[0]} 起共 ${docs.length} 筆。`
         + `任務與自訂活動不長植物（${ignored} 筆）；格式不符未計入 ${invalid} 筆。`
         + (truncated ? '紀錄超過 500 筆，只計最新 500 筆，最早幾週可能比實際矮。' : '')
@@ -283,7 +274,7 @@
     if (!gate.unlocked) {
       unlocked = false;
       ++loadToken;
-      closeDialog();
+      clearPlot();
       els('gardenLockedText').textContent = gate.reason;
       els('gardenStatus').textContent = '花園尚未開放';
       show('locked');
@@ -306,7 +297,7 @@
       unlocked = false;
       beds = null;
       currentUid = user ? user.uid : null;
-      closeDialog();
+      clearPlot();
       show(null);
       if (!user) {
         els('gardenStatus').textContent = '請先登入，花園只顯示你自己的行動。';
@@ -328,10 +319,7 @@
   renderLegend();
   els('gardenGrid').addEventListener('keydown', onGridKey);
   els('gardenReload').addEventListener('click', () => { if (currentUid && unlocked) loadSessions(currentUid); });
-  els('gardenDialogClose').addEventListener('click', closeDialog);
   els('gardenWater').addEventListener('click', water);
-  els('gardenDialog').addEventListener('click', event => { if (event.target === els('gardenDialog')) closeDialog(); });
-  doc.addEventListener('keydown', trapFocus);
   doc.addEventListener('firebase-ready', start);
   root.addEventListener('pagehide', () => { ++generation; ++loadToken; unsubscribeUser?.(); unsubscribeUser = null; });
   start();

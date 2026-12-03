@@ -107,7 +107,6 @@
     }, { hide: ['main > header.community-scope', 'main > section.community-ground'] }),
     guardian: courtyard('陪伴小屋', {
       hut: { section: '[data-family-outcome]', panelTitle: '家庭樹' },
-      board: { section: '#guardianCareNote', panelTitle: '陪伴語氣' },
     }),
     'guardian-link': courtyard('連結家人', { gate: { section: 'main > section:not(.hero)', panelTitle: '親屬帳號連結' } }),
     'guardian-report': courtyard('週報書桌', { desk: { section: 'main > section.workspace-layout', panelTitle: '孩子同意分享的週報' } },
@@ -230,7 +229,6 @@
       title: '好友廣場', npc: 'letty', layouts: PLAZA, far: { band: [0, 0.12], kind: 'clouds' }, near: { plants: true, petals: 'petal' },
       greeting: () => ['好友都在這裡！看看大家今天過得怎麼樣。'],
       hide: ['#friendHeroHeader'],
-      float: ['#friendDetailView'],
       objects: [
         { id: 'board', label: '好友動態板', hint: '好友列表與動態', section: '#friendListView', action: 'read', change: 'flutter' },
         { id: 'fountain', label: '拜訪好友小屋', hint: '好友拜訪', href: 'friend-visits.html', action: 'greet', change: 'lit' },
