@@ -33,6 +33,7 @@
     { id: 'room-info', label: '房間資訊', selector: '.room-lobby-editor', linkOnIndex: false },
   ];
   const entries = roomEntries || config.pages;
+  const art = config.layouts?.wide?.art || config.layouts?.tall?.art;
   let navigation;
   const sections = new Map();
   for (const o of config.objects) {
@@ -93,9 +94,12 @@
       main,
       entries,
       indexLabel: key === 'rooms' && roomId ? '回自律房' : '回' + config.title,
+      scene: host,
+      art,
       keep: key === 'rooms' && roomId ? ['.room-list-panel'] : [],
       clear: key === 'rooms' ? ['target', 'invite'] : key === 'mailbox' ? ['letter', 'from'] : [],
     });
+    if (!navigation.selected) room.fit?.();
     if (key === 'mailbox' && navigation.selected === 'letter') {
       const from = new URLSearchParams(root.location.search).get('from') === 'cubbies' ? 'cubbies' : 'counter';
       const back = main.querySelector('.section-page-back');
@@ -111,6 +115,13 @@
       const back = main.querySelector('.section-page-back');
       back.href = navigation.hrefFor('roster');
       back.textContent = '← 回房間成員';
+    }
+  } else if (root.NudgeSectionPages) {
+    const back = main.querySelector('a.community-return');
+    const label = doc.querySelector('.w-hud h1')?.textContent.trim();
+    if (back && label) {
+      back.classList.remove('w-btn', 'community-return');
+      root.NudgeSectionPages.addBanner({ main, label, back, art, icon: key.startsWith('guardian-') ? 'heart' : 'users' });
     }
   }
   const arrive = new URLSearchParams(root.location.search).get('open') || config.openOnArrive;

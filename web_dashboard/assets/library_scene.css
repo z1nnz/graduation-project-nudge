@@ -109,10 +109,18 @@
 .library-more .library-tools {
   margin-top: 10px;
 }
-.library-back,
+body:not([data-library-view="week"]) .w-hud .library-back,
 body[data-library-view="week"] :is(#museumWorld, #libraryScene, #libraryTools, #libraryTools + nav, .library-more),
 body[data-growth-museum="home"] #growthStatus:empty {
   display: none;
+}
+body[data-library-view="week"] #libraryDirectory { display: none; }
+#libraryDirectory .facility-stage { height: clamp(430px,60svh,570px); }
+#libraryDirectory .library-shelf { left: 7%; right: 7%; top: 28%; }
+@media (max-width: 720px) {
+  #libraryDirectory .facility-stage { height: clamp(320px,54svh,470px); }
+  #libraryDirectory .library-shelf { grid-template-columns: repeat(6,minmax(0,1fr)); }
+  #libraryDirectory .library-book { min-width: 0; }
 }
 body[data-library-view="week"] .library-back { display: inline-flex; }
 body[data-growth-museum="home"] .facility-status {

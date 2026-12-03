@@ -27,7 +27,7 @@
     ],
     privacy: [
       { id: 'seal', label: '健康資料同意', selector: '#privacyConsent' },
-      { id: 'door', label: '匯出與刪除', selector: '#privacyRights' },
+      { id: 'door', label: '匯出與刪除', selector: '#privacyRights', icon: 'landmark' },
       { id: 'banner', label: '資料政策', selector: '.hero, .privacy-details' },
     ],
     quests: [
@@ -77,7 +77,10 @@
       main,
       entries,
       indexLabel: '回' + config.title,
+      scene: sceneHost,
+      art: config.wide?.art || config.art,
     });
+    if (!navigation.selected) room.fit?.();
     if (page === 'profile') root.NudgeProfilePage = navigation;
   }
   // The page's main control floats over the scene, usable at once.

@@ -363,8 +363,10 @@
     function fit() {
       const top = Math.max(0, stage.getBoundingClientRect().top + root.scrollY);
       const sw = stage.clientWidth || root.innerWidth;
-      const sh = Math.max(360, root.innerHeight - top);
-      stage.style.height = sh + 'px';
+      const inset = stage.closest('.section-page-scene');
+      const sh = inset ? stage.clientHeight : Math.max(360, root.innerHeight - top);
+      if (!sh) return;
+      if (!inset) stage.style.height = sh + 'px';
       const a = layout.aspect;
       let w = Math.max(sw, sh * a), h = w / a;
       const maxW = sw * (sh > sw ? 1.36 : 1.16); // phones may crop the sides a little more
@@ -382,6 +384,12 @@
         Object.assign(b.style, { left: x * 100 + '%', top: y * 100 + '%', width: rw * 100 + '%', height: rh * 100 + '%' });
       }
       const next = Math.max(0.6, Math.min(1.4, Math.min(w, h * 1.5) / 1100));
+      if (inset && npcButton) {
+        const [x] = layout.npcAt || [0.12, 0.9];
+        const half = Math.min(sw / 2, npcSize * next / 2);
+        const visibleX = Math.max(half, Math.min(sw - half, box.left + x * w));
+        npcButton.style.left = (visibleX - box.left) / w * 100 + '%';
+      }
       frame.style.setProperty('--room-scale', String(next));
       if (!player || Math.abs(next - scale) > 0.04) {
         scale = next;
@@ -535,7 +543,7 @@
     if (!media.matches) stage.classList.add('is-arriving');
 
     const api = {
-      stage, frame, dialog, body, say, openPanel, closePanel, burst, poke, announce, setBadge,
+      stage, frame, dialog, body, say, openPanel, closePanel, burst, poke, announce, setBadge, fit,
       object: id => buttons.get(id), npcButton, layout: () => current,
       destroy() {
         if (raf != null) root.cancelAnimationFrame(raf);

@@ -5,51 +5,59 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Nudge · 夥伴小鎮</title>
   <meta name="description" content="從一個做得到的下一步開始，走進 Nudge 夥伴小鎮。">
-  <link rel="stylesheet" href="assets/world_ui.css?v=3&amp;rev=2&amp;flow=1">
-  <link rel="stylesheet" href="assets/landing.css?v=3">
+  <link rel="stylesheet" href="assets/world_ui.css?v=3&amp;rev=2&amp;flow=3">
+  <link rel="stylesheet" href="assets/landing.css?v=5">
   <script defer src="assets/town_routes.js?v=7"></script>
   <script defer src="assets/town_return.js?v=2"></script>
   <script defer src="assets/sprite_player.js?v=1"></script>
   <script defer src="assets/landing.js?v=1"></script>
-  <script type="module" src="assets/landing_town.js?v=1"></script>
+  <script type="module" src="assets/landing_town.js?v=2"></script>
 </head>
 <body class="landing" data-town-gate="welcome">
   <a class="ls-skip" href="#lsTitle">跳到首頁內容</a>
   <header class="ls-top">
-    <a class="ls-brand" href="index.html">Nudge · 夥伴小鎮</a>
+    <a class="ls-brand" href="index.html"><svg aria-hidden="true"><use href="assets/town_icons.svg?v=2#sparkles"></use></svg>Nudge</a>
     <nav class="ls-nav" aria-label="快速前往">
       <a href="presentation.html">專題介紹</a>
       <a class="ls-nav-go" href="login.html">登入</a>
     </nav>
   </header>
-  <div class="ls-progress" aria-hidden="true"><i></i></div>
-
   <main id="lsMain">
-    <!-- 1. Opening: the town wakes up -->
     <section class="ls-scene ls-open" data-scene="open" aria-labelledby="lsTitle">
       <div class="ls-stage">
-        <canvas class="ls-sky" aria-hidden="true"></canvas>
-        <canvas id="landingTown" aria-hidden="true"></canvas>
-        <img class="ls-layer ls-far" data-depth="0.12" data-wide="assets/scenes/landing/far_wide.webp" data-tall="assets/scenes/landing/far_tall.webp" alt="" aria-hidden="true">
-        <img class="ls-layer ls-town" data-depth="0.3" data-wide="assets/scenes/landing/town_wide.webp" data-tall="assets/scenes/landing/town_tall.webp" alt="" aria-hidden="true">
+        <picture class="ls-gate-art" aria-hidden="true">
+          <source media="(max-width: 680px)" srcset="assets/scenes/gate/gate.webp">
+          <img src="assets/scenes/gate/gate_wide.webp" alt="" fetchpriority="high">
+        </picture>
         <div class="ls-actors" aria-hidden="true">
-          <span class="ls-actor" data-who="companion" data-path="-0.15,0.9 0.5,0.9" data-span="0.05,0.45" data-end="wave"></span>
+          <span class="ls-actor" data-who="companion" data-path="0.67,0.88 0.74,0.87" data-span="0,0.82" data-end="wave"></span>
         </div>
-        <img class="ls-layer ls-front" data-depth="0.7" data-wide="assets/scenes/landing/front_wide.webp" data-tall="assets/scenes/landing/front_tall.webp" alt="" aria-hidden="true">
+        <div class="ls-fireflies" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <div class="ls-copy ls-copy--hero">
-          <h1 id="lsTitle" tabindex="-1"><span>Nudge</span>夥伴小鎮</h1>
-          <p>在小鎮安排任務，打開 App 和夥伴一起專注。</p>
+          <h1 id="lsTitle" tabindex="-1">夥伴小鎮</h1>
+          <p>在小鎮排好這週要做的事。<br>準備好了，就打開 App 跟夥伴一起專注。</p>
           <a class="ls-cta" href="town.html">探索小鎮</a>
         </div>
       </div>
     </section>
-
+    <section class="ls-guide" id="lsPreview" aria-labelledby="lsGuideTitle">
+      <nav class="ls-destinations" aria-label="小鎮設施">
+        <h2 id="lsGuideTitle">今天想去哪裡？</h2>
+        <ul>
+          <li><svg aria-hidden="true"><use href="assets/town_icons.svg?v=2#clipboard-list"></use></svg><a href="weekly-planner.html">排這週的任務</a></li>
+          <li><svg aria-hidden="true"><use href="assets/town_icons.svg?v=2#users"></use></svg><a href="rooms.html">自習大廳</a></li>
+          <li><svg aria-hidden="true"><use href="assets/town_icons.svg?v=2#book-open"></use></svg><a href="personal.html">成長紀錄館</a></li>
+        </ul>
+      </nav>
+      <div class="ls-model-stage">
+        <img src="assets/scenes/landing/town_wide.webp" alt="" aria-hidden="true" loading="lazy">
+        <canvas id="landingTown" aria-hidden="true"></canvas>
+      </div>
+    </section>
   </main>
 
   <footer class="ls-footer">
-    <a href="weekly-planner.html">排這週的任務</a>
-    <a href="rooms.html">自習大廳</a>
-    <a href="personal.html">成長紀錄館</a>
+    <span>Nudge · 夥伴小鎮</span>
     <a href="privacy.html">隱私與資料</a>
   </footer>
 </body>

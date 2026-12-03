@@ -99,6 +99,22 @@ body[data-page="rooms"][data-section-view="roster"] .room-interaction-grid {
   display: block;
 }
 
+.room-member-tools { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-block: 4px 20px; }
+body[data-page="rooms"][data-section-view="roster"] .room-member-tools .w-btn {
+  width: auto;
+  min-height: 44px;
+  border: 1px solid #d2a27275;
+  border-radius: 5px;
+  background: #403041;
+  color: #ffe7c6;
+  box-shadow: none;
+  padding: 6px 15px;
+}
+body[data-page="rooms"][data-section-view="roster"] .room-member-tools [data-safety-room-manage] {
+  background: #f1bd77;
+  color: #281725;
+}
+
 [data-room-moderation] form, [data-room-moderation] label { display: grid; gap: 8px; }
 [data-room-moderation] form { gap: 16px; max-width: 420px; }
 body[data-page="rooms"]:not([data-section-view="create"], [data-section-view="room-info"]) .room-lobby-editor {

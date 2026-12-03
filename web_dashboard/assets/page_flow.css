@@ -3,6 +3,62 @@
   --flow-line: color-mix(in srgb, var(--w-frame) 42%, transparent);
 }
 
+body.w-page:has(.section-page-header, .section-page-directory) {
+  background: radial-gradient(ellipse at 76% 15%, #5030434d, transparent 40rem), #211823 !important;
+}
+
+body.w-page:has(.section-page-header, .section-page-directory) > .w-hud {
+  gap: clamp(12px, 2.4vw, 28px);
+  background: #211823;
+  border-bottom: 1px solid #ba885641;
+  padding-inline: max(16px, calc((100% - 1120px) / 2));
+  padding-block: 10px;
+  color: #ffdeb0;
+}
+
+body.w-page:has(.section-page-header, .section-page-directory) > .w-hud > a[data-town-return] {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+body.w-page:has(.section-page-header, .section-page-directory) > .w-hud h1 {
+  color: #f7e4c6;
+  font-size: clamp(16px, 2.3vw, 23px);
+}
+
+body.w-page:has(.section-page-repeated-title) > .w-hud .sfx-toggle { margin-inline-start: auto; }
+
+body.w-page:has(.section-page-header, .section-page-directory) :is(main.w-main, main.w-main.main) {
+  padding-block-start: 12px;
+}
+
+body.w-page:has(.section-page-header, .section-page-directory) .ai-navigator:not(#questBoardAssistant .ai-navigator) {
+  display: none;
+}
+
+body[data-section-view] .w-main :is([data-section-content], [data-room-moderation]) {
+  line-height: 1.65;
+}
+
+body[data-section-view] .w-main > :not(.section-page-header) {
+  padding-inline: clamp(0px, 3.3vw, 40px);
+}
+
+body[data-section-view] .w-main .button.primary {
+  background: #efbd75;
+  border: 1px solid #f8cd8a;
+  color: #241722;
+  box-shadow: none;
+}
+
+body[data-section-view] .w-main :is(.button.ghost, .w-btn) {
+  box-shadow: none;
+}
+
 body .w-main :is(.hero, .panel, .page-section, .metric-grid, .insight-strip) {
   animation: none;
 }
@@ -96,6 +152,27 @@ body .w-main .mailbox-letter a {
   text-decoration: none;
 }
 body .w-main .mailbox-letter a:hover { color: var(--w-gold); }
+
+body[data-page="mailbox"][data-section-view="letter"] .w-main [data-mailbox-letter],
+body[data-page="privacy"][data-section-view="door"] .w-main #privacyRights,
+body[data-page="privacy"][data-section-view="seal"] .w-main #privacyConsent {
+  --w-ink: #362331;
+  --w-ink-soft: #6e4c47;
+  --muted: #644844;
+  background: linear-gradient(108deg,#fff1d3,#eed9b5) !important;
+  color: var(--w-ink) !important;
+  border-block-start: 3px solid #c89458 !important;
+  border-block-end: 0 !important;
+  padding: clamp(20px, 4vw, 40px) !important;
+  box-shadow: 0 16px 35px #170d1666 !important;
+}
+
+body[data-page="privacy"] .w-main :is(#privacyRights, #privacyConsent) :is(p, small) { color: var(--w-ink); }
+body[data-page="privacy"] .w-main :is(#privacyRights, #privacyConsent) a:not(.w-btn,.button) { color: #73411f; }
+body[data-page="privacy"] .w-main :is(#privacyRights, #privacyConsent) .button-row { margin-block: 12px; }
+body[data-page="mailbox"] .w-main [data-mailbox-letter] h3 { margin-top: 0; font: 400 27px/1.2 var(--w-pixel); }
+body[data-page="mailbox"] .w-main [data-mailbox-letter] .social-badge.is-muted { background: #502b3a19; color: #513444; }
+body[data-page="mailbox"] .w-main [data-mailbox-letter] .social-actions :is(button, a) { min-height: 44px; }
 
 body.world-page[data-page="home"] .w-main :is(.quest-board-feature, .quest-board-more, .quest-board-slips a, .quest-board-more-links a) {
   background: transparent !important;

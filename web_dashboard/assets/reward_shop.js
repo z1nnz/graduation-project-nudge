@@ -115,12 +115,14 @@
     const el = doc.createElement('article');
     el.className = 'store-item';
     el.dataset.itemKey = item.itemKey;
+    const info = doc.createElement('div');
+    info.className = 'store-item-info';
     if (item.owned) el.dataset.owned = '1';
     if (item.endTime) {
       const badge = doc.createElement('span');
       badge.className = 'expires-badge';
       badge.textContent = `限時到 ${new Date(item.endTime * 1000).toLocaleDateString('zh-TW')}`;
-      el.appendChild(badge);
+      info.appendChild(badge);
     }
     const tag = doc.createElement('span');
     tag.className = 'store-price';
@@ -153,7 +155,11 @@
     note.setAttribute('role', 'status');
     const saved = state.notes.get(item.itemKey);
     if (saved) { note.textContent = saved.text; note.dataset.tone = saved.tone; }
-    el.append(imageFor(item), tag, description, button, note);
+    const artwork = doc.createElement('figure');
+    artwork.className = 'store-item-art';
+    artwork.append(imageFor(item));
+    info.append(tag, description, button, note);
+    el.append(artwork, info);
     return el;
   }
 
@@ -199,7 +205,8 @@
   }
   root.NudgeRewardShop = Object.freeze({ selectTab, tab: () => state.tab, balance });
   if (state.tab) {
-    els('storeDirectory').hidden = true;
+    doc.body.dataset.sectionView = itemKey ? 'product' : 'catalog';
+    els('storeEntrance').hidden = true;
     els('storeShelf').hidden = false;
     els('storeScene').hidden = true;
     els('storeLedger').hidden = true;

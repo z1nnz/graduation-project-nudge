@@ -5,7 +5,7 @@
  * Colours and fonts come only from the tokens below; do not hard-code new
  * ones in page CSS. The old starry background is not used any more.
  */
-@import url("page_flow.css?v=1");
+@import url("page_flow.css?v=2");
 
 @font-face {
   font-family: "Cubic11";

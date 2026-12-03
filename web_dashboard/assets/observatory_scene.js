@@ -16,7 +16,9 @@
     for(const item of main.children)item.dataset.sectionHidden='';
     main.prepend(dayView);
   }else if(role==='observatory'&&root.NudgeSectionPages){
-    navigation=root.NudgeSectionPages.mount({main,indexLabel:'回天文台',entries:[
+    const host=scene.stage.closest('.facility-inline-scene');
+    main.append(host);
+    navigation=root.NudgeSectionPages.mount({main,indexLabel:'回天文台',scene:host,art:'assets/scenes/observatory/observatory_wide.webp',entries:[
       {id:'demo',label:'試用虛擬裝置',selector:'.observatory-demo, .observatory-devices, .observatory-controls'},
       {id:'devices',label:'我的裝置',selector:'.device-bindings'},
       {id:'achievements',label:'成就星圖',href:'achievements.html'},

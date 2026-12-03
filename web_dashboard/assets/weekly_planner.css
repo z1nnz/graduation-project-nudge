@@ -1,102 +1,69 @@
-.planner-hero { grid-template-columns: 180px 1fr; }
-.planner-layout { display: grid; grid-template-columns: minmax(190px, 230px) minmax(0, 1fr); grid-template-areas: 'tray days'; gap: 18px; margin-top: 24px; }
-.planner-tray, .planner-day { background: #271e30ed; border: 2px solid #866047; border-radius: 18px; padding: 18px; }
-.planner-tray h2, .planner-day h3 { margin-top: 0; color: #ffe4a3; }
-.planner-tray label { display: block; margin: 14px 0 8px; }
-.planner-add { display: grid; gap: 8px; }
-.planner-add input, .planner-task select { width: 100%; color: #fff2d5; background: #35273b; border: 2px solid #b18b65; padding: 10px; border-radius: 8px; font: inherit; }
-.planner-task-list, .planner-day-list { display: grid; gap: 9px; min-height: 30px; }
-.planner-task { padding: 12px; border: 1px solid #ad8366; background: #463246; border-radius: 11px; }
-.planner-task[draggable='true'] { cursor: grab; }
-.planner-task strong { display: block; overflow-wrap: anywhere; }
-.planner-task label { font-size: .75rem; color: #ffdd99; }
-.planner-task select { margin-top: 5px; }
-.planner-task small { color: #d4c3b4; }
-.planner-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; grid-area: days; }
+body[data-page="weekly-planner"] .story-world {
+  background: radial-gradient(ellipse at 65% 4%,#463042,transparent 46rem), #211823;
+}
+
+body[data-page="weekly-planner"] .planner-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-height: 206px;
+  padding: clamp(20px, 5vw, 44px);
+  gap: 16px;
+  border: 0;
+  border-bottom: 1px solid #bf8c54;
+  border-radius: 0;
+  box-shadow: none;
+  background: linear-gradient(90deg,#281b28f2 16%,#281b28c4 48%,#281b283d 100%), url('scenes/board/board_wide_mid.webp') 66% 47% / cover;
+}
+.planner-hero > img { grid-column: 2; grid-row: 1; width: 90px; height: 90px; object-fit: contain; image-rendering: pixelated; align-self: end; }
+.planner-hero > div { grid-column: 1; grid-row: 1; }
+.planner-hero h1 { margin: 0; color: #fff0d5; font: 400 clamp(29px, 4.7vw, 59px)/1.18 var(--w-pixel); }
+.planner-hero p { margin: 8px 0 0; color: #ffe8cf; }
+.planner-hero .story-status { margin: 8px 0 0; padding: 3px 0; background: none; border: 0; color: #ffdca9; }
+.planner-hero .story-status:empty { display: none; }
+#plannerLogin { display: inline-flex; align-items: center; min-height: 44px; margin-top: 12px; }
+body[data-page="weekly-planner"] .story-button { border: 1px solid #f6cc91; border-radius: 5px; background: #efbd75; }
+body[data-page="weekly-planner"] .story-button-secondary { background: #3c2e3c; color: #fff1db; border-color: #bd8c60; }
+
+#plannerWorkspace { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; }
+.planner-header { padding-bottom: 13px; border-bottom: 1px solid #bd8c6073; }
+.planner-header .story-eyebrow { color: #f3ceb0; font-size: 15px; letter-spacing: 0; }
+.planner-layout { display: grid; grid-template-columns: minmax(190px, .28fr) minmax(0, 1fr); grid-template-areas: 'tray days'; gap: 22px; margin-top: 24px; }
 .planner-tray { grid-area: tray; }
-.planner-day { min-height: 250px; padding: 12px; }
-.planner-day.is-dragover { outline: 3px solid #ffce78; }
-.planner-day h3 { font-size: 1rem; }
-.planner-day p { color: #dec4b8; font-size: .8rem; }
-.planner-day .planner-warning { color: #ffcb72; }
-@media (max-width: 1200px) {
+.planner-tray h2 { margin: 0 0 14px; color: #fff0d5; font: 400 22px/1.2 var(--w-pixel); }
+.planner-tray label { display: block; margin-block: 10px 6px; }
+.planner-add { display: grid; gap: 8px; }
+.planner-add input, .planner-task select { width: 100%; min-height: 44px; padding: 7px; border: 1px solid #8c675e; border-radius: 4px; background: #f9e9cc; color: #382125; font: inherit; }
+.planner-task select { min-width: 0; margin-top: 4px; }
+.planner-task[draggable='true'] { cursor: grab; }
+.planner-task { padding-block: 11px; border-bottom: 1px solid #ad806252; }
+.planner-task strong { display: block; overflow-wrap: anywhere; }
+.planner-task label, .planner-task small { color: inherit; font-size: .8rem; }
+.planner-task.is-placed { animation: planner-settle .26s ease-out; }
+@keyframes planner-settle { from { translate: 0 -6px; opacity: .5; } }
+.planner-days { grid-area: days; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); min-height: 300px; background: #f5e5c7; color: #332125; }
+.planner-day { min-width: 0; padding: 12px 10px; border-inline-start: 1px solid #a276634a; }
+.planner-day:first-child { border-inline-start: 0; }
+.planner-day h3 { margin: 0; padding-bottom: 9px; border-bottom: 1px solid #aa8367;
+  color: #48292b; font: 400 20px/1.1 var(--w-pixel); }
+.planner-day h3 span { display: block; margin-top: 5px; font: .8rem var(--w-text); white-space: nowrap; }
+.planner-day p { color: #654638; font-size: 13px; }
+.planner-day .planner-warning { color: #8f3e28; }
+.planner-day.is-dragover { outline: 2px inset #a66130; background: #ffe8ac; }
+.planner-day-nav { display: none; }
+[data-page="weekly-planner"] [hidden] { display: none !important; }
+
+@media (max-width: 1160px) {
   .planner-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'days' 'tray'; }
 }
 @media (max-width: 800px) {
-  .planner-days { grid-template-columns: minmax(0, 1fr); }
+  .planner-layout { margin-top: 10px; }
+  .planner-hero > img { width: 52px; height: 54px; }
+  .planner-days { grid-template-columns: minmax(0, 1fr); min-height: 150px; }
   .planner-days [data-selected="false"] { display: none; }
-  .planner-day { min-height: 132px; }
+  .planner-day { border: 0; padding: 17px; }
+  .planner-day-nav { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin-top: 10px; border-bottom: 1px solid #ad80627d; }
+  .planner-day-nav button { min-height: 44px; padding: 0; color: #ffe4b5; background: transparent; border: 0; }
+  .planner-day-nav button[aria-pressed="true"] { color: #2c1a22; background: #efbd75; border-radius: 5px 5px 0 0; }
 }
 
-/* ---------- the week as notes pinned to the commission board ---------- */
-body[data-page="weekly-planner"] .story-world {
-  background: linear-gradient(180deg, rgb(27 21 34 / 0.35), rgb(27 21 34 / 0.55)), url('scenes/board/board_wide.webp') center 30% / cover fixed;
-  image-rendering: pixelated;
-}
-@media (max-aspect-ratio: 21/20), (max-width: 859px) {
-  body[data-page="weekly-planner"] .story-world { background-image: linear-gradient(180deg, rgb(27 21 34 / 0.3), rgb(27 21 34 / 0.5)), url('scenes/board/board_wide.webp'); background-position: 42% 0; background-attachment: scroll; }
-}
-body[data-page="weekly-planner"] .story-hero,
-body[data-page="weekly-planner"] .story-panel {
-  background: repeating-linear-gradient(0deg, #8a5a34 0 22px, #7a4a28 22px 24px);
-  border: 6px solid #4a2a16; border-radius: 6px; box-shadow: 0 10px 0 #2a1600, inset 0 0 0 4px #b08a4f;
-}
-body[data-page="weekly-planner"] .story-hero h1,
-body[data-page="weekly-planner"] .planner-tray h2 { font-family: var(--w-pixel, sans-serif); font-weight: 400; color: #ffe3a4; text-shadow: 0 3px 0 #2a1600; }
-body[data-page="weekly-planner"] .story-hero p,
-body[data-page="weekly-planner"] .story-note { color: #fff3d6; text-shadow: 0 1px 0 #2a1600; }
-
-/* each day is a parchment note with a pin */
-.planner-day, .planner-tray {
-  position: relative; background: linear-gradient(180deg, #fff6e3, #f0dcb6); color: #3a1d0c;
-  border: 2px solid #8a5a34; border-radius: 2px; box-shadow: 0 5px 0 rgb(0 0 0 / 0.35);
-}
-.planner-day { rotate: -1.2deg; padding-top: 22px; }
-.planner-day:nth-child(even) { rotate: 1.1deg; }
-.planner-day:nth-child(3n) { rotate: -0.4deg; }
-.planner-day::before, .planner-tray::before {
-  content: ""; position: absolute; left: 50%; top: 6px; width: 12px; height: 12px; translate: -50% 0; border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #ff8a7a, #c0392b 60%, #7a1d12); box-shadow: 0 2px 0 rgb(0 0 0 / 0.4);
-}
-.planner-day h3, .planner-tray h3 { color: #6b3f22; font-family: var(--w-pixel, sans-serif); font-weight: 400; }
-.planner-day p { color: #6b4a2a; }
-.planner-day .planner-warning { color: #c0392b; }
-.planner-day.is-dragover { outline: 3px dashed #c4710b; rotate: 0deg; scale: 1.03; }
-/* tasks are small sticky slips */
-.planner-task { background: #ffe9a8; color: #3a1d0c; border: 1px solid #c4a050; border-radius: 1px; box-shadow: 0 2px 0 rgb(0 0 0 / 0.2); }
-.planner-task small, .planner-task label { color: #6b4a2a; }
-.planner-add input, .planner-task select { color: #3a1d0c; background: #fffaf0; border: 2px solid #8a5a34; }
-.planner-task.is-placed { animation: planner-pin 0.35s steps(4); }
-@keyframes planner-pin { from { translate: 0 -14px; rotate: 6deg; } }
-@media (prefers-reduced-motion: reduce) {
-  .planner-task.is-placed { animation: none; }
-}
-/* the intro is a slim sign so the seven notes are on the first screen */
-body[data-page="weekly-planner"] .planner-hero { grid-template-columns: auto 1fr; gap: 16px; padding: 14px 20px; margin-top: 16px; }
-body[data-page="weekly-planner"] .planner-hero h1 { font-size: clamp(22px, 2.6vw, 32px); margin: 2px 0 6px; }
-body[data-page="weekly-planner"] .planner-hero p:not(.story-status) { font-size: 14px; margin: 0 0 6px; }
-body[data-page="weekly-planner"] .planner-guide { display: block; object-fit: contain; image-rendering: pixelated; }
-body[data-page="weekly-planner"] .story-status { padding: 6px 10px; font-size: 14px; }
-body[data-page="weekly-planner"] .story-status:empty { display: none; }
-body[data-page="weekly-planner"] .story-panel { margin-top: 14px; }
-body[data-page="weekly-planner"] [hidden] { display: none !important; }
-.planner-tray .story-empty { color: #6b4a2a; }
-.planner-day-nav { display: none; }
-.planner-task-list { margin-top: 14px; }
-.planner-task select { min-width: 0; padding-inline: 4px; }
-.planner-header .story-eyebrow { color: #fff3d6; }
-#plannerLogin { display: inline-flex; margin-top: 8px; }
-@media (max-width: 800px) {
-  .planner-day-nav { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 12px; }
-  .planner-day-nav button { min-height: 44px; padding: 0; font: inherit; color: #ffe4a3;
-    background: #4a2a16; border: 1px solid #c9934f; border-radius: 8px; cursor: pointer; }
-  .planner-day-nav button[aria-pressed="true"] { color: #3a2115; background: #ffd76e; border-color: #fff0b4; font-weight: 800; }
-  .planner-day-nav button:focus-visible { outline: 2px solid #fff0b4; outline-offset: 2px; }
-  .planner-layout { margin-top: 12px; }
-  .planner-day:nth-child(n) { rotate: none; }
-  .planner-guide { width: 52px; height: 52px; }
-  body[data-page="weekly-planner"] .planner-hero { gap: 10px; padding-inline: 12px; }
-}
-
-body[data-page="weekly-planner"] #trayTitle { font: 700 1.08rem/1.4 system-ui, sans-serif; color: #4a2a16; margin: 0; text-shadow: none; }
-.planner-day h3 span { display: block; font: 0.78rem system-ui, sans-serif; margin-top: 3px; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .planner-task.is-placed { animation: none; } }

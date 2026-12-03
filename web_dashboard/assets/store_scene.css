@@ -1,6 +1,7 @@
 /* General store: purse HUD, shelf slots and the cash box ledger. */
 .store-main { padding: 0; }
 .store-shelf { margin-block-end: 24px; }
+.store-shelf-heading { --section-scene: url("scenes/store/store_wide_mid.webp"); }
 .store-hud { display: flex; align-items: center; gap: 12px; }
 body[data-page="operations"] .w-hud .store-purse.hero-card {
   background: var(--w-parchment);
@@ -43,18 +44,31 @@ body[data-page="operations"] .store-slots { display: block; }
 
 .store-item {
   display: grid;
-  max-width: 40rem;
-  justify-items: start;
-  gap: 12px;
-  padding-block: 12px;
+  grid-template-columns: minmax(180px, 1fr) minmax(0, .85fr);
+  align-items: center;
+  gap: clamp(20px, 5vw, 68px);
+  padding-block: 14px;
 }
 
-.store-item > img {
-  width: min(180px, 100%);
-  height: 180px;
+.store-item-art {
+  margin: 0;
+  display: grid;
+  place-items: center;
+  min-height: 280px;
+  background: radial-gradient(ellipse, #78504f, #483042 55%, transparent 75%);
+}
+
+.store-item-art img {
+  width: min(260px, 90%);
+  height: 220px;
   object-fit: contain;
   image-rendering: pixelated;
+  filter: drop-shadow(0 9px 12px #180d14b0);
 }
+
+.store-item-info { display: grid; justify-items: start; gap: 12px; }
+.store-item-info .store-price { font: 400 30px/1.15 var(--w-pixel); }
+.store-item-info .store-desc { margin: 0 0 10px; }
 
 .store-item .shop-btn { width: auto; }
 .store-item .shop-note { margin: 0; color: var(--w-parchment); }
@@ -80,9 +94,12 @@ body[data-page="operations"] .store-slots { display: block; }
 .store-ledger-line { font-size: 18px; margin: 0; }
 .store-ledger-line strong { font: 26px var(--w-pixel); color: var(--w-gold-deep); }
 .store-ledger-rules { margin: 0; padding-left: 20px; line-height: 1.7; }
-.store-shelf[hidden],
+.store-shelf[hidden], #storeEntrance[hidden],
 .store-ledger[hidden] { display: none !important; }
 @media (max-width: 520px) {
+  .store-item { grid-template-columns: 1fr; gap: 8px; }
+  .store-item-art { min-height: 180px; }
+  .store-item-art img { height: 176px; }
   .store-hud h1 { font-size: 18px; white-space: nowrap; }
   body[data-page="operations"] .w-hud .store-purse.hero-card { font-size: 16px; padding: 3px 10px; }
 }
