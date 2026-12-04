@@ -123,7 +123,7 @@
 
         const queueLedger = async (eventType) => {
           if (typeof window.queueWebStandaloneFocusLedgerEvent !== 'function') {
-            throw new Error('Activity Ledger 尚未載入，請稍後再試。');
+            throw new Error('活動紀錄還沒載入好，請稍後再試。');
           }
           await window.queueWebStandaloneFocusLedgerEvent({
             sessionId,
@@ -205,7 +205,7 @@
               watchCompletedReceipt(sessionId);
             }
           } catch (error) {
-            message = error.message || '活動已停止，但 Ledger 尚未保存。';
+            message = error.message || '活動已停止，但紀錄還沒存好。';
             color = 'var(--w-red)';
             settlement.hidden = true;
           }

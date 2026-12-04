@@ -14,7 +14,7 @@
   if(['letter','capsules'].includes(kind)){
    const form=host.querySelector('form');if(form&&!form.querySelector('.journal-writing')){const desk=el('canvas',null,{class:'journal-writing',width:128,height:72,'aria-hidden':'true'});form.prepend(desk);life.addDesk(desk);}
    const reply=[...host.querySelectorAll('p[role=status]')].map(n=>n.textContent).find(s=>s.startsWith('已封存。伺服器現在時間'))||'';if(reply&&reply!==seenReply){seenReply=reply;life.stamp();}
-   life.setReady(kind==='capsules'&&source?.textContent.startsWith('已同步本人私有清單')&&!!host.querySelector('[data-capsule-state=opened]'));
+   life.setReady(kind==='capsules'&&source?.textContent.startsWith('已讀取你的膠囊')&&!!host.querySelector('[data-capsule-state=opened]'));
   }
  }
  const observer=new MutationObserver(sync),observe=()=>{observer.observe(main,{childList:true,subtree:true,characterData:true});sync();};observe();

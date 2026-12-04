@@ -53,7 +53,7 @@
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background: linear-gradient(0deg, #211823, transparent 12%);
+  background: linear-gradient(0deg, #211823, transparent 6%);
 }
 
 .section-page-scene > :is(.room-stage, .facility-stage) {

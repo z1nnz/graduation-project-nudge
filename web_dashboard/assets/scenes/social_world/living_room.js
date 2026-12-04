@@ -99,10 +99,11 @@
         companion = el('span', 'living-companion');
         companion.setAttribute('aria-hidden', 'true');
         room.frame.append(companion);
+        room.frame.addEventListener('room-fit', draw);
       }
       sprite?.destroy?.();
       try {
-        sprite = root.NudgeSpritePlayer.characterPlayer(companion, companionId, { animation: 'idle', size: 88 });
+        sprite = root.NudgeSpritePlayer.characterPlayer(companion, companionId, { animation: 'idle', size: 108 });
       } catch { sprite = null; }
       position = layoutPoint(key || room.layout());
       draw();
@@ -110,7 +111,7 @@
     function draw() {
       if (!companion || !position) return;
       companion.style.left = `${position.x * 100}%`;
-      companion.style.top = `${position.y * 100}%`;
+      companion.style.top = `${Math.min(position.y, room.frame.roomFloor || 1) * 100}%`;
       companion.style.zIndex = String(Math.round(position.y * 100) + 1);
     }
     function rectOf(object) {

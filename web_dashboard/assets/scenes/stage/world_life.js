@@ -278,16 +278,17 @@
         delete pNode.dataset.kind;
         player = root.NudgeAvatarLayers.create(pNode, { look: root.NudgeAvatarLayers.loadLook(), scale, animation: config.idle || 'idle' });
       } else {
-        player = companionActor(pNode, { size: Math.round(112 * Math.max(0.7, roomScale)), animation: config.idle || 'idle' });
+        player = companionActor(pNode, { size: Math.round(112 * Math.max(0.9, roomScale)), animation: config.idle || 'idle' });
       }
     }
     function place(node, p) {
       node.style.left = p[0] * 100 + '%';
-      node.style.top = p[1] * 100 + '%';
+      node.style.top = Math.min(p[1], frame.roomFloor || 1) * 100 + '%';
       node.style.zIndex = String(Math.round(p[1] * 100));
     }
     buildPlayer();
     place(pNode, at);
+    frame.addEventListener('room-fit', () => place(pNode, at));
     const pet = config.pet && root.NudgePets ? root.NudgePets.follow(actors, () => at, { reduced }) : null;
 
     // ---- walking ----

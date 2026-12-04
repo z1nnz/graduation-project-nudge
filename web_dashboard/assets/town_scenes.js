@@ -135,7 +135,7 @@
   }
 
   async function queueFocus(eventType, session) {
-    if (typeof root.queueWebStandaloneFocusLedgerEvent !== 'function') throw new Error('Activity Ledger 尚未載入，請稍後再試。');
+    if (typeof root.queueWebStandaloneFocusLedgerEvent !== 'function') throw new Error('活動紀錄還沒載入好，請稍後再試。');
     await root.queueWebStandaloneFocusLedgerEvent({
       sessionId: session.sessionId,
       eventType,

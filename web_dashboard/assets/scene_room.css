@@ -245,3 +245,4 @@ html:has(.room-stage), body:has(.room-stage) { overflow-x: hidden; }
 
 [data-page="privacy"] [data-object="door"] .room-sign { top: 38%; }
 [data-page="privacy"] [data-object="banner"] .room-sign { top: 8%; }
+.room-glow { pointer-events: none; }

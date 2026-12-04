@@ -40,10 +40,10 @@
       unsubscribeReceipt = null;
       element('dailyActivityFeedback').textContent = user ? '正在讀取活動確認' : '登入後查看雲端活動確認';
       if (!user) {
-        render('先登入，讓夥伴認識今天的你', '登入後只讀取你自己的日常任務。', '登入帳號', 'login.html', '尚未登入');
+        render('先登入，讓夥伴認識今天的你', '登入後會顯示你自己的任務。', '登入帳號', 'login.html', '尚未登入');
         return;
       }
-      render('正在整理你的下一步', '讀取個人清單中，不會自動完成或開始任何活動。', '開啟個人工作台', 'planet.html', '讀取中');
+      render('正在整理你的下一步', '正在讀取你的任務清單。', '開啟個人工作台', 'planet.html', '讀取中');
       unsubscribeReceipt = root.firebase.firestore().collection('activity_receipts')
         .where('actorUserId', '==', user.uid).orderBy('verifiedAt', 'desc').limit(1)
         .onSnapshot({ includeMetadataChanges: true }, snapshot => {
@@ -52,7 +52,7 @@
           const feedback = doc && !snapshot.metadata.hasPendingWrites
             ? root.NudgeConfirmedActivityFeedback.parse(doc.id, doc.data(), user.uid) : null;
           element('dailyActivityFeedback').textContent =
-            `${feedback ? feedback.label : '尚無可顯示的活動確認'}。${snapshot.metadata.fromCache ? '快取資料，等待網路更新。' : ''}獎勵以獎勵帳本為準。`;
+            `${feedback ? feedback.label : '尚無可顯示的活動確認'}。${snapshot.metadata.fromCache ? '這是上次的內容，連上網路後會更新。' : ''}`;
         }, () => {
           if (ownGeneration === generation) element('dailyActivityFeedback').textContent = '活動確認暫時無法讀取';
         });
@@ -65,7 +65,7 @@
         const action = resolve(snapshot.data().tasks);
         render(action.title, action.detail, action.button, 'planet.html',
           snapshot.metadata.hasPendingWrites ? '本機清單變更，等待同步確認' :
-          snapshot.metadata.fromCache ? '快取清單，等待網路確認' : '已讀取雲端清單；獎勵另由 Cloud 驗證');
+          snapshot.metadata.fromCache ? '快取清單，等待網路確認' : '清單已更新；獎勵會另外確認');
       }, () => {
         if (ownGeneration !== generation) return;
         render('暫時無法讀取清單', '目前不顯示上一個帳號的任務；請確認網路或重新登入。', '重新登入', 'login.html', '讀取失敗');

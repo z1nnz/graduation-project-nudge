@@ -2,7 +2,7 @@
   "use strict";
   const get = id => document.getElementById(id);
   const query = new URLSearchParams(location.search);
-  const recipientId = query.get("to");
+  const chosenId = query.get("to");
   const roomId = query.get("room");
   const fromLetter = query.get("card");
   const form = get("thanksForm");
@@ -80,7 +80,13 @@
       if (uid !== account) return;
       await refresh();
       if (uid !== account) return;
-      if (action === "send") { form.reset(); get("thanksPreview").src = path(form.elements.pattern.value); compose.hidden = true; }
+      if (action === "send") {
+        const name = form.elements.to.selectedOptions[0]?.textContent || "對方";
+        form.elements.text.value = "";
+        form.hidden = true;
+        get("thanksDone").firstElementChild.textContent = "感謝卡已經寄給「" + name + "」，對方會在信箱看到。";
+        get("thanksDone").hidden = false;
+      }
       status.textContent = {send:"感謝卡已寄出。",save:"已收藏到卡片冊。",delete:"已刪除卡片。"}[action] || "";
     } catch (error) {
       if (uid !== account) return;
@@ -98,8 +104,28 @@
   form.elements.template.addEventListener("change", () => { if (form.elements.template.value) form.elements.text.value = form.elements.template.value; });
   form.addEventListener("submit", event => {
     event.preventDefault();
-    void run("send", { recipientId, ...(roomId ? { roomId } : {}), pattern: form.elements.pattern.value, text: form.elements.text.value });
+    void run("send", { recipientId: form.elements.to.value, ...(roomId ? { roomId } : {}), pattern: form.elements.pattern.value, text: form.elements.text.value });
   });
+  get("thanksDone").lastElementChild.addEventListener("click", () => { get("thanksDone").hidden = true; form.hidden = false; status.textContent = ""; });
+
+  // Without ?to= the person picks one of their friends here.
+  async function loadRecipients(account) {
+    const named = async id => (await db.collection("public_profiles").doc(id).get().catch(() => null))?.data()?.nickname;
+    let people;
+    if (chosenId && chosenId !== account && /^[^/]{1,180}$/.test(chosenId)) {
+      people = [{ id: chosenId, name: await named(chosenId) || "這位夥伴" }];
+    } else {
+      const friends = await db.collection("users").doc(account).collection("friends").get().catch(() => ({ docs: [] }));
+      people = await Promise.all(friends.docs.map(async doc => ({ id: doc.id, name: await named(doc.id) || doc.data().name || "好友" })));
+    }
+    if (uid !== account) return;
+    form.elements.to.replaceChildren(...(people.length === 1 ? [] : [new Option("選一位好友", "")]), ...people.map(person => new Option(person.name, person.id)));
+    get("thanksRecipient").textContent = chosenId && people.length ? "寫給 " + people[0].name : "送感謝卡";
+    get("thanksTo").hidden = Boolean(chosenId && people.length);
+    get("thanksNobody").hidden = people.length > 0;
+    form.hidden = people.length === 0;
+    compose.hidden = false;
+  }
   function start() {
     if (subscription || typeof firebase === "undefined" || !firebase.apps.length) return;
     subscription = firebase.auth().onAuthStateChanged(async user => {
@@ -107,18 +133,12 @@
       uid = user?.uid;
       form.reset();
       compose.hidden = true;
+      get("thanksDone").hidden = true;
       get("thanksInbox").replaceChildren();
       get("thanksAlbum").replaceChildren();
       if (!uid) return;
       await run();
-      if (recipientId && recipientId !== uid && /^[^/]{1,180}$/.test(recipientId)) {
-        const account = uid;
-        const info = await db.collection("public_profiles").doc(recipientId).get().catch(() => null);
-        if (uid !== account) return;
-        const name = info?.data()?.nickname || info?.data()?.displayName || "這位夥伴";
-        get("thanksRecipient").textContent = "寫給 " + name;
-        compose.hidden = false;
-      }
+      await loadRecipients(uid);
     });
   }
   document.addEventListener("firebase-ready", start);

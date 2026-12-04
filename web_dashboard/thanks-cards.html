@@ -18,7 +18,10 @@
     <p id="thanksStatus" role="status">登入後可查看你的感謝卡。</p>
     <section class="w-parchment" id="thanksCompose" hidden>
       <h2 id="thanksRecipient">送感謝卡</h2>
+      <p id="thanksNobody" hidden>你還沒有好友，所以還沒有人可以寄。<a class="w-btn" href="friend.html?view=add">去加好友</a></p>
+      <div id="thanksDone" role="status" hidden><p></p><button class="w-btn" type="button">再寄一張</button></div>
       <form id="thanksForm">
+        <label id="thanksTo">寄給誰 <select name="to" required></select></label>
         <label>卡片樣式 <select name="pattern" required></select></label>
         <img id="thanksPreview" width="240" height="160" alt="卡片預覽">
         <label>套用句型 <select name="template">

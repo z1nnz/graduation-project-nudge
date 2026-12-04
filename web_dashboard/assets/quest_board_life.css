@@ -1,6 +1,6 @@
 /* Commission hall 2.0 (quest_board_life.js). */
 .qbl-notes { position: absolute; z-index: 60; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6%; pointer-events: none; }
-.qbl-note { position: relative; background: #f6e7c8; border: 2px solid #8a5a34; box-shadow: 2px 3px 0 #3a2216; padding: 10% 6% 6%; transform: rotate(var(--qbl-tilt)); display: grid; align-content: start; gap: 2px; overflow: hidden; font-size: clamp(8px, 1.1cqw, 12px); color: #2a1a14; min-height: 3em; }
+.qbl-note { position: relative; background: #f6e7c8; border: 2px solid #8a5a34; box-shadow: 2px 3px 0 #3a2216; padding: 10% 6% 6%; transform: rotate(var(--qbl-tilt)); display: grid; align-content: start; gap: 2px; overflow: hidden; font-size: clamp(12px, 1.1cqw, 14px); color: #2a1a14; min-height: 3em; }
 .qbl-note.is-empty { color: #8a6a4a; grid-column: 1 / -1; text-align: center; }
 .qbl-pin { position: absolute; left: calc(50% - 4px); top: 2px; width: 8px; height: 8px; background: #d8452e; box-shadow: inset -2px -2px 0 #8a2a1a; z-index: 2; }
 .qbl-title { line-height: 1.2; }
@@ -32,3 +32,5 @@
   .qbl-note, .qbl-stamp, .qbl-step.is-flag::after, .qbl-envelope, .qbl-slip.is-given, .qbl-fly { animation: none !important; }
   .qbl-slip.is-given { opacity: 1; }
 }
+body.world-page .room-stage .qbl-slip { bottom: 42%; left: 50%; background: #f6e7c8 !important; border: 2px solid #8a5a34 !important; border-radius: 6px; color: #2a1a14 !important; box-shadow: 3px 4px 0 #3a2216 !important; }
+body.world-page .room-stage .qbl-slip * { color: #2a1a14 !important; }

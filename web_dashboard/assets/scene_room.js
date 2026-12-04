@@ -290,7 +290,7 @@
         const node = el('span', { class: 'room-walker' });
         crowd.append(node);
         let wp = null;
-        try { wp = root.NudgeSpritePlayer.characterPlayer(node, w.id, { animation: 'idle', size: Math.round(64 * scale) }); } catch { wp = null; }
+        try { wp = root.NudgeSpritePlayer.characterPlayer(node, w.id, { animation: 'idle', size: Math.round(64 * peopleScale()) }); } catch { wp = null; }
         return { ...w, node, player: wp, seg: 0, t: (i * 0.37) % 1, rest: 0, anim: '' };
       });
     }
@@ -323,10 +323,12 @@
 
     // ---- layout: art, object spots and life for wide or tall screens ----
     let current = null, layout = null, scale = 1;
+    // On a phone the art shrinks a lot; the people in it stay big enough to see.
+    const peopleScale = () => Math.max(scale, 0.9);
     function buildNpc() {
       if (!npcButton) return;
       player?.destroy?.();
-      const size = Math.round(npcSize * scale);
+      const size = Math.round(npcSize * peopleScale());
       npcButton.style.setProperty('--npc-size', size + 'px');
       player = root.NudgeSpritePlayer.characterPlayer(npcButton.querySelector('.room-npc-body'), npc, { animation: 'idle', size });
     }
@@ -356,6 +358,34 @@
       for (const w of walkers) placeWalker(w, 0);
       options.onLayout?.(key, api);
     }
+    // Keep every sign inside the scene and off the other signs, whatever the screen size.
+    function tidySigns() {
+      const bounds = stage.getBoundingClientRect?.();
+      if (!bounds?.width) return;
+      const placed = [];
+      for (const node of [npcButton?.querySelector('.room-npc-name'), npcButton?.querySelector('.room-npc-body')]) {
+        const r = node?.getBoundingClientRect();
+        if (r?.width) placed.push(r);
+      }
+      const signs = [...buttons.values()].filter(b => !b.hidden).map(b => b.querySelector('.room-sign')).filter(Boolean);
+      for (const sign of signs) sign.style.translate = '';
+      const items = signs.map(sign => ({ sign, r: sign.getBoundingClientRect() })).filter(item => item.r.width)
+        .sort((a, b) => a.r.top - b.r.top || a.r.left - b.r.left);
+      for (const { sign, r } of items) {
+        const dx = Math.max(bounds.left + 6 - r.left, 0) || Math.min(bounds.right - 6 - r.right, 0);
+        const left = r.left + dx, right = r.right + dx, height = r.height;
+        const free = top => !placed.some(p => left < p.right + 4 && right > p.left - 4 && top < p.bottom + 4 && top + height > p.top - 4);
+        const low = bounds.top + 6, high = bounds.bottom - height - 6;
+        let top = Math.max(low, Math.min(high, r.top));
+        for (let step = 0; step < 60 && !free(top); step++) {
+          const next = r.top + (step % 2 ? -1 : 1) * Math.ceil((step + 1) / 2) * 6;
+          if (next >= low && next <= high) top = next;
+        }
+        placed.push({ left, right, top, bottom: top + height });
+        const dy = top - r.top;
+        if (dx || dy) sign.style.translate = `calc(-50% + ${Math.round(dx)}px) ${Math.round(dy)}px`;
+      }
+    }
     // Fill the screen below the HUD: cover it, cropping at most ~8% per side (~18% on phones)
     // so objects near the edges stay reachable.
     function fit() {
@@ -369,13 +399,17 @@
       let w = Math.max(sw, sh * a), h = w / a;
       const maxW = sw * (sh > sw ? 1.36 : 1.16); // phones may crop the sides a little more
       if (w > maxW) { w = maxW; h = w / a; }
-      const maxH = sh * (inset ? 1.62 : 1.22);
+      const maxH = sh * (inset ? 1.5 : 1.22);
       if (h > maxH) { h = maxH; w = h * a; }
       frame.style.width = Math.round(w) + 'px';
       frame.style.height = Math.round(h) + 'px';
       frame.style.left = Math.round((sw - w) / 2) + 'px';
-      frame.style.top = Math.round((sh - h) / 2) + 'px';
-      const box = { left: Math.round((sw - w) / 2), top: Math.round((sh - h) / 2), width: Math.round(w), height: Math.round(h) };
+      // A short inset scene keeps more of the floor, where people stand, than of the ceiling.
+      const boxTop = Math.round((sh - h) * (inset && h > sh ? 0.66 : 0.5));
+      frame.style.top = boxTop + 'px';
+      const box = { left: Math.round((sw - w) / 2), top: boxTop, width: Math.round(w), height: Math.round(h) };
+      frame.roomFloor = Math.min(1, (sh - boxTop - (inset ? 30 : 6)) / h); // lowest art fraction where feet are still visible
+      frame.dispatchEvent?.(new root.Event('room-fit'));
       for (const [id, b] of buttons) {
         const r = layout.rects?.[id];
         if (!r) continue;
@@ -385,9 +419,10 @@
       const next = Math.max(0.6, Math.min(1.4, Math.min(w, h * 1.5) / 1100));
       if (inset && npcButton) {
         const [x, y] = layout.npcAt || [0.12, 0.9];
-        const half = Math.min(sw / 2, npcSize * next / 2);
+        const size = npcSize * Math.max(next, 0.9);
+        const half = Math.min(sw / 2, size / 2);
         const visibleX = Math.max(half, Math.min(sw - half, box.left + x * w));
-        const visibleY = Math.max(Math.min(sh, npcSize * next + 18), Math.min(sh - 8, box.top + y * h));
+        const visibleY = Math.max(Math.min(sh, size + 18), Math.min(sh - 8, box.top + y * h));
         npcButton.style.left = (visibleX - box.left) / w * 100 + '%';
         npcButton.style.top = (visibleY - box.top) / h * 100 + '%';
       }
@@ -399,9 +434,13 @@
         for (const wk of walkers) placeWalker(wk, 0);
         sync();
       }
+      tidySigns();
       lastFrame = -1;
       if (!running()) paint(0);
     }
+    const tidyLater = () => { if (stage.isConnected) tidySigns(); };
+    doc.fonts?.ready.then(tidyLater);
+    root.setTimeout?.(tidyLater, 900); // once the arrival animation has settled
 
     // ---- panel ----
     const dialog = el('dialog', { class: `room-panel room-panel--${panelVariant}`, 'aria-label': title });

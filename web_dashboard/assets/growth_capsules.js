@@ -23,7 +23,7 @@
     const title=node('input',null,{required:true,maxlength:120,autocomplete:'off'});
     const date=node('input',null,{type:'date',required:true});
     const body=node('textarea',null,{required:true,maxlength:8000,rows:8,autocomplete:'off'});
-    for(const [label,input] of [['膠囊標題',title],['開封日（Asia/Taipei 當日 00:00）',date],['想封存的文字',body]]){
+    for(const [label,input] of [['膠囊標題',title],['開封日（當天凌晨 12 點可以打開）',date],['想封存的文字',body]]){
       const l=node('label',label);l.append(input);form.append(l);
     }
     const note=node('p','封存後不能提前讀取或修改正文。取消會擦除正文；刪除會移除膠囊。開封以伺服器時間為準。');
@@ -72,7 +72,7 @@
       if(!live())return;
       list.replaceChildren(node('h2','我的膠囊櫃'));
       const cached=snapshot.metadata?.fromCache||snapshot.metadata?.hasPendingWrites;
-      message(cached?'清單正在等待雲端確認；開封仍須向伺服器驗證。':'已同步本人私有清單。開封是否到期以伺服器回應為準。');
+      message(cached?'清單正在等待雲端確認；開封仍須向伺服器驗證。':'已讀取你的膠囊。到了開封日就能打開。');
       let count=0;
       for(const doc of snapshot.docs){
         const capsule=parseMetadata(doc.id,doc.data(),uid);if(!capsule)continue;count++;

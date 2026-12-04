@@ -744,3 +744,33 @@ body[data-growth-museum] .w-hud h1 { flex: 1; min-width: 0; overflow-wrap: anywh
 .family-role-choice .button { flex: 1 1 120px; min-height: 44px; }
 .family-role-choice .button[aria-pressed="true"] { background: var(--w-gold); color: #2a1600; border-color: #2a1600; }
 .family-role-choice p { flex-basis: 100%; margin: 0; font-size: 14px; }
+
+/* family link banner and the group member list */
+.family-linked-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;margin:0 0 24px;padding:16px 20px;border:3px solid #7a4a26;border-radius:14px;background:#f6e6c5;color:#3b2417}
+.family-linked-banner strong{font-size:18px;color:#1f6b45}.family-linked-banner p{margin:4px 0 0;font-size:14px;line-height:1.6;color:#5b3a24}
+.family-linked-banner button{min-height:44px;padding:8px 16px;border:2px solid #a3352c;border-radius:10px;background:#fff8e8;color:#8f2a22;font-weight:700;font-size:15px;cursor:pointer}
+@media (max-width:760px){
+  .table-responsive table:has(#webGroupMembersListTable) thead{display:none}
+  .table-responsive table:has(#webGroupMembersListTable),#webGroupMembersListTable,#webGroupMembersListTable tr,#webGroupMembersListTable td{display:block;width:auto!important}
+  #webGroupMembersListTable tr{padding:10px 0}
+  #webGroupMembersListTable td{padding:4px 2px!important;text-align:left!important}
+  #webGroupMembersListTable td[data-label]::before{content:attr(data-label) "：";color:#d9c3a0;font-weight:400}
+  #webGroupMembersListTable td:last-child>div{justify-content:flex-start!important}
+}
+
+.social-scene-card .social-badge,.scene-panel .social-badge{color:#2d233a!important;background:#ffe3a4!important}
+
+/* old glass highlights do not belong on the wooden panels */
+body.world-page .tool-panel::before,body.world-page .scene-panel::before{display:none}
+[data-safety-family] label{display:flex;flex-direction:row-reverse;align-items:center;justify-content:flex-end;gap:12px;min-height:44px}
+[data-safety-family] input[type=checkbox]{width:22px;height:22px;margin:0;flex:none}
+body.world-page .scene-panel .saved-list article span{color:#e8d6b8}
+body[data-social-facility] :is(.scene-panel,.tool-panel) .eyebrow{color:#f0bd6c}
+body[data-social-facility] .permission-grid .mini-card strong,body[data-social-facility] .chart-card strong{color:#fff0d8}
+body[data-social-facility] .permission-grid .mini-card p,body[data-social-facility] .chart-card :is(p,small,span:not(.eyebrow)){color:#e8d6b8}
+body.world-page .planet-ledger #planetNote{color:#5b3a24}
+body.world-page .stage-hud #hudDesc{font-size:13px}
+.growth-nav a{color:#fff0d8;background:#54321f}
+.museum-view a:not(.w-btn){color:#7a3d12;font-weight:700;text-decoration:underline}
+body[data-living-room="guardian-report"] .metric-grid{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.metric-card .metric-info strong{white-space:nowrap}

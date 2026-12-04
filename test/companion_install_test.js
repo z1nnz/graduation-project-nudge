@@ -26,7 +26,7 @@ test('unsupported install keeps manual guidance and network hints honest', async
   assert.equal(nodes.companionInstallHelp.hidden, false);
   context.navigator.onLine = true;
   events.online();
-  assert.match(nodes.companionNetworkStatus.textContent, /不代表 Cloud 已確認/);
+  assert.match(nodes.companionNetworkStatus.textContent, /資料是否已存好/);
 });
 test('retained browser prompt is one-use and acceptance alone is not installation', async () => {
   const { nodes, events } = browser();

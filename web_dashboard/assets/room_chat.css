@@ -98,3 +98,14 @@ body[data-page="room-chat"] .room-chat-hero.hero.w-panel { --page-gutter: clamp(
     min-height: 132px;
   }
 }
+.chat-quick { align-items: flex-start; margin-top: 4px; }
+[data-page="room-chat"] .chat-quick > button, [data-page="room-chat"] .chat-quick summary {
+  width: auto; min-height: 36px; padding: 4px 10px; border: 0; background: transparent; box-shadow: none;
+  color: #f0d2a0; font-size: 14px; cursor: pointer; list-style: none;
+}
+.chat-quick summary::-webkit-details-marker { display: none; }
+.chat-quick details[open] { flex-basis: 100%; }
+[data-page="room-chat"] .chat-quick details .chat-actions button { width: auto; min-height: 40px; flex: 0 1 auto; }
+[data-page="room-chat"] .room-message { padding: 10px 12px 4px; }
+[data-page="room-chat"] .room-message p { margin: 4px 0; font-size: 16px; line-height: 1.6; }
+body.w-page.world-page[data-page="room-chat"] main.main .room-chat-hero.hero.w-panel { margin-inline: 0 !important; padding-inline: 14px !important; }

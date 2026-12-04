@@ -42,7 +42,7 @@
     return [
       {name:'第一頁行動',condition:'此檢視期間至少 1 筆本人已完成活動',met:rows.length>=1},
       {name:'專注的一頁',condition:'此檢視期間專注／學習合計至少 25 分鐘',met:rows.filter(r=>['focus','study'].includes(r.type)).reduce((n,r)=>n+r.value,0)>=25},
-      {name:'再次回來',condition:'此檢視期間至少 2 個不同的 05:00 邏輯日有已完成活動',met:new Set(rows.map(r=>r.day)).size>=2},
+      {name:'再次回來',condition:'這段期間至少有 2 天完成過活動',met:new Set(rows.map(r=>r.day)).size>=2},
     ];
   }
   async function mount(ctx) {
@@ -82,7 +82,7 @@
         const summary=complete?summarize(rows,p):null;
         content.replaceChildren();
         message((ctx.demo?'虛構展示。':'已讀取雲端已完成活動。')+(complete?'此視窗資料完整。':'資料超出 500 筆或格式不符；不提供完整總計，請縮小期間或重試。'));
-        content.append(node('p','回顧依 Asia/Taipei 05:00 換日。本人活動只計一次；不加總家庭、團體 XP 或自律幣。'));
+        content.append(node('p','每天早上 5 點換日。只算你自己完成的活動，不包含家庭、團體的經驗值或自律幣。'));
         const sources=node('details'),explain=node('summary','期間與資料來源');
         sources.append(explain,node('p','本期：'+p.start+' — '+p.end),node('p','比較期（上期相同經過時間）：'+p.previousStart+' — '+p.previousEnd),
           node('p','來源：activity_sessions，actorUserId=本人，status=completed。一次完整查詢；超出上限不假裝完整。'),
@@ -91,7 +91,7 @@
         if(!complete)content.append(node('a','需要完整資料？使用正式隱私匯出',{href:'privacy.html'}));
         if(summary) {
           const totals=node('section',null,{class:'museum-grid','aria-label':'已確認活動回顧'});
-          for(const [key,label] of [['sessions','已完成活動（筆）'],['activeDays','有活動的邏輯日'],['focusMinutes','專注／學習分鐘'],['exerciseMinutes','運動分鐘']]){
+          for(const [key,label] of [['sessions','已完成活動（筆）'],['activeDays','有活動的天數'],['focusMinutes','專注／學習分鐘'],['exerciseMinutes','運動分鐘']]){
             const card=node('article',null,{class:'museum-panel'});
             card.append(node('h2',label),node('strong',summary.current[key]),node('p','上期同期：'+summary.previous[key]+'；差值 '+(summary.current[key]-summary.previous[key])));
             totals.append(card);

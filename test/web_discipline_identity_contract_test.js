@@ -112,6 +112,6 @@ test("Web identity page uses the Cloud snapshot and canonical focus flow", () =>
   assert.match(app, /httpsCallable\("refreshDisciplineIdentity"\)/);
   assert.match(app, /href="focus-desk\.html">到專注書桌/);
   assert.match(page, /data-page="personal-identity"/);
-  assert.match(page, /canonical Activity Ledger/);
+  assert.match(page, /正在讀取你的身分書/);
   assert.match(hub, /href="personal-identity\.html"/);
 });

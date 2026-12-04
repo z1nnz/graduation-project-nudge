@@ -85,7 +85,7 @@ body { overflow: hidden; font-size: calc(16px * var(--town-text-scale, 1)); }
   background: transparent; color: var(--town-ink); font-size: 18px; text-decoration: none; cursor: pointer; }
 .town-hud-tools a:hover, .town-hud-tools button:hover, .town-hud-zoom button:hover { background: rgba(255,255,255,0.12); }
 .w-badge { position: absolute; top: 0; right: 0; min-width: 20px; min-height: 20px; padding: 1px 4px;
-  border-radius: 99px; background: #c5503f; color: white; font: 700 11px/18px system-ui; }
+  border-radius: 99px; background: #c5503f; color: white; font: 700 12px/18px system-ui; }
 .town-hud-tools button { position: relative; }
 .town-minimap { position: absolute; z-index: 7; right: max(14px, env(safe-area-inset-right));
   bottom: calc(max(14px, env(safe-area-inset-bottom)) + 108px); width: 190px; padding: 8px;
@@ -416,7 +416,7 @@ body[data-town-layout="tall"] .town-prompt button { min-height: 52px; font-size:
 @media (max-width: 680px) {
   .town-hotbar { bottom: max(12px, env(safe-area-inset-bottom)); }
   .town-hotbar button { flex-direction: column; gap: 3px; min-height: 50px; }
-  .town-hotbar button span { font-size: .74rem; }
+  .town-hotbar button span { font-size: .8rem; }
 }
 
 .town-map-loading {

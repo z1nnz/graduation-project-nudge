@@ -33,3 +33,4 @@ body[data-journal-scene] .facility-inline-scene .facility-stage{width:100%;min-h
 body[data-journal-scene] > main.journal-page{width:min(100% - 24px,900px);margin:16px auto 40px;padding:16px;border:3px solid var(--w-frame);border-radius:6px}
 body[data-journal-scene] .journal-page > h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 body[data-journal-scene] .journal-page .museum-nav{display:flex;flex-wrap:wrap;gap:6px}
+.journal-writing{display:none}

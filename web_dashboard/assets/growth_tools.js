@@ -80,7 +80,7 @@
         if(!live())return;
         list.replaceChildren(node('h2','我的'+(kind==='letter'?'信件':'策略')));
         if(snap.metadata?.fromCache||snap.metadata?.hasPendingWrites)message('文件來自快取或正在同步，尚不能視為另一裝置已確認。');
-        else message('已讀取本人私有文件；可跨裝置保存。');
+        else message('已讀取。存檔後換裝置也看得到。');
         const docs=snap.docs.filter(d=>d.data().ownerUid===uid&&d.data().kind===kind).sort((a,b)=>(b.data().updatedAt?.toMillis?.()||0)-(a.data().updatedAt?.toMillis?.()||0));
         if(!docs.length)list.append(node('p','尚未保存任何文件。',{class:'museum-empty'}));
         for(const doc of docs){
@@ -94,7 +94,7 @@
             })));
           card.append(node('h3',d.title),node('pre',d.body),controls);list.append(card);
         }
-      },()=>{if(live()){list.replaceChildren(node('p','文件讀取失敗。請確認網路或權限後重新整理。'));message('無法讀取文件；沒有使用 Demo localStorage 代替。');}});
+      },()=>{if(live()){list.replaceChildren(node('p','文件讀取失敗。請確認網路或權限後重新整理。'));message('讀不到內容，請檢查網路後再試一次。');}});
     return()=>{stopped=true;off?.();title.value='';body.value='';};
   }
   const api={validate,taskDraft,saveDocument,addTask,mount};
