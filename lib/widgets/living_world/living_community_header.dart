@@ -140,6 +140,7 @@ class LivingCommunitySections extends StatelessWidget {
                 ? 'assets/scenes/family_courtyard/courtyard.webp'
                 : 'assets/scenes/guild_hall/hall.webp',
             aspect: 1.5,
+            moreBelow: false,
             tallArt: family
                 ? 'assets/scenes/family_courtyard/courtyard_tall.webp'
                 : 'assets/scenes/guild_hall/guild_hall_tall.webp',

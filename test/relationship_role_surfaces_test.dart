@@ -114,7 +114,7 @@ void main() {
           ),
         );
 
-        expect(find.textContaining('你在此情境是「孩子」'), findsOneWidget);
+        expect(find.textContaining('你是「孩子」'), findsOneWidget);
         expect(find.textContaining('你可以決定資料分享'), findsOneWidget);
         expect(find.text('切換家庭關係'), findsOneWidget);
 
@@ -152,11 +152,11 @@ void main() {
       );
 
       await pumpRole(RelationshipRole.manager);
-      expect(find.textContaining('你在此情境是「團體管理者」'), findsOneWidget);
+      expect(find.textContaining('你是「團體管理者」'), findsOneWidget);
       expect(find.textContaining('不會替成員開始或結束活動'), findsOneWidget);
 
       await pumpRole(RelationshipRole.member);
-      expect(find.textContaining('你在此情境是「團體成員」'), findsOneWidget);
+      expect(find.textContaining('你是「團體成員」'), findsOneWidget);
       expect(find.textContaining('隨時撤回成果分享'), findsOneWidget);
       expect(find.text('切換團體'), findsNothing);
     });

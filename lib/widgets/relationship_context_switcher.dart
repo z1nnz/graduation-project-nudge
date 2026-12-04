@@ -74,7 +74,7 @@ class RelationshipContextCard extends StatelessWidget {
   String _roleDescription(RelationshipRole role) => switch (role) {
     RelationshipRole.guardian => '你可以提議共同目標與送出鼓勵，但不能代替孩子同意。',
     RelationshipRole.child => '你可以決定資料分享、接受共同目標與回應鼓勵。',
-    RelationshipRole.manager => '你可以建立共同框架，但不會替成員開始或結束活動。',
+    RelationshipRole.manager => '你可以安排挑戰和共讀時段，但不會替成員開始或結束活動。',
     RelationshipRole.member => '你自行開始與完成活動，也可以隨時撤回成果分享。',
   };
 
@@ -85,7 +85,9 @@ class RelationshipContextCard extends StatelessWidget {
       (membership) => membership.scopeId == selectedScopeId,
       orElse: () => memberships.first,
     );
-    final title = scope == RelationshipScope.family ? '目前家庭情境' : '目前團體情境';
+    final title = selected.scopeName.isEmpty
+        ? (scope == RelationshipScope.family ? '目前的家庭' : '目前的團體')
+        : selected.scopeName;
 
     return Card(
       shape: AppUI.cardShape(),
@@ -113,7 +115,7 @@ class RelationshipContextCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '你在此情境是「${_roleLabel(selected.role)}」。'
+                        '你是「${_roleLabel(selected.role)}」。'
                         '${_roleDescription(selected.role)}',
                         style: TextStyle(
                           fontSize: 12,

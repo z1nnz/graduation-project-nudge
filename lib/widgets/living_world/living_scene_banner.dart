@@ -184,6 +184,7 @@ class LivingSceneBanner extends StatefulWidget {
     this.objects = const [],
     this.night = false,
     this.fillViewport = false,
+    this.moreBelow = true,
     this.showSceneTitle = true,
     this.tallWalkAround,
     this.characterSize = 56,
@@ -215,6 +216,9 @@ class LivingSceneBanner extends StatefulWidget {
   final List<Widget> objects;
   final bool night;
   final bool fillViewport, showSceneTitle;
+
+  /// Whether the page goes on under the scene, so it offers to scroll there.
+  final bool moreBelow;
   final double characterSize;
   final AvatarProfile? characterProfile;
   final Widget? overlay;
@@ -552,8 +556,13 @@ class LivingSceneBannerState extends State<LivingSceneBanner>
         final screen = MediaQuery.sizeOf(context);
         final tall = widget.tallArt != null && livingUsesTall(screen);
         final viewport = widget.fillViewport && c.hasBoundedHeight;
+        // Below other content there is little room left: stay tall enough for
+        // the portrait art to fill a phone's width.
         final fullHeight = tall && !viewport
-            ? _full ?? _estimateFull(screen)
+            ? math.max(
+                _full ?? _estimateFull(screen),
+                c.maxWidth < 600 ? c.maxWidth / widget.tallAspect / 1.15 : 0.0,
+              )
             : null;
         if (tall && !viewport && _measuredFor != screen) {
           _measuredFor = screen;
@@ -706,7 +715,7 @@ class LivingSceneBannerState extends State<LivingSceneBanner>
                   ),
                 if (widget.overlay case final overlay?)
                   Positioned.fill(child: IgnorePointer(child: overlay)),
-                if (tall && !viewport)
+                if (tall && !viewport && widget.moreBelow)
                   Positioned(
                     left: 0,
                     right: 0,
