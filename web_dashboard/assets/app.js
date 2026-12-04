@@ -1328,7 +1328,7 @@ window.bindMissions = function() {
       <li class="mission-item" data-id="${index}">
         <label>
           <input type="checkbox" class="mission-check" data-satellite="${sId}" data-task-type="${taskType}" />
-          <span>${task}</span>
+          <span></span>
         </label>
         <div class="mission-meta">
           <div class="energy-bar-container">
@@ -1342,13 +1342,17 @@ window.bindMissions = function() {
       </li>
     `;
   });
+  // Task titles are user/AI text: fill them as text, never as HTML.
+  list.querySelectorAll('.mission-item > label > span').forEach((span, index) => {
+    span.textContent = String(tasks[index] ?? '');
+  });
 
   // Bind Micro-split buttons
   $$('.micro-split-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
       const item = e.target.closest('.mission-item');
       const span = item.querySelector('span');
-      const taskName = span.innerText;
+      const taskName = span.textContent;
 
       const ul = document.createElement('ul');
       ul.className = 'micro-steps';
@@ -1357,8 +1361,9 @@ window.bindMissions = function() {
         <li><label><input type="checkbox" class="micro-check"> 規劃大綱與步驟</label></li>
         <li><label><input type="checkbox" class="micro-check"> 專注執行 15 分鐘</label></li>
       `;
-      span.innerHTML = `<strong>${taskName}</strong>`;
-      span.appendChild(ul);
+      const strong = document.createElement('strong');
+      strong.textContent = taskName;
+      span.replaceChildren(strong, ul);
       e.target.style.display = 'none'; // hide split button
     });
   });
