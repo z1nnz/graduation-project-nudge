@@ -25,7 +25,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
     final sorted = List<DailySummary>.from(summaries)
       ..sort((a, b) => a.date.compareTo(b.date));
 
-    final now = DateTime.now().subtract(const Duration(hours: 5));
+    final now = DateTime.now().toUtc().add(const Duration(hours: 3));
     final today = DateTime(now.year, now.month, now.day);
 
     DateTime? startDate;

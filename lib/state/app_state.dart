@@ -5683,9 +5683,9 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  /// Local time shifted so the logical day rolls over at 05:00, matching
-  /// [_todayKey] and the per-day coin ledger keys.
-  DateTime _logicalNow() => DateTime.now().subtract(const Duration(hours: 5));
+  /// Taipei time shifted so the logical day rolls over at 05:00 (UTC+8 - 5h),
+  /// matching [_todayKey] on phones in any time zone. Use only its date fields.
+  DateTime _logicalNow() => DateTime.now().toUtc().add(const Duration(hours: 3));
 
   int _localIdSequence = 0;
 

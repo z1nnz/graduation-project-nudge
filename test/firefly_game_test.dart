@@ -55,16 +55,18 @@ void main() {
 
   test('three free plays a day, the day turns at 05:00', () async {
     SharedPreferences.setMockInitialValues({});
-    final noon = DateTime(2026, 11, 27, 12);
+    // Taipei time, whatever the zone of the machine.
+    DateTime taipei(int day, int hour) => DateTime.utc(2026, 11, day, hour - 8);
+    final noon = taipei(27, 12);
     expect(await AppArcadePlays.left(noon), 3);
     await AppArcadePlays.spend(noon);
     expect(await AppArcadePlays.left(noon), 2);
     expect(
-      await AppArcadePlays.left(DateTime(2026, 11, 28, 4)),
+      await AppArcadePlays.left(taipei(28, 4)),
       2,
       reason: 'before 5am is still the same day',
     );
-    expect(await AppArcadePlays.left(DateTime(2026, 11, 28, 6)), 3);
+    expect(await AppArcadePlays.left(taipei(28, 6)), 3);
   });
 
   for (final size in const [Size(390, 844), Size(1280, 800)]) {
