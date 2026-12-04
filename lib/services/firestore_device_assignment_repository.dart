@@ -21,9 +21,8 @@ class FirestoreDeviceAssignmentRepository {
   factory FirestoreDeviceAssignmentRepository.firebase({
     FirebaseFirestore? firestore,
   }) {
-    final db = firestore ?? FirebaseFirestore.instance;
     return FirestoreDeviceAssignmentRepository.withReader((deviceId) async {
-      final snapshot = await db
+      final snapshot = await (firestore ?? FirebaseFirestore.instance)
           .collection('device_assignments')
           .doc(deviceId)
           .get();
@@ -50,8 +49,17 @@ class FirestoreDeviceAssignmentRepository {
         expectedDeviceId: normalizedDeviceId,
         expectedUserId: normalizedUserId,
       ).toGrant();
+    } on DeviceAssignmentException {
+      rethrow;
     } catch (error) {
-      if (error is DeviceAssignmentException) rethrow;
+      if (error is FirebaseException &&
+          const {
+            'no-app',
+            'unavailable',
+            'deadline-exceeded',
+          }.contains(error.code)) {
+        throw const DeviceAssignmentException('暫時無法驗證裝置指派，請確認網路後再試。');
+      }
       throw const DeviceAssignmentException('Cloud 裝置指派不存在、已失效或不屬於目前帳號。');
     }
   }

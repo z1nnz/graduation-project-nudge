@@ -296,7 +296,18 @@ class AppState extends ChangeNotifier {
     final outbox = activityLedgerOutbox ?? _activityLedgerOutbox;
     final resolveActorUserId =
         currentActorUserId ??
-        () => fb_auth.FirebaseAuth.instance.currentUser?.uid;
+        () {
+          try {
+            final userId = fb_auth.FirebaseAuth.instance.currentUser?.uid;
+            if (userId == null) {
+              throw const DeviceAssignmentException('請先登入帳號，才能驗證裝置指派。');
+            }
+            return userId;
+          } on FirebaseException catch (error) {
+            if (error.code != 'no-app') rethrow;
+            throw const DeviceAssignmentException('雲端服務尚未就緒，請重新開啟 App 後再試。');
+          }
+        };
     return NudgeDeviceRuntime(
       transport: transport ?? AndroidNudgeBleTransport.platform(),
       assignmentRepository:

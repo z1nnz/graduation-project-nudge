@@ -173,8 +173,8 @@
     }).catch(error => console.warn("Relationship outcome refresh skipped:", error));
   }
 
-  function listen(ref, key, mapper = snap => (snap.exists ? snap.data() : null)) {
-    scopeSubs.push(ref.onSnapshot(
+  function listen(ref, key, mapper = snap => (snap.exists ? snap.data() : null), subscriptions = scopeSubs) {
+    subscriptions.push(ref.onSnapshot(
       snap => { state.data[key] = mapper(snap); render(); },
       error => { console.warn(`${key} sync failed:`, error); state.data[key] = null; state.data[`${key}Denied`] = true; render(); },
     ));
@@ -200,14 +200,22 @@
         window.NudgeFamilyGarden.select(id);
         scopeSubs.push(link.onSnapshot(snapshot => window.NudgeFamilyGarden.refresh(snapshot.data())));
       }
+      const summarySubs = [];
+      scopeSubs.push(() => stop(summarySubs));
       listen(link, "link", snapshot => {
         const data = snapshot.data();
+        const consentChanged = api.consentKeys.some(key =>
+          (state.data.link?.consentScopes?.[key] === true) !== (data?.consentScopes?.[key] === true));
+        if (data && (!summarySubs.length || (state.data.summaryDenied && consentChanged))) {
+          stop(summarySubs);
+          state.data.summaryDenied = false;
+          listen(link.collection("summaries").doc("current"), "summary", undefined, summarySubs);
+        }
         void window.NudgeSafety?.setFamily(data?.status === "active" ? id : null);
         return data;
       });
       listen(link.collection("encouragements").orderBy("createdAt", "desc").limit(20), "encouragements", docs);
       listen(link.collection("goals").orderBy("createdAt", "desc").limit(20), "goals", docs);
-      listen(link.collection("summaries").doc("current"), "summary");
     } else {
       const group = fs.collection("groups").doc(id);
       listen(group, "group", snapshot => {

@@ -1079,34 +1079,46 @@ service cloud.firestore {
 
         function isFamilyParticipant() {
           return isAuth()
+            && familyLink() != null
             && familyLink().participantIds.hasAny([request.auth.uid]);
         }
 
         function dataObeysConsent(data, scopes) {
-          return (
-              scopes.summary == true
+          return data.keys().hasOnly([
+              'schemaVersion', 'childId', 'summary', 'weeklyReport',
+              'taskCategories', 'healthTrends', 'updatedAt'
+            ]) && (
+              scopes.get('summary', false) == true
               || !data.keys().hasAny(['summary'])
             )
             && (
-              scopes.weeklyReport == true
+              scopes.get('weeklyReport', false) == true
               || !data.keys().hasAny(['weeklyReport'])
             )
             && (
-              scopes.taskCategories == true
+              scopes.get('taskCategories', false) == true
               || !data.keys().hasAny(['taskCategories'])
             )
             && (
-              scopes.healthTrends == true
+              scopes.get('healthTrends', false) == true
               || !data.keys().hasAny(['healthTrends'])
             );
+        }
+
+        function familyConsentScopes(link) {
+          let scopes = link.get('consentScopes', {});
+          return scopes is map ? scopes : {};
         }
 
         allow read: if isFamilyParticipant()
           && (
             request.auth.uid == familyLink().childId
-            || dataObeysConsent(
-              resource.data,
-              familyLink().consentScopes
+            || (
+              familyLink().status == 'active'
+              && (resource == null || dataObeysConsent(
+                resource.data,
+                familyConsentScopes(familyLink())
+              ))
             )
           );
         allow create, update: if summaryId == 'current'
@@ -1115,13 +1127,9 @@ service cloud.firestore {
           && request.auth.uid == familyLinkAfter().childId
           && request.resource.data.childId == familyLinkAfter().childId
           && request.resource.data.schemaVersion == 1
-          && request.resource.data.keys().hasOnly([
-            'schemaVersion', 'childId', 'summary', 'weeklyReport',
-            'taskCategories', 'healthTrends', 'updatedAt'
-          ])
           && dataObeysConsent(
             request.resource.data,
-            familyLinkAfter().consentScopes
+            familyConsentScopes(familyLinkAfter())
           );
         allow delete: if false;
       }

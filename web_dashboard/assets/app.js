@@ -3865,6 +3865,9 @@ function buildWebRelationshipMembership({
 
 function activateWebFamilyLink(link, userId) {
   const changed = activeFamilyLink?.id !== link?.id;
+  const consentChanged = ["summary", "weeklyReport", "taskCategories", "healthTrends"]
+    .some(key => (activeFamilyLink?.consentScopes?.[key] === true)
+      !== (link?.consentScopes?.[key] === true));
   activeFamilyLink = link || null;
   window.activeFamilyLink = activeFamilyLink;
   window.linkedChildUid =
@@ -3876,6 +3879,8 @@ function activateWebFamilyLink(link, userId) {
     stopFamilyInteractionListeners();
     currentFamilySummary = null;
     if (activeFamilyLink) listenToFamilyInteractions(activeFamilyLink.id);
+  } else if (activeFamilyLink && consentChanged && !familySummarySub) {
+    listenToFamilySummary(activeFamilyLink.id);
   }
   renderWebRelationshipContextSwitcher(userId);
   renderFamilyLinkState();
@@ -3984,6 +3989,22 @@ function listenToFamilyLink(userId) {
     });
 }
 
+function listenToFamilySummary(linkId) {
+  familySummarySub = db.collection("family_links")
+    .doc(linkId)
+    .collection("summaries")
+    .doc("current")
+    .onSnapshot(snapshot => {
+      currentFamilySummary = snapshot.exists ? snapshot.data() : null;
+      renderFamilyReportState();
+    }, error => {
+      console.warn("Family summary listen error:", error);
+      familySummarySub = null;
+      currentFamilySummary = null;
+      renderFamilyReportState();
+    });
+}
+
 function listenToFamilyInteractions(linkId) {
   stopFamilyInteractionListeners();
   familyEncouragementSub = db.collection("family_links")
@@ -4032,44 +4053,51 @@ function listenToFamilyInteractions(linkId) {
       }
     });
 
-  familySummarySub = db.collection("family_links")
-    .doc(linkId)
-    .collection("summaries")
-    .doc("current")
-    .onSnapshot(snapshot => {
-      currentFamilySummary = snapshot.exists ? snapshot.data() : null;
-      renderFamilyReportState();
-    });
+  listenToFamilySummary(linkId);
 
   const outcomeRef = db.collection("relationship_outcomes")
     .doc(`family--${linkId}`);
+  const clearOutcome = () => {
+    familyMemoriesSub?.();
+    familyMemoriesSub = null;
+    currentFamilyRelationshipOutcome = null;
+    currentFamilyRelationshipMemories = [];
+    renderFamilyRelationshipOutcome();
+  };
   familyOutcomeSub = outcomeRef.onSnapshot(snapshot => {
+    if (!snapshot.exists) {
+      clearOutcome();
+      return;
+    }
     try {
-      currentFamilyRelationshipOutcome = snapshot.exists
-        ? window.NudgeRelationshipOutcomeContract.parseOutcome(
-            "family",
-            linkId,
-            snapshot.data(),
-          )
-        : null;
+      currentFamilyRelationshipOutcome =
+        window.NudgeRelationshipOutcomeContract.parseOutcome("family", linkId, snapshot.data());
     } catch (error) {
       console.warn("Ignored invalid family relationship outcome:", error);
       currentFamilyRelationshipOutcome = null;
     }
     renderFamilyRelationshipOutcome();
+    familyMemoriesSub ??= outcomeRef
+      .collection("memories")
+      .orderBy("happenedAt", "desc")
+      .limit(30)
+      .onSnapshot(snapshot => {
+        currentFamilyRelationshipMemories =
+          window.NudgeRelationshipOutcomeContract.filterFamilyMemories(
+            linkId,
+            snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })),
+          );
+        renderFamilyRelationshipOutcome();
+      }, error => {
+        console.warn("Family memories listen error:", error);
+        familyMemoriesSub = null;
+        currentFamilyRelationshipMemories = [];
+        renderFamilyRelationshipOutcome();
+      });
+  }, error => {
+    console.warn("Family outcome listen error:", error);
+    clearOutcome();
   });
-  familyMemoriesSub = outcomeRef
-    .collection("memories")
-    .orderBy("happenedAt", "desc")
-    .limit(30)
-    .onSnapshot(snapshot => {
-      currentFamilyRelationshipMemories =
-        window.NudgeRelationshipOutcomeContract.filterFamilyMemories(
-          linkId,
-          snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })),
-        );
-      renderFamilyRelationshipOutcome();
-    });
 }
 
 function stopGroupPublicationListeners() {
@@ -4727,9 +4755,9 @@ function renderFamilyLinkState() {
 function renderFamilyReportState() {
   const consent = activeFamilyLink?.consentScopes || {};
   const shared = currentFamilySummary || {};
-  const summary = consent.summary ? shared.summary : null;
-  const health = consent.healthTrends ? shared.healthTrends : null;
-  const weekly = consent.weeklyReport && Array.isArray(shared.weeklyReport)
+  const summary = consent.summary === true ? shared.summary : null;
+  const health = consent.healthTrends === true ? shared.healthTrends : null;
+  const weekly = consent.weeklyReport === true && Array.isArray(shared.weeklyReport)
     ? shared.weeklyReport
     : [];
   const completionRate = summary?.totalTasks > 0
@@ -5203,7 +5231,7 @@ function renderWebNotificationPreferences(errorMessage = "") {
     ${Object.entries(WEB_NOTIFICATION_CHANNELS).map(([key, metadata]) => {
       const channel = channels[key];
       return `
-        <div style="display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:14px; align-items:center; padding:15px 0; border-top:1px solid rgba(148,163,184,.14);">
+        <div class="notification-preference-row">
           <div>
             <strong style="display:block; color:#fff; margin-bottom:4px;">${escapeHtml(metadata.title)}</strong>
             <span style="font-size:12px; color:var(--muted);">${escapeHtml(metadata.description)}</span>

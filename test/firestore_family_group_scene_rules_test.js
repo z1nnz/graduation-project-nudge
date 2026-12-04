@@ -173,6 +173,23 @@ async function run() {
     updateWrite(link, { consentScopes: scopesOff, updatedAt: now }),
   ], child.idToken), 403, "a revoke must strip the revoked field from the summary in the same write");
 
+  const legacyLink = `family_links/legacy-${linkId}`;
+  const legacySummary = `${legacyLink}/summaries/current`;
+  const legacyLinkData = { guardianId: g, childId: c, participantIds: [g, c], status: "active" };
+  await adminSet(legacyLink, legacyLinkData);
+  await expectStatus(get(legacySummary, guardian.idToken), 404, "an authorized guardian can observe a summary that has not been written");
+  await expectStatus(get(legacySummary, outsider.idToken), 403, "an outsider cannot observe a missing summary");
+  const summaryMetadata = { schemaVersion: 1, childId: c, updatedAt: now };
+  await adminSet(legacySummary, summaryMetadata);
+  await expectStatus(get(legacySummary, guardian.idToken), 200, "a missing consent map permits metadata only");
+  await adminSet(legacySummary, { ...summaryMetadata, weeklyReport: "舊週報" });
+  await expectStatus(get(legacySummary, guardian.idToken), 403, "missing consent cannot expose an old weekly report");
+  await expectStatus(get(legacySummary, child.idToken), 200, "the child retains access to their own summary");
+  await adminSet(legacyLink, { ...legacyLinkData, consentScopes: { weeklyReport: true } });
+  await expectStatus(get(legacySummary, guardian.idToken), 200, "partial consent preserves the explicitly shared report");
+  await adminSet(legacySummary, { ...summaryMetadata, weeklyReport: "舊週報", healthTrends: "未分享的健康趨勢" });
+  await expectStatus(get(legacySummary, guardian.idToken), 403, "an omitted scope cannot expose health trends");
+
   // Group hall.
   const m = manager.localId;
   const u = member.localId;

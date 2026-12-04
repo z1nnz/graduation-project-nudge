@@ -1,24 +1,34 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nudge/services/activity_ledger_outbox.dart';
 import 'package:nudge/services/android_nudge_ble_transport.dart';
 import 'package:nudge/services/cloud_activity_ledger_gateway.dart';
 import 'package:nudge/services/firestore_device_assignment_repository.dart';
 import 'package:nudge/services/nudge_device_runtime.dart';
+import 'package:nudge/services/nudge_device_coordinator.dart';
+import 'package:nudge/state/app_state.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _RuntimeBleTransport implements NudgeBleTransport {
   final eventsController = StreamController<NudgeBleTransportEvent>.broadcast();
   final pendingEvents = <String>[];
   final commands = <String>[];
+  int scanAttempts = 0;
+  int disconnects = 0;
+  PlatformException? scanError;
 
   @override
   Stream<NudgeBleTransportEvent> get events => eventsController.stream;
 
   @override
-  Future<void> scanAndConnect() async {}
+  Future<void> scanAndConnect() async {
+    scanAttempts++;
+    final error = scanError;
+    if (error != null) throw error;
+  }
 
   @override
   Future<String> readPendingEvent() async => pendingEvents.removeAt(0);
@@ -29,13 +39,62 @@ class _RuntimeBleTransport implements NudgeBleTransport {
   }
 
   @override
-  Future<void> disconnect() async {}
+  Future<void> disconnect() async => disconnects++;
 }
 
 void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
   });
+
+  test(
+    'BLE can retry a denied scan and rejects a device when Cloud is not ready',
+    () async {
+      final appState = AppState();
+      final transport = _RuntimeBleTransport()
+        ..scanError = PlatformException(code: 'ble-permission-denied');
+      final runtime = appState.createNudgeDeviceRuntime(transport: transport);
+      addTearDown(() async {
+        await runtime.close();
+        await transport.eventsController.close();
+        appState.dispose();
+      });
+
+      await runtime.coordinator.start();
+      expect(
+        runtime.coordinator.state.status,
+        NudgeDeviceConnectionStatus.error,
+      );
+      expect(runtime.coordinator.state.errorMessage, contains('允許 Nudge 使用藍牙'));
+
+      transport.scanError = null;
+      await runtime.coordinator.start();
+      expect(transport.scanAttempts, 2);
+      expect(
+        runtime.coordinator.state.status,
+        NudgeDeviceConnectionStatus.scanning,
+      );
+
+      final rejected = Completer<void>();
+      runtime.coordinator.addListener(() {
+        if (runtime.coordinator.state.status ==
+                NudgeDeviceConnectionStatus.error &&
+            !rejected.isCompleted) {
+          rejected.complete();
+        }
+      });
+      transport.eventsController.add(
+        const NudgeBleTransportEvent(
+          type: NudgeBleEventType.connected,
+          deviceId: 'nudge-a1b2c3',
+        ),
+      );
+      await rejected.future;
+      expect(runtime.coordinator.state.errorMessage, contains('雲端服務尚未就緒'));
+      expect(transport.disconnects, 1);
+      expect(transport.commands, isEmpty);
+    },
+  );
 
   test(
     'runtime resolves Cloud assignment and flushes only after durable ACK',
