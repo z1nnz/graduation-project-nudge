@@ -10,7 +10,9 @@ import '../theme/app_ui.dart';
 import '../widgets/relationship_role_surface_card.dart';
 
 class GuardianParentPage extends StatefulWidget {
-  const GuardianParentPage({super.key});
+  const GuardianParentPage({super.key, this.selectedSection});
+
+  final String? selectedSection;
 
   @override
   State<GuardianParentPage> createState() => _GuardianParentPageState();
@@ -93,8 +95,10 @@ class _GuardianParentPageState extends State<GuardianParentPage> {
     final activeGoal = appState.activeFamilyGoal;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('家長陪伴')),
+      appBar: AppBar(title: Text(widget.selectedSection ?? '家長陪伴')),
       body: LivingCommunitySections(
+        selectedSection: widget.selectedSection,
+        pageForSection: (label) => GuardianParentPage(selectedSection: label),
         family: true,
         greeting: '到信箱寫鼓勵卡，或在木牌上提出一個共同目標。',
         sections: [

@@ -1,3 +1,4 @@
+import '../widgets/page_links.dart';
 import 'package:flutter/material.dart';
 
 import '../models/character_catalog.dart';
@@ -15,7 +16,11 @@ import 'friend_public_profile_page.dart';
 enum LeaderboardType { todayFocus, weekFocus, taskCompleted, disciplineScore }
 
 class LeaderboardPage extends StatelessWidget {
-  const LeaderboardPage({super.key});
+  const LeaderboardPage({super.key}) : _type = null;
+  const LeaderboardPage._(this._type);
+  final LeaderboardType? _type;
+
+  static const _titles = ['今日專注', '本週專注', '任務完成', '自律分數'];
 
   String _formatMMSS(int totalSeconds) {
     final minutes = totalSeconds ~/ 60;
@@ -225,190 +230,189 @@ class LeaderboardPage extends StatelessWidget {
 
     final entries = [myEntry, ...merged.values];
 
-    return DefaultTabController(
-      length: LeaderboardType.values.length,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('本週努力榜'),
-          bottom: const TabBar(
-            isScrollable: true,
-            tabs: [
-              Tab(text: '今日專注'),
-              Tab(text: '本週專注'),
-              Tab(text: '任務完成'),
-              Tab(text: '自律分數'),
+    final type = _type;
+    if (type == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('本週努力榜')),
+        body: PageLinks(
+          links: [
+            for (final entry in LeaderboardType.values)
+              PageLink(
+                _titles[entry.index],
+                Icons.leaderboard_outlined,
+                LeaderboardPage._(entry),
+              ),
+          ],
+        ),
+      );
+    }
+
+    final sorted = [...entries]
+      ..sort((a, b) {
+        switch (type) {
+          case LeaderboardType.todayFocus:
+            return b.todayFocusSeconds.compareTo(a.todayFocusSeconds);
+          case LeaderboardType.weekFocus:
+            return b.weekFocusSeconds.compareTo(a.weekFocusSeconds);
+          case LeaderboardType.taskCompleted:
+            return b.completedTasks.compareTo(a.completedTasks);
+          case LeaderboardType.disciplineScore:
+            return b.disciplineScore.compareTo(a.disciplineScore);
+        }
+      });
+
+    final featured = sorted
+        .take(sorted.isEmpty ? 0 : sorted.length - 1)
+        .toList();
+    final topThree = featured.take(3).toList();
+    final rest = featured.skip(3);
+
+    return Scaffold(
+      appBar: AppBar(title: Text(_titles[type.index])),
+      body: ListView(
+        padding: const EdgeInsets.all(AppUI.pagePadding),
+        children: [
+          LivingSceneBanner(
+            art: 'assets/scenes/town_plaza/plaza.webp',
+            aspect: 1.5,
+            tallArt: 'assets/scenes/town_plaza/plaza_tall.webp',
+            tallAspect: 2 / 3,
+            tallNpcAt: const Offset(0.14, 0.78),
+            tallHome: const Offset(0.5, 0.75),
+            title: '本週努力榜',
+            npc: GameCharacters.scroll,
+            npcAt: const Offset(0.3, 0.42),
+            npcLine: '公告欄只貼出值得喝采的努力，不會公布最後一名。',
+            spots: const [
+              LivingSpot(
+                id: 'board',
+                label: '公告欄',
+                rect: Rect.fromLTWH(0.09, 0.22, 0.15, 0.2),
+                tallRect: Rect.fromLTWH(0.08, 0.13, 0.22, 0.1),
+                revealsBelow: true,
+                change: LivingChange.shake,
+                line: '這週的名字都貼好了！點頒獎台上的人可以去他的小屋。',
+              ),
+              LivingSpot(
+                id: 'fountain',
+                label: '星光噴泉',
+                rect: Rect.fromLTWH(0.38, 0.3, 0.24, 0.34),
+                tallRect: Rect.fromLTWH(0.3, 0.24, 0.4, 0.17),
+                change: LivingChange.lit,
+                line: '噴泉記得每個人的努力，名次只是今天的風景。',
+              ),
             ],
           ),
-        ),
-        body: TabBarView(
-          children: LeaderboardType.values.map((type) {
-            final sorted = [...entries]
-              ..sort((a, b) {
-                switch (type) {
-                  case LeaderboardType.todayFocus:
-                    return b.todayFocusSeconds.compareTo(a.todayFocusSeconds);
-                  case LeaderboardType.weekFocus:
-                    return b.weekFocusSeconds.compareTo(a.weekFocusSeconds);
-                  case LeaderboardType.taskCompleted:
-                    return b.completedTasks.compareTo(a.completedTasks);
-                  case LeaderboardType.disciplineScore:
-                    return b.disciplineScore.compareTo(a.disciplineScore);
-                }
-              });
-
-            final featured = sorted
-                .take(sorted.isEmpty ? 0 : sorted.length - 1)
-                .toList();
-            final topThree = featured.take(3).toList();
-            final rest = featured.skip(3);
-
-            return ListView(
-              padding: const EdgeInsets.all(AppUI.pagePadding),
-              children: [
-                LivingSceneBanner(
-                  art: 'assets/scenes/town_plaza/plaza.webp',
-                  aspect: 1.5,
-                  tallArt: 'assets/scenes/town_plaza/plaza_tall.webp',
-                  tallAspect: 2 / 3,
-                  tallNpcAt: const Offset(0.14, 0.78),
-                  tallHome: const Offset(0.5, 0.75),
-                  title: '本週努力榜',
-                  npc: GameCharacters.scroll,
-                  npcAt: const Offset(0.3, 0.42),
-                  npcLine: '公告欄只貼出值得喝采的努力，不會公布最後一名。',
-                  spots: const [
-                    LivingSpot(
-                      id: 'board',
-                      label: '公告欄',
-                      rect: Rect.fromLTWH(0.09, 0.22, 0.15, 0.2),
-                      tallRect: Rect.fromLTWH(0.08, 0.13, 0.22, 0.1),
-                      revealsBelow: true,
-                      change: LivingChange.shake,
-                      line: '這週的名字都貼好了！點頒獎台上的人可以去他的小屋。',
+          if (topThree.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            PlazaPodium(
+              places: [
+                for (final item in topThree)
+                  PodiumPlace(
+                    name: item.name,
+                    value: _valueText(type, item),
+                    color: item.avatarColor,
+                    isMe: item.isCurrentUser,
+                    onTap: () => _openPublicProfile(
+                      context,
+                      entry: item,
+                      isCurrentUser: item.isCurrentUser,
+                      avatarProfile: item.avatarProfile,
                     ),
-                    LivingSpot(
-                      id: 'fountain',
-                      label: '星光噴泉',
-                      rect: Rect.fromLTWH(0.38, 0.3, 0.24, 0.34),
-                      tallRect: Rect.fromLTWH(0.3, 0.24, 0.4, 0.17),
-                      change: LivingChange.lit,
-                      line: '噴泉記得每個人的努力，名次只是今天的風景。',
-                    ),
-                  ],
-                ),
-                if (topThree.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  PlazaPodium(
-                    places: [
-                      for (final item in topThree)
-                        PodiumPlace(
-                          name: item.name,
-                          value: _valueText(type, item),
-                          color: item.avatarColor,
-                          isMe: item.isCurrentUser,
-                          onTap: () => _openPublicProfile(
-                            context,
-                            entry: item,
-                            isCurrentUser: item.isCurrentUser,
-                            avatarProfile: item.avatarProfile,
-                          ),
-                        ),
-                    ],
                   ),
-                ],
-                const SizedBox(height: AppUI.sectionGap),
-                Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: AppUI.heroGradient(appState.currentIconColor),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _tabDescription(type),
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 15,
-                          height: 1.5,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Text(
-                          featured.any((entry) => entry.isCurrentUser)
-                              ? _myRankingSummary(type, sorted)
-                              : '每一點進步都值得記下。',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: AppUI.sectionGap),
-                if (topThree.isNotEmpty) ...[
-                  const Text('前三名', style: AppUI.sectionTitle),
-                  const SizedBox(height: 12),
-                  ...topThree.asMap().entries.map((entry) {
-                    final index = entry.key;
-                    final item = entry.value;
-
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: _TopLeaderboardTile(
-                        rank: index + 1,
-                        entry: item,
-                        valueText: _valueText(type, item),
-                        currentUserAvatar: myAvatar,
-                        onTap: () => _openPublicProfile(
-                          context,
-                          entry: item,
-                          isCurrentUser: item.isCurrentUser,
-                          avatarProfile: item.avatarProfile,
-                        ),
-                      ),
-                    );
-                  }),
-                ],
-                if (rest.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  const Text('值得喝采的努力', style: AppUI.sectionTitle),
-                  const SizedBox(height: 12),
-                  ...rest.toList().asMap().entries.map((entry) {
-                    final index = entry.key;
-                    final item = entry.value;
-                    final rank = index + 4;
-
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: _LeaderboardTile(
-                        rank: rank,
-                        entry: item,
-                        valueText: _valueText(type, item),
-                        currentUserAvatar: myAvatar,
-                        onTap: () => _openPublicProfile(
-                          context,
-                          entry: item,
-                          isCurrentUser: item.isCurrentUser,
-                          avatarProfile: item.avatarProfile,
-                        ),
-                      ),
-                    );
-                  }),
-                ],
               ],
-            );
-          }).toList(),
-        ),
+            ),
+          ],
+          const SizedBox(height: AppUI.sectionGap),
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: AppUI.heroGradient(appState.currentIconColor),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _tabDescription(type),
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 15,
+                    height: 1.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Text(
+                    featured.any((entry) => entry.isCurrentUser)
+                        ? _myRankingSummary(type, sorted)
+                        : '每一點進步都值得記下。',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppUI.sectionGap),
+          if (topThree.isNotEmpty) ...[
+            const Text('前三名', style: AppUI.sectionTitle),
+            const SizedBox(height: 12),
+            ...topThree.asMap().entries.map((entry) {
+              final index = entry.key;
+              final item = entry.value;
+
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: _TopLeaderboardTile(
+                  rank: index + 1,
+                  entry: item,
+                  valueText: _valueText(type, item),
+                  currentUserAvatar: myAvatar,
+                  onTap: () => _openPublicProfile(
+                    context,
+                    entry: item,
+                    isCurrentUser: item.isCurrentUser,
+                    avatarProfile: item.avatarProfile,
+                  ),
+                ),
+              );
+            }),
+          ],
+          if (rest.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            const Text('值得喝采的努力', style: AppUI.sectionTitle),
+            const SizedBox(height: 12),
+            ...rest.toList().asMap().entries.map((entry) {
+              final index = entry.key;
+              final item = entry.value;
+              final rank = index + 4;
+
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: _LeaderboardTile(
+                  rank: rank,
+                  entry: item,
+                  valueText: _valueText(type, item),
+                  currentUserAvatar: myAvatar,
+                  onTap: () => _openPublicProfile(
+                    context,
+                    entry: item,
+                    isCurrentUser: item.isCurrentUser,
+                    avatarProfile: item.avatarProfile,
+                  ),
+                ),
+              );
+            }),
+          ],
+        ],
       ),
     );
   }

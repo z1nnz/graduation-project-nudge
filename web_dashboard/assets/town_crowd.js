@@ -148,7 +148,6 @@
     state.sayAt = Date.now();
     // The next allowed send (at most a second away) carries the phrase;
     // sending sooner would only be dropped by the server's throttle.
-    root.NudgeSfx?.play('page');
   }
 
   async function setSharing(on) {
@@ -301,7 +300,7 @@
     if (action.say) say(action.say);
     if (action.id === 'photo') postcard(person);
     if (action.id === 'hug' && state.hug) {
-      try { await state.hug(fid); root.NudgeSfx?.play('heart'); } catch { /* the device service explains refusals */ }
+      try { await state.hug(fid); } catch { /* the device service explains refusals */ }
     }
     closeMenu();
   }
@@ -375,13 +374,24 @@
         b.addEventListener('click', () => say(key));
         phrases.append(b);
       }
-      panel.append(toggle, count, phrases);
+      const chip = doc.createElement('button');
+      chip.type = 'button';
+      chip.className = 'town-crowd-chip';
+      chip.setAttribute('aria-expanded', 'false');
+      chip.append(doc.createElement('i'), doc.createTextNode('小鎮好友'));
+      chip.addEventListener('click', () => {
+        const open = !panel.classList.contains('is-open');
+        panel.classList.toggle('is-open', open);
+        chip.setAttribute('aria-expanded', String(open));
+      });
+      panel.append(chip, toggle, count, phrases);
       (doc.getElementById('townMain') || doc.querySelector('.town') || doc.body).append(panel);
       state.panel = panel;
     }
     panel.hidden = !state.uid;
     const box = panel.querySelector('[data-crowd-share]');
     box.checked = state.enabled === true;
+    panel.classList.toggle('is-sharing', state.enabled === true);
     box.disabled = state.enabled === null;
     panel.querySelector('.town-crowd-phrases').hidden = state.enabled !== true;
     const online = [...state.people.values()].length;

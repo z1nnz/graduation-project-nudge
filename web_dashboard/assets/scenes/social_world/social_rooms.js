@@ -107,7 +107,6 @@
     }, { hide: ['main > header.community-scope', 'main > section.community-ground'] }),
     guardian: courtyard('陪伴小屋', {
       hut: { section: '[data-family-outcome]', panelTitle: '家庭樹' },
-      board: { section: '#guardianCareNote', panelTitle: '陪伴語氣' },
     }),
     'guardian-link': courtyard('連結家人', { gate: { section: 'main > section:not(.hero)', panelTitle: '親屬帳號連結' } }),
     'guardian-report': courtyard('週報書桌', { desk: { section: 'main > section.workspace-layout', panelTitle: '孩子同意分享的週報' } },
@@ -133,7 +132,7 @@
     }),
     'groups-link': hall('入會大門', { door: { section: '#groupsLinkContainer', panelTitle: '加入或建立團體' } }),
     'groups-ranking': hall('成果之書', { book: { section: 'main > section.two-col', panelTitle: '團體成果與同意摘要' } }),
-    'groups-challenge': hall('團體挑戰拼圖', { mural: { section: 'main > section.tool-panel', panelTitle: '團體挑戰建立器' } }),
+    'groups-challenge': hall('團體挑戰拼圖', { mural: { section: 'main > section.tool-panel', panelTitle: '建立團體挑戰' } }),
     'groups-study-schedule': hall('共讀大日曆', { notices: { section: 'main > section.workspace-layout', panelTitle: '共同自律時段' } }),
     'groups-templates': hall('倒數模板書架', { shelf: { section: 'main > section.program-builder', panelTitle: '考試倒數模板' } }),
 
@@ -153,13 +152,17 @@
     },
     mailbox: {
       title: '小鎮郵箱', npc: 'letty', layouts: POST, far: { band: [0, 0.06], kind: 'clouds' }, near: { plants: true, petals: false },
-      greeting: doc => [`信來了！${text(doc, '[data-mailbox-status]', '正在整理你的信')}`],
-      hide: ['main > section.post-office-scene', 'main > header.w-parchment'],
-      openOnArrive: 'counter',
+      greeting: () => ['未讀和已讀的信都在這裡。'],
       objects: [
-        { id: 'counter', label: '你的信', hint: '未讀信件', section: 'main > section.w-parchment', action: 'read', change: 'open' },
-        { id: 'cubbies', label: '通知中心', hint: '通知與邀請', href: 'notifications.html', action: 'greet', change: 'shake' },
-        { id: 'sorter', label: '寄出邀請', hint: '加好友', href: 'friend.html', action: 'write', change: 'flutter' },
+        { id: 'counter', label: '未讀信件', hint: '未讀信件', section: '[aria-labelledby="mailboxTitle"]', action: 'read', change: 'open' },
+        { id: 'cubbies', label: '已讀信件', hint: '已讀信件', section: '#mailboxDrawer', action: 'read', change: 'shake' },
+        { id: 'sorter', label: '通知中心', href: 'notifications.html', action: 'greet', change: 'flutter' },
+      ],
+      pages: [
+        { id: 'counter', label: '未讀信件', selector: '[aria-labelledby="mailboxTitle"]' },
+        { id: 'cubbies', label: '已讀信件', selector: '#mailboxDrawer' },
+        { id: 'letter', label: '閱讀信件', selector: '[data-mailbox-letter]', linkOnIndex: false },
+        { id: 'sorter', label: '通知中心', href: 'notifications.html' },
       ],
     },
     buddies: {
@@ -229,10 +232,17 @@
     friend: {
       title: '好友廣場', npc: 'letty', layouts: PLAZA, far: { band: [0, 0.12], kind: 'clouds' }, near: { plants: true, petals: 'petal' },
       greeting: () => ['好友都在這裡！看看大家今天過得怎麼樣。'],
-      hide: ['#friendHeroHeader'],
-      float: ['#friendDetailView'],
+      pages: [
+        { id: 'board', label: '好友列表', selector: '#friendsListContainer' },
+        { id: 'presence', label: '好友近況', selector: '[data-friend-presence]' },
+        { id: 'requests', label: '好友申請', selector: '#requestsListContainer' },
+        { id: 'add', label: '搜尋好友', selector: '#searchContainer' },
+        { id: 'fountain', label: '拜訪好友', href: 'friend-visits.html' },
+        { id: 'mailbox', label: '小鎮郵箱', href: 'mailbox.html' },
+        { id: 'benchR', label: '自律搭檔', href: 'buddies.html' },
+      ],
       objects: [
-        { id: 'board', label: '好友動態板', hint: '好友列表與動態', section: '#friendListView', action: 'read', change: 'flutter' },
+        { id: 'board', label: '好友動態板', hint: '好友列表', section: '#friendsListContainer', action: 'read', change: 'flutter' },
         { id: 'fountain', label: '拜訪好友小屋', hint: '好友拜訪', href: 'friend-visits.html', action: 'greet', change: 'lit' },
         { id: 'mailbox', label: '邀請郵筒', hint: '寄出好友邀請', href: 'mailbox.html', action: 'write', change: 'flutter' },
         { id: 'benchR', label: '搭檔長椅', hint: '搭檔', href: 'buddies.html', action: 'rest', change: 'pulse' },
@@ -294,7 +304,7 @@
 
     // ===== H7: focus tower =====
     rooms: {
-      title: '自習大廳', npc: 'bell', far: { band: [0, 0.08], kind: 'stars' }, near: { plants: true, petals: false },
+      title: '自習大廳', npc: 'bell', host: '[data-tower-scene]', far: { band: [0, 0.08], kind: 'stars' }, near: { plants: true, petals: false },
       layouts: {
         wide: { art: S + 'study_hall/hall.webp', aspect: 960 / 640, npcAt: [0.06, 0.88], playerAt: [0.5, 0.88], effects: [glow([[0.17, 0.25], [0.83, 0.25]]), dust],
           rects: { clock: [0.41, 0.0, 0.18, 0.24], table: [0.27, 0.52, 0.46, 0.25], shelf: [0.18, 0.2, 0.17, 0.29], lamp: [0.4, 0.22, 0.05, 0.08], board: [0.67, 0.23, 0.16, 0.18], notes: [0.77, 0.02, 0.14, 0.18], roster: [0.9, 0.18, 0.09, 0.35], door: [0.01, 0.18, 0.09, 0.35], window: [0.08, 0.02, 0.14, 0.18] } },
@@ -302,12 +312,11 @@
           rects: { clock: [0.38, 0.03, 0.24, 0.17], table: [0.15, 0.38, 0.7, 0.34], shelf: [0.06, 0.21, 0.2, 0.1], lamp: [0.06, 0.31, 0.2, 0.07], board: [0.72, 0.24, 0.18, 0.06], notes: [0.72, 0.3, 0.18, 0.06], roster: [0.7, 0.73, 0.26, 0.09], door: [0.0, 0.73, 0.14, 0.11], window: [0.74, 0.06, 0.18, 0.14] } },
       },
       greeting: () => ['歡迎來到自習大廳。大家專注就是在合力打倒拖延怪！'],
-      hide: ['main > section.card-grid-3'],
       objects: [
         { id: 'clock', label: '番茄大鐘', hint: '一起專注', section: '[data-focus-round]', action: 'think', change: 'pulse' },
         { id: 'table', label: '自習長桌', hint: '大家的座位', section: 'main > section.room-stage-panel', action: 'rest', change: 'pulse' },
-        { id: 'shelf', label: '我的房間', hint: '選房與我的活動', section: 'main > section.room-workspace', action: 'read', change: 'shake' },
-        { id: 'lamp', label: '共振燈', hint: '非同步共振', section: 'main > section.room-resonance-panel', action: 'think', change: 'lit' },
+        { id: 'shelf', label: '我的房間', hint: '選房或查看活動', section: 'main > section.room-list-panel, main > section.room-session-panel', action: 'read', change: 'shake' },
+        { id: 'lamp', label: '分享近況', section: 'main > section.room-resonance-panel', action: 'think', change: 'lit' },
         { id: 'board', label: '樓層告示', hint: '專注塔各房', section: '[data-room-lobby]', action: 'read', change: 'flutter' },
         { id: 'notes', label: '房間歷程', hint: '活動紀錄', section: 'main > section.room-events-panel', action: 'read', change: 'flutter' },
         { id: 'roster', label: '成員名冊', hint: '最新訊息與成員管理', section: 'main > section.room-interaction-grid', action: 'read', change: 'open' },
@@ -324,8 +333,7 @@
           rects: { desk: [0.15, 0.4, 0.7, 0.2], shelf: [0.0, 0.1, 0.3, 0.25], back: [0.7, 0.1, 0.28, 0.22] } },
       },
       greeting: () => ['坐下來和夥伴聊聊，離開房間後就不能再讀寫囉。'],
-      hide: ['main > header.room-chat-hero'],
-      openOnArrive: 'desk',
+      host: '[data-chat-scene]',
       objects: [
         { id: 'desk', label: '聊天桌', hint: '房間對話', section: 'main > div.room-chat-layout', action: 'write', change: 'pulse' },
         { id: 'shelf', label: '共振書架', hint: '非同步共振', section: 'main > section.room-resonance-panel', action: 'think', change: 'shake' },
@@ -333,5 +341,18 @@
       ],
     },
   };
+  for (const [key, ids] of Object.entries({
+    notifications: ['counter', 'cubbies', 'parcels', 'window', 'sorter'],
+    buddies: ['benchL', 'mailbox', 'board', 'fountain'],
+    'thanks-cards': ['desk', 'postbox', 'cards'],
+    'friend-visits': ['guestbook', 'window', 'shelf'],
+    'safety-center': ['log', 'bell', 'keys'],
+    'town-goals': ['fountain', 'benchL', 'board', 'mailbox'],
+  })) {
+    rooms[key].pages = ids.map(id => {
+      const object = rooms[key].objects.find(entry => entry.id === id);
+      return { id, label: object.hint || object.label, selector: object.section, href: object.href };
+    });
+  }
   root.NudgeSocialRooms = rooms;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

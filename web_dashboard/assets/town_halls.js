@@ -15,9 +15,9 @@
 
   const HALLS = Object.freeze({
     cabin: {
-      npc: 'companion', line: '回家了！要坐到書桌前專注，還是看看我今天的樣子？',
+      npc: 'companion', line: '回家了！來書桌看看我怎麼陪你讀書吧。',
       wide: W('assets/scenes/workbench/cabin_wide.webp', 1.5, {
-        'focus-desk': [0.41, 0.54, 0.28, 0.18], 'desk-scene': [0.42, 0.39, 0.17, 0.13],
+        'desk-scene': [0.41, 0.54, 0.28, 0.18],
         'cabin-feedback': [0.39, 0.1, 0.23, 0.26], 'cabin-scene': [0.23, 0.34, 0.14, 0.36], profile: [0.63, 0.39, 0.12, 0.11],
       }, {
         npcAt: [0.52, 0.92],
@@ -25,23 +25,23 @@
         walkers: [{ id: 'letty', path: [[0.15, 0.85], [0.3, 0.82], [0.2, 0.9]], speed: 0.03, pause: 3000 }],
       }),
       tall: W('assets/home/room_base.png', 720 / 1279, {
-        'focus-desk': [0.39, 0.44, 0.45, 0.13], 'desk-scene': [0.39, 0.3, 0.26, 0.12],
+        'desk-scene': [0.39, 0.44, 0.45, 0.13],
         'cabin-feedback': [0.31, 0.08, 0.38, 0.21], 'cabin-scene': [0.12, 0.29, 0.25, 0.27], profile: [0.67, 0.31, 0.2, 0.1],
       }, { npcAt: [0.5, 0.82], effects: [lights([[0.12, 0.2], [0.88, 0.2]], 0.04), { type: 'dust', count: 14 }, { type: 'stars', count: 8, height: 0.2 }] }),
     },
     board: {
-      npc: 'scroll', line: '我是告示員阿紙。板子上釘的都是你自己的委託，挑一張開始吧！',
+      npc: 'scroll', line: '我是阿紙。來告示板排這週要做的事吧！',
       wide: W('assets/scenes/board/board_wide.webp', 1.5, {
-        tasks: [0.21, 0.18, 0.24, 0.4], 'quest-board': [0.45, 0.18, 0.23, 0.4], 'quest-book': [0.73, 0.25, 0.18, 0.3],
-        'weekly-planner': [0.08, 0.02, 0.1, 0.16], 'townsfolk-request': [0.63, 0.6, 0.3, 0.24], 'quest-board-scene': [0.01, 0.25, 0.17, 0.46],
+        'weekly-planner': [0.21, 0.18, 0.47, 0.4], 'quest-book': [0.73, 0.25, 0.18, 0.3],
+        'townsfolk-request': [0.63, 0.6, 0.3, 0.24],
       }, {
         npcAt: [0.36, 0.92],
         effects: [lights([[0.5, 0.07], [0.43, 0.06], [0.57, 0.06], [0.94, 0.22], [0.72, 0.63]], 0.02), { type: 'flutter', count: 6, top: 0.2, fall: 0.4, x: 0.45 }, { type: 'dust', count: 18 }],
         walkers: [{ id: 'chestnut', path: [[0.25, 0.8], [0.55, 0.75], [0.45, 0.88]], speed: 0.03, pause: 3000 }],
       }),
       tall: W('assets/scenes/board/board.webp', 2 / 3, {
-        tasks: [0.12, 0.17, 0.33, 0.36], 'quest-board': [0.45, 0.17, 0.3, 0.36], 'quest-book': [0.76, 0.29, 0.22, 0.22],
-        'weekly-planner': [0.0, 0.0, 0.16, 0.12], 'townsfolk-request': [0.52, 0.63, 0.44, 0.2], 'quest-board-scene': [0.0, 0.2, 0.11, 0.4],
+        'weekly-planner': [0.12, 0.17, 0.63, 0.36], 'quest-book': [0.76, 0.29, 0.22, 0.22],
+        'townsfolk-request': [0.52, 0.63, 0.44, 0.2],
       }, { npcAt: [0.2, 0.95], effects: [lights([[0.47, 0.07], [0.67, 0.67], [0.92, 0.2]], 0.03), { type: 'dust', count: 12 }] }),
     },
     tower: {

@@ -15,7 +15,9 @@ import 'study_room_list_page.dart';
 import 'group_manager_page.dart';
 
 class GroupManagementPage extends StatelessWidget {
-  const GroupManagementPage({super.key});
+  const GroupManagementPage({super.key, this.selectedSection});
+
+  final String? selectedSection;
 
   @override
   Widget build(BuildContext context) {
@@ -31,8 +33,12 @@ class GroupManagementPage extends StatelessWidget {
     final groupMembership = appState.currentGroupMembership;
 
     return Scaffold(
-      appBar: AppBar(title: Text(capabilities.groupSurfaceTitle)),
+      appBar: AppBar(
+        title: Text(selectedSection ?? capabilities.groupSurfaceTitle),
+      ),
       body: LivingCommunitySections(
+        selectedSection: selectedSection,
+        pageForSection: (label) => GroupManagementPage(selectedSection: label),
         family: false,
         greeting: '翻開日曆查看共讀，或到壁畫看團體挑戰進度。',
         leading: const RelationshipContextSwitcher(
@@ -40,7 +46,7 @@ class GroupManagementPage extends StatelessWidget {
         ),
         sections: [
           CommunitySceneSection(
-            label: '團體挑戰壁畫',
+            label: '團體挑戰',
             icon: Icons.extension_outlined,
             children: [
               Row(
@@ -88,7 +94,7 @@ class GroupManagementPage extends StatelessWidget {
             ],
           ),
           CommunitySceneSection(
-            label: '共讀日曆',
+            label: '共讀時段',
             icon: Icons.calendar_month_outlined,
             children: [
               // ─── 補習班/團體讀書時段 ──────────────────────────────────────
@@ -160,7 +166,7 @@ class GroupManagementPage extends StatelessWidget {
             ],
           ),
           CommunitySceneSection(
-            label: '任務書架',
+            label: '任務範本',
             icon: Icons.menu_book_outlined,
             children: [
               // ─── 考試/自律任務模板 ────────────────────────────────────────
@@ -211,7 +217,7 @@ class GroupManagementPage extends StatelessWidget {
             ],
           ),
           CommunitySceneSection(
-            label: '會館名冊',
+            label: '團體成員與分享',
             icon: Icons.groups_outlined,
             children: [
               if (groupMembership != null) ...[

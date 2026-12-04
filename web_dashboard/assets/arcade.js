@@ -215,8 +215,7 @@
         note.textContent = `${core.NO_TICKET_TEXT}，明天早上 5 點會補滿。現在去專注 25 分鐘以上，雲端確認後能多拿一張獎勵券。`;
         start.hidden = true;
         desk.hidden = false;
-        desk.textContent = '去書桌專注換獎勵券';
-        desk.href = 'personal-focus.html';
+        desk.textContent = '在 App 專注拿獎勵券';
       }
     }
   }

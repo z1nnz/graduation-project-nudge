@@ -24,7 +24,7 @@ void main() {
   }
 
   final rooms = <String, (Widget, List<String>)>{
-    '委託所': (
+    '委託大廳': (
       const CommissionHallPage(),
       ['告示板：今天的委託', '問阿紙：AI 助理', '掛鐘：提醒中心', '冒險地圖：行事曆'],
     ),
@@ -34,8 +34,18 @@ void main() {
       ['鈴鐺：提醒與通知', '地球儀：一般設定', '鑰匙：帳號', '盾牌：資料保險箱', '窗戶：關於 Nudge'],
     ),
     '資料保險箱': (const VaultPage(), ['保險箱大門：匯出與刪除', '同意封蠟：健康資料同意']),
-    '裝置工作台': (const DeviceBenchPage(), ['Nudge 裝置：連線與狀態', '筆記本：使用說明']),
+    '裝置工作台': (const DeviceBenchPage(), ['Nudge 裝置：連線與狀態', '筆記本：設定與配對']),
   };
+
+  testWidgets('the room title sits below the notch', (tester) async {
+    tester.view.padding = const FakeViewPadding(top: 46);
+    tester.view.viewPadding = const FakeViewPadding(top: 46);
+    addTearDown(tester.view.resetPadding);
+    addTearDown(tester.view.resetViewPadding);
+    await pumpRoom(tester, const CommissionHallPage());
+    expect(tester.getTopLeft(find.text('委託大廳')).dy, greaterThan(46));
+    expect(tester.takeException(), isNull);
+  });
 
   for (final MapEntry(key: title, value: (page, labels)) in rooms.entries) {
     testWidgets(

@@ -1,12 +1,10 @@
 (function (root) {
   'use strict';
-  // The starlight garden as a place: each soil bed is one plant, one sprout
-  // per week (newest on the right). Plants are buttons that open garden.js's
-  // own dialog for that week, so the story always comes from Cloud records.
+  // The garden scene shows this week. The shed keeps the full record.
   const doc = root.document;
   const grid = doc.getElementById('gardenGrid');
   const scene = doc.getElementById('gardenScene');
-  if (!grid || !scene || !root.NudgeSceneRoom) return;
+  if (!grid || !scene || !root.NudgeSceneRoom || !('gardenWalk' in doc.body.dataset)) return;
 
   // garden plant id -> row in plants.webp (5 stages per row)
   const ROW = { flower: 4, tree: 3, moonflower: 2, meadow: 0 };
@@ -25,7 +23,7 @@
 
   let room = null;
   room = root.NudgeSceneRoom.mount({
-    host: doc.querySelector('.g-main'),
+    host: doc.getElementById('gardenRoomArt'),
     title: '星光花園',
     npc: 'sprout',
     onLayout: () => render(),
@@ -59,7 +57,7 @@
     },
     greeting: () => [locked()
       ? (doc.getElementById('gardenLockedText')?.textContent || '花園還沒開門。')
-      : '我是園丁苗苗。每一畦土是一種植物，一週長一株，越右邊越新。'],
+      : '每畦顯示這週的一株植物，點它看成長紀錄。'],
     tips: [
       '星光百合靠專注長大，蘋果樹靠運動，月鈴花靠睡眠，向日葵靠走路。',
       '點植物，就能看到是哪一週、哪幾次行動讓它長出來的。',
@@ -68,16 +66,16 @@
     ],
     objects: [
       { id: 'greenhouse', label: '溫室', hint: '植物怎麼長',
-        onSelect: (e, r) => r.openPanel({ title: '溫室：植物怎麼長', content: scene.querySelector('.g-legend'), from: r.object('greenhouse') }) },
+        onSelect: () => { root.location.href = 'garden.html?view=guide'; } },
       { id: 'well', label: '水井', hint: '幫全部植物澆水',
         onSelect: (e, r) => {
           const grown = [...doc.querySelectorAll('.gs-plant:not([data-stage="0"])')];
           if (!grown.length) { r.say(['花圃裡還沒有長出植物。先完成一次雲端確認的行動吧！']); return; }
           for (const p of grown.slice(-6)) r.burst({ kind: 'leaf', count: 3, from: p });
-          r.announce('你幫花園澆了水。澆水只是互動，不會改變任何紀錄。');
+          r.announce('澆水了！');
         } },
       { id: 'shed', label: '工具小屋', hint: '整本花圃紀錄',
-        onSelect: (e, r) => r.openPanel({ title: '工具小屋：整本花圃紀錄', content: scene, from: r.object('shed') }) },
+        onSelect: () => { root.location.href = 'garden.html'; } },
     ],
   });
 
@@ -96,27 +94,31 @@
       const bed = doc.createElement('div');
       bed.className = 'gs-bed';
       Object.assign(bed.style, { left: x * 100 + '%', top: y * 100 + '%', width: w * 100 + '%', height: h * 100 + '%' });
-      // The bed shows the last three weeks; the shed keeps the full record.
-      for (let k = Math.max(0, weeks - 3); k < weeks; k++) {
-        const source = plots[b * weeks + k];
-        const sprite = source.querySelector('.g-sprite');
-        const plant = sprite?.dataset.plant, stage = Number(sprite?.dataset.stage) || 0;
-        const btn = doc.createElement('button');
-        btn.type = 'button';
-        btn.className = 'gs-plant';
-        btn.dataset.stage = String(stage);
-        btn.dataset.week = k === weeks - 1 ? 'now' : 'past';
-        btn.style.setProperty('--row', String(ROW[plant] ?? 0));
-        btn.style.setProperty('--col', String(Math.max(0, stage - 1)));
-        btn.setAttribute('aria-label', source.getAttribute('aria-label') || '植物');
-        btn.disabled = source.disabled;
-        btn.addEventListener('click', () => { room.poke(btn); source.click(); });
-        bed.append(btn);
-      }
+      const source = plots[(b + 1) * weeks - 1];
+      const sprite = source.querySelector('.g-sprite');
+      const plant = sprite?.dataset.plant;
+      const stage = Number(sprite?.dataset.stage) || 0;
+      const btn = doc.createElement('button');
+      btn.type = 'button';
+      btn.className = 'gs-plant';
+      btn.dataset.stage = String(stage);
+      btn.dataset.week = 'now';
+      btn.style.setProperty('--row', String(ROW[plant] ?? 0));
+      btn.style.setProperty('--col', String(Math.max(0, stage - 1)));
+      btn.setAttribute('aria-label', source.getAttribute('aria-label') || '植物');
+      btn.disabled = source.disabled;
+      btn.addEventListener('click', () => { room.poke(btn); source.click(); });
+      bed.append(btn);
       layer.append(bed);
     }
   }
   root.NudgeGardenRoom = room;
+  if (root.ResizeObserver) {
+    const observer = new root.ResizeObserver(() => {
+      if (room.stage.clientWidth && room.stage.clientHeight) room.fit();
+    });
+    observer.observe(room.stage);
+  }
   new MutationObserver(render).observe(grid, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-stage', 'disabled'] });
   render();
 })(typeof globalThis !== 'undefined' ? globalThis : this);

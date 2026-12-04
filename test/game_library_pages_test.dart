@@ -65,7 +65,7 @@ void main() {
   });
   final pages = <String, (Widget, String)>{
     'statistics': (const StatisticsPage(), '翻開統計書'),
-    'analysis': (const PersonalAnalysisPage(), '聽聽今日建議'),
+    'analysis': (const PersonalAnalysisPage(initialTabIndex: 0), '聽聽今日建議'),
     'weekly': (const WeeklyReportPage(), '翻開每週報告'),
     'daily': (const DailyRecordsPage(), '翻開每日紀錄'),
     'today_data': (const TodayDataPage(), '查看今日數據'),
@@ -117,6 +117,9 @@ void main() {
             () => Future<void>.delayed(const Duration(milliseconds: 80)),
           );
           await tester.pump();
+          expect(find.text('看看場景'), findsOneWidget);
+          await tester.tap(find.text('看看場景'));
+          await tester.pump();
           expect(find.text(entry.value.$2), findsOneWidget);
           await _capture(
             tester,
@@ -125,7 +128,7 @@ void main() {
           );
           await tester.tap(find.text(entry.value.$2));
           await tester.pump();
-          expect(find.text('闔上，回到場景'), findsOneWidget);
+          expect(find.text('看看場景'), findsOneWidget);
           expect(tester.takeException(), isNull);
           await _capture(
             tester,

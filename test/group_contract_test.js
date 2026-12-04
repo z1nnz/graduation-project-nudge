@@ -143,3 +143,11 @@ test("member result summary is explicit and validated", () => {
     sleepHours: 0,
   }));
 });
+
+test("study schedule display formats the saved civil time and preserves older text", () => {
+  assert.deepEqual(contract.studyScheduleDisplay("2026-12-09T19:30 / 50 分鐘 / 讀書房"), {
+    dateTime: "2026-12-09T19:30", label: "2026/12/9（三） 19:30", details: "50 分鐘 · 讀書房",
+  });
+  assert.deepEqual(contract.studyScheduleDisplay("週三晚間讀書"), { details: "週三晚間讀書" });
+  assert.deepEqual(contract.studyScheduleDisplay("2026-02-30T19:30 / 50 分鐘"), { details: "2026-02-30T19:30 / 50 分鐘" });
+});

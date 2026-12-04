@@ -46,11 +46,13 @@ import 'leaderboard_page.dart';
 class HomePage extends StatelessWidget {
   final void Function(int) onNavigate;
   final VoidCallback onOpenStatistics;
+  final bool showMainSectionShortcuts;
 
   const HomePage({
     super.key,
     required this.onNavigate,
     required this.onOpenStatistics,
+    this.showMainSectionShortcuts = true,
   });
 
   int _quickActionCrossAxisCount(double width) {
@@ -101,6 +103,7 @@ class HomePage extends StatelessWidget {
           if (layout == null) return const ColoredBox(color: Color(0xFF3B2418));
           return ImmersiveHome(
             layout: layout,
+            showMainSectionShortcuts: showMainSectionShortcuts,
             presentation: CabinPresentation.resolve(
               summaries: appState.dailySummaries,
               badges: appState.badgeRecords,
@@ -159,6 +162,7 @@ class HomePage extends StatelessWidget {
                 'shop' => const StoreScenePage(),
                 'commission' => const CommissionHallPage(),
                 'garden' => const GardenScenePage(),
+                'device' => const DeviceBenchPage(),
                 'pets' => const PetHousePage(),
                 'park' => const ParkScenePage(),
                 'health' => const HealthPage(),

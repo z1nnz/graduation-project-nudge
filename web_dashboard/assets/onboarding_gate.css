@@ -25,3 +25,69 @@
 .gate-footer { display:flex; flex-wrap:wrap; justify-content:center; gap:20px; padding:24px; }
 .gate-footer a { color:var(--w-ink); min-height:44px; padding:12px 0; }
 @media(max-width:600px){.gate-login{padding:16px}.gate-brand{display:none}.gate-tabs{gap:8px}}
+
+body[data-town-gate="login"] { background: #211823; }
+body[data-town-gate="login"] .gate-top { background: #211823; border-bottom: 1px solid #b58b594c; }
+[data-town-gate="login"] #gateMain {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .8fr);
+  width: 100%;
+  max-width: none;
+  min-height: calc(100svh - 65px);
+  margin: 0;
+  padding: 0;
+}
+.gate-illustration { position: relative; min-height: 420px; overflow: hidden; }
+.gate-illustration img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 51%; }
+.gate-content { align-self: center; min-width: 0; box-sizing: border-box; max-width: 640px; padding: clamp(22px, 6vw, 80px); }
+.gate-content .gate-intro { text-align: start; margin: 0 0 16px; }
+.gate-content .gate-intro h2 { color: #fff1d6; margin: 0; font: 400 clamp(32px, 4vw, 53px)/1.15 var(--w-pixel); }
+.gate-content .gate-login { color: #fff0d8; background: none; padding: 0; border: 0; margin: 0; max-width: none; }
+.gate-content .gate-notice { color: #e9cba8; background: none; border-color: #e7ab70; padding-block: 3px; }
+.gate-content .gate-error { border-color: #eb9787; }
+.gate-content .gate-login button { border: 1px solid #b68960; border-radius: 4px; background: #382b38; color: #ffe9ca; font-family: var(--w-text); }
+.gate-content .gate-login #submitBtn { border-color: #f6cf95; background: #efbd75; color: #291a21; }
+.gate-content .gate-login input { border: 1px solid #c09b72; border-radius: 4px; }
+.gate-content .gate-divider { border-top: 1px solid #b58b5966; margin: 14px 0; padding: 2px 0; }
+.gate-content .gate-divider a { color: #ffd398; }
+[data-town-gate="login"] .ai-navigator { display: none; }
+@media (max-width: 720px) {
+  [data-town-gate="login"] #gateMain { grid-template-columns: minmax(0, 1fr); }
+  .gate-illustration { min-height: 165px; }
+  .gate-illustration img { object-position: 50% 55%; }
+}
+
+/* The form and the gate share one page, with a readable paper surface. */
+.gate-content { width: min(100%, 640px); }
+.gate-content .gate-login { color: #372528; }
+.gate-content { background: #fff1da; }
+.gate-content .gate-intro h2 { color: #3a272d; }
+.gate-content .gate-notice { color: #674943; border-color: #9d6937; }
+.gate-content .gate-error { color: #8b291d; border-color: #9c392b; }
+.gate-content .gate-divider { border-color: #bba07d; }
+.gate-content .gate-divider a { color: #603b31; text-underline-offset: 4px; }
+.gate-content .gate-login button:disabled { opacity: .72; }
+.gate-content .gate-login input { background: #fffaf0; }
+@media (max-width:720px) {
+  [data-town-gate="login"] #gateMain { grid-template-rows: 148px auto; }
+  .gate-illustration { min-height: 0; }
+  .gate-content { align-self: stretch; max-width: none; padding: 24px 20px; }
+  .gate-content #loginForm, .gate-content #groupConfirm { min-width: 0; }
+  .gate-content .gate-login input { box-sizing: border-box; }
+}
+
+body[data-town-gate="login"] #gateMain { align-items: stretch; }
+.gate-content {
+  display: flex; flex-direction: column; justify-content: center;
+  max-width: none; width: 100%; align-self: stretch;
+  background: linear-gradient(135deg,#fff4df,#f0ddc2);
+}
+.gate-content .gate-login input { background: #fff9ec; }
+.gate-content .gate-login input:focus-visible { outline-color: #815331; }
+.gate-content :is(.gate-divider a,.gate-login button) { text-underline-offset: 4px; }
+.gate-content .gate-login input, .gate-content .gate-login button { box-sizing: border-box; }
+@media (max-width: 720px) {
+  .gate-content .gate-notice { font-size: .86rem; }
+  .gate-content .gate-login label { margin-top: 12px; }
+  .gate-auth-options { gap: 8px; margin: 12px 0; }
+}

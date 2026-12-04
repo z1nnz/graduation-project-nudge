@@ -8,29 +8,18 @@
   const ledger = doc.getElementById('storeLedger');
   if (!shelf || !root.NudgeSceneRoom) return;
 
-  const TAB_TITLE = {
-    permanent: '衣服架：常駐角色',
-    limited: '玻璃櫃：限時角色',
-    event_character: '玻璃櫃：活動角色',
-    decor: '家具架：小屋家具',
-  };
-  function showTabs(tabs) {
-    shelf.querySelectorAll('.shop-tab-btn').forEach(b => { b.hidden = !tabs.includes(b.dataset.tab); });
+  function visit(target) {
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: 'start' });
   }
-  function openShelf(tabs, from) {
-    showTabs(tabs);
-    if (!tabs.includes(shop()?.tab())) shop()?.selectTab(tabs[0]);
-    room.openPanel({ title: TAB_TITLE[shop()?.tab()] || '貨架', content: shelf, variant: 'shelf', from });
+  function openShelf(tab) {
+    shop()?.selectTab(tab);
   }
-  shelf.addEventListener('click', e => {
-    const tab = e.target.closest?.('.shop-tab-btn')?.dataset.tab;
-    if (tab) room.dialog.querySelector('.room-panel-title').textContent = TAB_TITLE[tab];
-  });
 
   const coins = () => shop()?.balance?.();
   let catPets = 0;
   const room = root.NudgeStoreRoom = root.NudgeSceneRoom.mount({
-    host: doc.getElementById('storeMain'),
+    host: doc.getElementById('storeScene'),
     title: '小鎮雜貨店',
     npc: 'chestnut',
     layouts: {
@@ -79,15 +68,15 @@
     ],
     objects: [
       { id: 'clothes', label: '衣服架', hint: '常駐角色',
-        onSelect: (e, r) => openShelf(['permanent'], r.object('clothes')) },
+        onSelect: () => openShelf('permanent') },
       { id: 'furniture', label: '家具架', hint: '小屋家具',
-        onSelect: (e, r) => openShelf(['decor'], r.object('furniture')) },
+        onSelect: () => openShelf('decor') },
       { id: 'cabinet', label: '玻璃櫃', hint: '限時與活動角色',
-        onSelect: (e, r) => openShelf(['limited', 'event_character'], r.object('cabinet')) },
+        onSelect: () => openShelf('limited') },
       { id: 'cashbox', label: '錢箱', hint: '看看自律幣',
         onSelect: (e, r) => {
           r.burst({ kind: 'coin', count: 5, from: 'cashbox' });
-          r.openPanel({ title: '錢箱與帳本', content: ledger, variant: 'parchment', from: r.object('cashbox') });
+          visit(ledger);
         } },
       { id: 'cat', label: '麻糬', hint: '摸摸貓',
         onSelect: (e, r) => {
@@ -112,7 +101,6 @@
   });
   root.addEventListener('nudge-shop-short', e => {
     const { item, missing } = e.detail;
-    room.closePanel();
     room.say([`「${item.name}」還差 ${missing} 枚金幣。`, '去委託所接幾張委託單，很快就存到了！'], [
       { label: '去委託所', onSelect: () => { root.location.href = 'quests.html'; } },
       { label: '再逛逛' },

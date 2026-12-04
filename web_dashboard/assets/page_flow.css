@@ -1,0 +1,219 @@
+/* The town's content pages share one reading surface and a row style. */
+:is(.w-main, .workbench-main) {
+  --flow-line: var(--w-scene-line, #b18a6461);
+}
+
+body.w-page:has(.section-page-header, .section-page-directory),
+body.w-page[data-page="room-chat"], body.w-page[data-friend-view="detail"] {
+  --page-gutter: max(clamp(16px, 4vw, 48px), calc((100vw - 1260px) / 2));
+  background: var(--w-scene-ground) !important;
+}
+
+body.w-page:has(.section-page-header, .section-page-directory) > .w-hud {
+  gap: clamp(12px, 2.4vw, 28px);
+  background: #211823;
+  border-bottom: 1px solid #ba885641;
+  padding-inline: max(16px, calc((100% - 1120px) / 2));
+  padding-block: 10px;
+  color: #ffdeb0;
+}
+
+body.w-page:has(.section-page-header, .section-page-directory) > .w-hud > a[data-town-return] {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+body.w-page:has(.section-page-header, .section-page-directory) > .w-hud h1 {
+  color: #f7e4c6;
+  font-size: clamp(16px, 2.3vw, 23px);
+}
+
+
+body.w-page:has(.section-page-header, .section-page-directory) :is(main.w-main, main.w-main.main),
+body.w-page:is([data-page="room-chat"], [data-friend-view="detail"]) main.w-main {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  min-height: calc(100svh - 65px);
+  margin: 0;
+  padding: 0 var(--page-gutter) 48px !important;
+}
+
+body.w-page:has(.section-page-header, .section-page-directory) .ai-navigator:not(#questBoardAssistant .ai-navigator) {
+  display: none;
+}
+
+body[data-section-view] .w-main :is([data-section-content], [data-room-moderation]) {
+  line-height: 1.65;
+}
+
+body[data-section-view] .w-main .button.primary {
+  background: #efbd75;
+  border: 1px solid #f8cd8a;
+  color: #241722;
+  box-shadow: none;
+}
+
+body[data-section-view] .w-main :is(.button.ghost, .w-btn) {
+  box-shadow: none;
+}
+
+body .w-main :is(.hero, .panel, .page-section, .metric-grid, .insight-strip) {
+  animation: none;
+}
+
+body :is(.w-main, .workbench-main) :is(
+  .w-panel, .w-parchment, .panel, .scene-panel, .tool-panel, .mini-card,
+  .hero-card, .hub-card, .metric-card, .stat-card, .chart-card, .glass-card,
+  .fb-card, .fb-create-post-card, .workbench-card, .workbench-paper, .admin-panel,
+  .room-list-card, .room-progress-card, .room-resonance-card, .social-scene-card,
+  .visit-friend-card, .mailbox-letter, .room-member-row, .room-event-row,
+  .friend-list-item, .qb-chain, .qb-cert-card, .qb-template,
+  .saved-list > article
+):not(.store-purse):not(.generated-card) {
+  background: transparent !important;
+  border: 0 !important;
+  border-block-end: 1px solid var(--flow-line) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  color: var(--w-ink) !important;
+  padding: 14px 0 !important;
+}
+
+body :is(.w-main, .workbench-main) :is(
+  .w-parchment, .hero-card, .hub-card, .metric-card, .scene-panel, .tool-panel,
+  .workbench-card, .workbench-paper, .admin-panel
+) :is(h2, h3, h4, strong, label, p, small) {
+  color: inherit !important;
+}
+
+body :is(.w-main, .workbench-main) :is(.scene-panel, .tool-panel, .w-parchment, .workbench-card, .workbench-paper) a:not(.w-btn, .button) {
+  color: var(--w-gold);
+}
+
+body :is(.w-main, .workbench-main) :is(.admin-grid, .w-grid, .card-grid-2, .card-grid-3, .workbench-grid, .quest-slip-grid, .town-service-links, .library-tools, .qb-certs) {
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 0 !important;
+}
+
+body .w-main :is(.quest-slip, .town-service-links > a, .library-tools > a, .community-intro .subnav > a) {
+  min-height: 48px;
+  padding: 12px 0;
+  border: 0;
+  border-block-end: 1px solid var(--flow-line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+  color: var(--w-ink);
+  justify-content: flex-start;
+}
+
+body .w-main .quest-slip:nth-child(n), body .w-main .quest-slip:hover {
+  transform: none;
+}
+
+body .w-main :is(.town-service-links > a, .library-tools > a, .community-intro .subnav > a):hover,
+body .w-main .community-intro .subnav > a.active {
+  color: var(--w-gold);
+  background: transparent;
+}
+
+body .w-main :is(.library-tools, .community-intro .subnav) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+body .w-main :is(.library-tools, .community-intro .subnav) > a {
+  padding-inline: 4px;
+  min-height: 48px;
+  text-align: start;
+}
+
+body .w-main :is(.w-panel, .scene-panel, .fb-card, .panel)::after { display: none; }
+
+body[data-friend-view="detail"] .w-main :is(.fb-left-column, .fb-cover-banner, .fb-profile-badge) { display: none; }
+body[data-friend-view="detail"] .w-main :is(.fb-profile-body, .fb-cover-card) {
+  display: block;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+body[data-friend-view="detail"] .fb-profile-header-bar { margin-block: 20px; }
+body[data-friend-view="detail"] .fb-profile-avatar-wrapper { margin: 0; }
+body[data-friend-view="detail"] #friendDetailBody { padding-inline: 0; }
+body[data-friend-view="detail"] #friendDetailBackBar {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  backdrop-filter: none;
+}
+body[data-friend-view="detail"] #friendDetailView .profile-container { max-width: none; margin: 0; }
+body[data-friend-view="detail"] #friendDetailView .fb-profile-header-bar { padding-inline: 0; }
+
+body .w-main .mailbox-letter a {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  color: var(--w-ink);
+  text-decoration: none;
+}
+body .w-main .mailbox-letter a:hover { color: var(--w-gold); }
+
+body.w-page[data-page="mailbox"][data-section-view="letter"],
+body.w-page[data-page="privacy"][data-section-view="door"],
+body.w-page[data-page="privacy"][data-section-view="seal"] {
+  --w-ink: #362331;
+  --w-ink-soft: #6e4c47;
+  --muted: #644844;
+  background: linear-gradient(108deg,#fff1d3,#eed9b5) !important;
+  color: var(--w-ink);
+}
+
+body[data-page="privacy"] .w-main :is(#privacyRights, #privacyConsent),
+body[data-page="mailbox"] .w-main [data-mailbox-letter] { max-width: 760px; }
+:is(body[data-page="mailbox"][data-section-view="letter"], body[data-page="privacy"][data-section-view="door"], body[data-page="privacy"][data-section-view="seal"]) .section-page-header::after {
+  background: linear-gradient(0deg,#221723dd,transparent 73%);
+}
+
+body[data-page="privacy"] .w-main :is(#privacyRights, #privacyConsent) :is(p, small) { color: var(--w-ink); }
+body[data-page="privacy"] .w-main :is(#privacyRights, #privacyConsent) a:not(.w-btn,.button) { color: #73411f; }
+body[data-page="privacy"] .w-main :is(#privacyRights, #privacyConsent) .button-row { margin-block: 12px; }
+body[data-page="privacy"] .w-main [data-privacy-request-deletion] { background: transparent; border-color: #ac6b61; color: #7e392e; }
+body[data-page="mailbox"] .w-main [data-mailbox-letter] .social-badge.is-muted { background: #502b3a19; color: #513444; }
+body[data-page="mailbox"] .w-main [data-mailbox-letter] .social-actions :is(button, a) {
+  min-height: 44px;
+  border: 1px solid #af845f;
+  border-radius: 4px;
+  padding: 9px 16px;
+  background: transparent;
+  color: #432b30;
+  box-shadow: none;
+}
+body[data-page="mailbox"] .w-main [data-mailbox-letter] .social-actions a { background: #efbd75; }
+
+body.world-page[data-page="home"] .w-main :is(.quest-board-feature, .quest-board-more, .quest-board-slips a, .quest-board-more-links a) {
+  background: transparent !important;
+  border: 0 !important;
+  border-block-end: 1px solid var(--flow-line) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: var(--w-ink) !important;
+  outline: 0;
+  transform: none;
+}
+body.world-page[data-page="home"] .w-main .quest-board-feature :is(h3, p, #dailyActionStatus, summary) { color: var(--w-ink); }
+body.world-page[data-page="home"] .w-main .quest-board-pin { display: none; }
+body.world-page[data-page="home"] .w-main .quest-board-slips a:focus-visible { outline: 3px solid var(--w-gold); }
+
+@media (max-width: 600px) {
+  body :is(.w-main, .workbench-main) :is(.w-grid, .card-grid-3, .workbench-grid) > * {
+    min-width: 0;
+  }
+}

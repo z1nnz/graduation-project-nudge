@@ -46,6 +46,11 @@ test("i11-thanks emulator checks access, transactions and stored results", {
     await assertFails(setDoc(doc(client(people[0]),"thanks_cards/forged"),{text:"forged"}));
     assert.equal((await invoke(people[0],"list")).cards.length,1);
     assert.equal((await invoke(a,"list")).cards.length,0);
+    const sent = (await invoke(a,"list",{direction:"sent"})).cards;
+    assert.equal(sent.length,1);
+    assert.equal(sent[0].recipientId,people[0]);
+    assert.equal((await invoke(people[0],"list",{direction:"sent"})).cards.length,0);
+    assert.equal((await invoke(people[1],"list",{direction:"sent"})).cards.length,0);
     await assert.rejects(invoke(a,"save",{cardId:first.id}),{code:"permission-denied"});
     await invoke(people[0],"save",{cardId:first.id});
     assert.equal((await invoke(people[0],"list")).cards[0].saved,true);

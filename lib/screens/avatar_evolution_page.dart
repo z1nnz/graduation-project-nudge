@@ -1,3 +1,4 @@
+import '../theme/game_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -59,14 +60,15 @@ class AvatarEvolutionPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
-    final accentColor = appState.currentIconColor;
+    final accentColor = GamePalette.copper;
     final primaryText = AppUI.textPrimaryOf(context);
     final secondaryText = AppUI.textSecondaryOf(context);
     final currentStage = AvatarCatalog.stageForIndex(
       appState.avatarProfile.faceShapeIndex,
     );
     final currentSeries = AvatarCatalog.series.firstWhere(
-      (series) => series.stages.any((stage) => stage.index == currentStage.index),
+      (series) =>
+          series.stages.any((stage) => stage.index == currentStage.index),
       orElse: () => AvatarCatalog.series.first,
     );
     final currentSeriesStages = currentSeries.stages;
@@ -304,7 +306,7 @@ class _EvolutionStageCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final primaryText = AppUI.textPrimaryOf(context);
     final secondaryText = AppUI.textSecondaryOf(context);
-    final accent = isUnlocked ? AppUI.green : AppUI.purple;
+    final accent = isUnlocked ? AppUI.green : GamePalette.copper;
 
     return Card(
       shape: RoundedRectangleBorder(
@@ -472,7 +474,7 @@ class _EvolutionRuleCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(Icons.auto_graph_rounded, color: AppUI.purple),
+                Icon(Icons.auto_graph_rounded, color: GamePalette.copper),
                 const SizedBox(width: 8),
                 Text(
                   '今日 EXP 規則',

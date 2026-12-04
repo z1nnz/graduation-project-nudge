@@ -7,7 +7,7 @@ import 'package:provider/provider.dart';
 import '../models/daily_summary.dart';
 import '../state/app_state.dart';
 import '../theme/app_ui.dart';
-import '../widgets/daily_score_breakdown.dart';
+import 'calendar_day_detail_page.dart';
 
 class DailyRecordsPage extends StatelessWidget {
   const DailyRecordsPage({super.key});
@@ -53,134 +53,17 @@ class DailyRecordsPage extends StatelessWidget {
     return '${parts[1]}/${parts[2]}';
   }
 
-  void _showDetailSheet(BuildContext context, DailySummary summary) {
-    final primaryText = GamePalette.of(context).ink;
-    final secondaryText = GamePalette.of(context).inkMuted;
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Theme.of(context).cardColor,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+  void _openRecord(BuildContext context, DailySummary summary) {
+    final date = DateTime.tryParse(summary.date);
+    if (date == null) return;
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => CalendarDayDetailPage(
+          date: date,
+          summary: summary,
+          dueTasks: const [],
+        ),
       ),
-      builder: (context) {
-        return SafeArea(
-          child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(
-              20,
-              20,
-              20,
-              28 + MediaQuery.of(context).viewInsets.bottom,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 42,
-                  height: 5,
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).dividerColor,
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        summary.date,
-                        style: TextStyle(
-                          fontFamily: 'Cubic11',
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                          color: primaryText,
-                        ),
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      decoration: GameRecordStyle.inset(
-                        context,
-                        GamePalette.violet,
-                      ),
-                      child: Text(
-                        '${summary.disciplineScore} 分',
-                        style: TextStyle(
-                          fontFamily: 'Cubic11',
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                          color: primaryText,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                DailyScoreBreakdownCard(summary: summary),
-                const SizedBox(height: 18),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    _RecordInfoChip(
-                      label: '加權分數',
-                      value: '${summary.disciplineScore} 分',
-                    ),
-                    _RecordInfoChip(
-                      label: '自律幣',
-                      value: '+${summary.coinsEarned} 枚',
-                    ),
-                    _RecordInfoChip(
-                      label: '任務完成',
-                      value: '${summary.completedTasks}/${summary.totalTasks}',
-                    ),
-                    _RecordInfoChip(
-                      label: '自動追蹤',
-                      value:
-                          '${summary.autoTrackedCompleted}/${summary.autoTrackedTotal}',
-                    ),
-                    _RecordInfoChip(
-                      label: '健康任務',
-                      value:
-                          '${summary.healthCompleted}/${summary.healthTotal}',
-                    ),
-                    _RecordInfoChip(
-                      label: '自律房',
-                      value: '${summary.roomCompleted}/${summary.roomTotal}',
-                    ),
-                    _RecordInfoChip(
-                      label: '專注',
-                      value: '${summary.focusMinutes} 分鐘',
-                    ),
-                    _RecordInfoChip(
-                      label: '睡眠',
-                      value: '${summary.sleepHours.toStringAsFixed(1)} 小時',
-                    ),
-                    _RecordInfoChip(label: '步數', value: '${summary.steps} 步'),
-                    _RecordInfoChip(
-                      label: '運動',
-                      value: '${summary.exerciseMinutes} 分鐘',
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                Text(
-                  '本日自律分數採用任務權重換算。健康、專注與自律房會先同步成自動追蹤任務，再一起計入分數與自律幣門檻。',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: secondaryText,
-                    height: 1.5,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 
@@ -315,7 +198,7 @@ class DailyRecordsPage extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: AppUI.cardGap),
                   child: _DailyRecordTile(
                     summary: summary,
-                    onTap: () => _showDetailSheet(context, summary),
+                    onTap: () => _openRecord(context, summary),
                   ),
                 ),
               ),
@@ -439,40 +322,6 @@ class _DailyRecordTile extends StatelessWidget {
               Icon(Icons.chevron_right, color: secondaryText),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _RecordInfoChip extends StatelessWidget {
-  final String label;
-  final String value;
-
-  const _RecordInfoChip({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    final primaryText = GamePalette.of(context).ink;
-
-    return Container(
-      constraints: const BoxConstraints(maxWidth: 170),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: AppUI.isDark(context)
-            ? GamePalette.woodDeep
-            : GamePalette.inkLight,
-        borderRadius: BorderRadius.circular(AppUI.radiusPill),
-      ),
-      child: Text(
-        '$label：$value',
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontFamily: 'Cubic11',
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-          color: primaryText,
         ),
       ),
     );

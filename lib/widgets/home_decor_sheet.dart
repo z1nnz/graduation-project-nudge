@@ -10,22 +10,19 @@ import 'companion_cabin_view.dart';
 /// Opens the furniture shop: preview a look in the room, buy it with
 /// discipline coins through Cloud, then arrange it.
 Future<void> showHomeDecorSheet(BuildContext context) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    builder: (_) => const _HomeDecorSheet(),
-  );
+  return Navigator.of(
+    context,
+  ).push<void>(MaterialPageRoute(builder: (_) => const _HomeDecorPage()));
 }
 
-class _HomeDecorSheet extends StatefulWidget {
-  const _HomeDecorSheet();
+class _HomeDecorPage extends StatefulWidget {
+  const _HomeDecorPage();
 
   @override
-  State<_HomeDecorSheet> createState() => _HomeDecorSheetState();
+  State<_HomeDecorPage> createState() => _HomeDecorPageState();
 }
 
-class _HomeDecorSheetState extends State<_HomeDecorSheet> {
+class _HomeDecorPageState extends State<_HomeDecorPage> {
   late Future<(HomeDecorCatalog, CabinLayout)> _assets;
   Map<String, int>? _preview;
   ({String slot, HomeDecorVariant variant})? _pending;
@@ -105,27 +102,23 @@ class _HomeDecorSheetState extends State<_HomeDecorSheet> {
       builder: (context, snapshot) {
         final data = snapshot.data;
         if (data == null) {
-          return const SizedBox(
-            height: 240,
-            child: Center(child: CircularProgressIndicator()),
+          return Scaffold(
+            appBar: AppBar(title: const Text('小屋家具')),
+            body: Center(
+              child: snapshot.hasError
+                  ? const Text('家具暫時無法載入。')
+                  : const CircularProgressIndicator(),
+            ),
           );
         }
         final (catalog, layout) = data;
         final pending = _pending;
-        return DraggableScrollableSheet(
-          expand: false,
-          initialChildSize: 0.9,
-          builder: (context, controller) => ListView(
-            controller: controller,
+        return Scaffold(
+          appBar: AppBar(title: const Text('小屋家具')),
+          body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             children: [
-              Row(
-                children: [
-                  Text('家具', style: Theme.of(context).textTheme.titleLarge),
-                  const Spacer(),
-                  Text('◎ ${appState.disciplineCoins} 自律幣'),
-                ],
-              ),
+              Text('${appState.disciplineCoins} 自律幣', textAlign: TextAlign.end),
               const SizedBox(height: 12),
               Center(
                 child: SizedBox(

@@ -1,3 +1,4 @@
+import '../theme/game_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -28,7 +29,7 @@ class AvatarCodexPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
-    final accentColor = appState.currentIconColor;
+    final accentColor = GamePalette.copper;
     final primaryText = AppUI.textPrimaryOf(context);
     final secondaryText = AppUI.textSecondaryOf(context);
     final unlockedCount = AvatarCatalog.evolutionStages
@@ -355,7 +356,7 @@ class _CodexProgressChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       decoration: BoxDecoration(
-        color: AppUI.purple.withValues(
+        color: GamePalette.copper.withValues(
           alpha: AppUI.isDark(context) ? 0.20 : 0.12,
         ),
         borderRadius: BorderRadius.circular(AppUI.radiusPill),
@@ -363,7 +364,7 @@ class _CodexProgressChip extends StatelessWidget {
       child: Text(
         label,
         style: const TextStyle(
-          color: AppUI.purple,
+          color: GamePalette.copper,
           fontSize: 12,
           fontWeight: FontWeight.w900,
         ),

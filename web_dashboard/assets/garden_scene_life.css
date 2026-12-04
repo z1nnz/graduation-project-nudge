@@ -4,7 +4,7 @@
 .gl-season--spring { background: rgb(246 167 193 / 0.22); }
 .gl-season--summer { background: rgb(150 220 120 / 0.14); }
 .gl-season--autumn { background: rgb(217 121 58 / 0.3); }
-.gl-season--winter { background: linear-gradient(transparent 0 86%, #f4f8ff 86% 88%, #e4ecff 88%), rgb(200 220 255 / 0.3); mix-blend-mode: normal; opacity: 0.6; }
+.gl-season--winter { background: linear-gradient(rgb(186 215 255 / .12), transparent 28% 72%, rgb(229 241 255 / .14)); mix-blend-mode: normal; }
 .gl-critters { z-index: 145; }
 .gs-plant.gl-shake, #gardenDialogSprite.gl-shake { animation: gl-shake 0.6s steps(6) 2 !important; }
 @keyframes gl-shake { 0%, 100% { transform: none; } 25% { transform: rotate(-5deg) translateX(-2%); } 75% { transform: rotate(5deg) translateX(2%); } }

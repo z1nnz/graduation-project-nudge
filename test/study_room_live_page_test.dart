@@ -154,7 +154,7 @@ void main() {
     await tester.tap(find.byKey(const Key('room-more')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.byKey(const Key('room-tools-sheet')), findsOneWidget);
+    expect(find.byKey(const Key('room-tools-page')), findsOneWidget);
     expect(find.text('房間動態'), findsOneWidget);
   });
 

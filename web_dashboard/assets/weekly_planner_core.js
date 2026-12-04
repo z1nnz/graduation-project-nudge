@@ -14,9 +14,10 @@
     date.setUTCDate(date.getUTCDate() + count);
     return date.toISOString().slice(0, 10);
   }
+  // The task day rolls over at 05:00 Asia/Taipei.
+  function taskDay(now) { return taipeiDay(new Date(now.getTime() - 5 * 60 * 60 * 1000)); }
   function weekStart(now) {
-    // A Nudge task day (and its week) rolls over at 05:00 Asia/Taipei.
-    const day = taipeiDay(new Date(now.getTime() - 5 * 60 * 60 * 1000));
+    const day = taskDay(now);
     const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
     return addDays(day, -(weekday + 6) % 7);
   }
@@ -39,11 +40,14 @@
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return result;
     for (const [day, entries] of Object.entries(raw)) {
       if (!days.has(day) || !Array.isArray(entries)) continue;
-      result[day] = entries.filter(id => {
-        if (typeof id !== 'string' || !ids.has(id) || seen.has(id)) return false;
+      const accepted = [];
+      for (const id of entries) {
+        if (accepted.length === 12) break;
+        if (typeof id !== 'string' || !ids.has(id) || seen.has(id)) continue;
         seen.add(id);
-        return true;
-      }).slice(0, 12);
+        accepted.push(id);
+      }
+      result[day] = accepted;
     }
     return result;
   }
@@ -58,5 +62,5 @@
     return weekDays(start).map(day => ({ day, count: (slots[day] || []).length,
       warning: (slots[day] || []).length >= 5 }));
   }
-  return { taipeiDay, addDays, weekStart, weekDays, availableTasks, normalizeSlots, assign, workload };
+  return { taipeiDay, taskDay, addDays, weekStart, weekDays, availableTasks, normalizeSlots, assign, workload };
 });

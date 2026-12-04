@@ -81,12 +81,13 @@ class FakeElement {
  * users/{uid} document is `data`. Firebase is only read, never written.
  */
 function town({ reducedMotion = false, canvas = true, tourDone = true, failMap = false,
-  search = '', user = null, cachedUser = false } = {}) {
+  search = '', user = null, cachedUser = false, deferAuth = false, deferProfile = false } = {}) {
   const storage = new Map(tourDone ? [['nudge_town_tour_done', '1']] : []);
   const frames = [];
   const images = [];
   const docListeners = {};
   const nodes = new Map();
+  const guideButtons = new Map();
   const doc = {
     activeElement: null,
     body: null,
@@ -95,10 +96,16 @@ function town({ reducedMotion = false, canvas = true, tourDone = true, failMap =
     getElementById: id => nodes.get(id) || null,
     createElement: tag => Object.assign(new FakeElement(tag), { ownerDocument: doc }),
     querySelector: selector => (selector === '.town-hud-tools' ? nodes.get('__tools') : null),
+    querySelectorAll: selector => selector === '[data-town-guide]' ? [...guideButtons.values()] : [],
     addEventListener: (name, cb) => { (docListeners[name] ||= []).push(cb); },
   };
   for (const [, tag, id] of html.matchAll(/<(\w+)[^>]*\sid="([^"]+)"/g)) {
     nodes.set(id, Object.assign(new FakeElement(tag, id), { ownerDocument: doc }));
+  }
+  for (const [, building] of html.matchAll(/data-town-guide="([^"]+)"/g)) {
+    const button = doc.createElement('button');
+    button.dataset.townGuide = building;
+    guideButtons.set(building, button);
   }
   nodes.set('__tools', Object.assign(new FakeElement('nav'), { ownerDocument: doc }));
   for (const child of ['townDirectoryNote', 'townDirectoryList', 'townToolList']) {
@@ -127,8 +134,9 @@ function town({ reducedMotion = false, canvas = true, tourDone = true, failMap =
   }
 
   const callback = (options, listener) => typeof options === 'function' ? options : listener;
-  const snapshot = cb => cb({ exists: true, data: () => user.data, docs: [],
-    metadata: { fromCache: cachedUser, hasPendingWrites: false } });
+  let resolveAuth, resolveProfile, lastPlayer;
+  const snapshot = (cb, fromCache = cachedUser, data = user.data) => cb({ exists: true, data: () => data, docs: [],
+    metadata: { fromCache, hasPendingWrites: false } });
   const query = { where: () => query, orderBy: () => query, limit: () => query,
     onSnapshot: (options, listener) => {
       callback(options, listener)({ docs: [], size: 0, metadata: { fromCache: false, hasPendingWrites: false } });
@@ -137,7 +145,9 @@ function town({ reducedMotion = false, canvas = true, tourDone = true, failMap =
   const firestore = () => ({
     collection: name => (name === 'users'
       ? { doc: () => ({ onSnapshot: (options, listener) => {
-        snapshot(callback(options, listener)); return () => {};
+        resolveProfile = (fromCache, data) => snapshot(callback(options, listener), fromCache, data);
+        if (!deferProfile) resolveProfile();
+        return () => {};
       } }) }
       : query),
   });
@@ -156,9 +166,14 @@ function town({ reducedMotion = false, canvas = true, tourDone = true, failMap =
     requestAnimationFrame: cb => { frames.push(cb); return frames.length; },
     setInterval: () => 0,
     addEventListener: () => {},
+    NudgeTownHud: { setBuildings() {}, updateUser() {}, updateReceipts() {},
+      setPlayer: player => { lastPlayer = player; } },
     firebase: {
       apps: [{}],
-      auth: () => ({ onAuthStateChanged: cb => cb(user ? { uid: user.uid } : null) }),
+      auth: () => ({ onAuthStateChanged: cb => {
+        resolveAuth = () => cb(user ? { uid: user.uid } : null);
+        if (!deferAuth) resolveAuth();
+      } }),
       firestore,
     },
   };
@@ -185,7 +200,10 @@ function town({ reducedMotion = false, canvas = true, tourDone = true, failMap =
     (docListeners[type] || []).forEach(cb => cb(e));
   };
   const t = {
-    nodes, doc, location, storage, frames, sceneCalls,
+    nodes, doc, location, storage, frames, sceneCalls, images, guideButtons,
+    player: () => lastPlayer,
+    resolveAuth: () => resolveAuth(),
+    resolveProfile: (...args) => resolveProfile(...args),
     el: id => nodes.get(id),
     keydown: (k, target) => key('keydown', k, target),
     keyup: k => key('keyup', k),
@@ -248,12 +266,13 @@ test('the #79 name/destination fixes are what players actually reach', () => {
   assert.ok(t.entries().some(e => e.href === 'planet.html'));
   t.building('你的小屋').click();
   assert.ok(!t.entries().some(e => e.href === 'personal.html'));
-  assert.ok(t.entries().some(e => e.href === 'personal-focus.html'));
+  assert.ok(!t.entries().some(e => e.href === 'personal-focus.html'));
+  assert.equal(t.entries().find(e => e.title === '專注書桌').href, 'focus-desk.html');
 });
 
 test('guests explore with no fake level and every login page says so', () => {
   const t = town();
-  assert.match(html, /<span id="townLevel">自由探索中<\/span>/);
+  assert.match(html, /<span id="townLevel" role="status">正在確認登入狀態…<\/span>/);
   assert.doesNotMatch(html, /登入後同步/);
   assert.equal(t.el('townName').textContent, '訪客');
   assert.equal(t.el('townLevel').textContent, '自由探索中');
@@ -266,10 +285,8 @@ test('guests explore with no fake level and every login page says so', () => {
   assert.equal(t.storage.get('nudgePostLoginRedirect'), 'operations.html');
   t.building('委託告示板').click();
   const board = t.entries();
-  assert.ok(board.some(e => e.href === 'dashboard.html' && e.kind === 'open'), 'the public board page opens for guests');
-  const scene = board.find(e => e.title.startsWith('看告示板'));
-  assert.equal(scene.kind, 'login', 'in-town scenes need sign-in');
-  assert.equal(t.sceneCalls.length, 0);
+  assert.ok(board.some(e => e.href === 'weekly-planner.html' && e.kind === 'open'), 'guests can reach the planner sign-in prompt');
+  assert.ok(board.every(e => e.href !== 'dashboard.html'), 'the planner is the direct board entry');
 });
 
 test('signed-in identity shows the Cloud level and the garden follows it', () => {
@@ -293,10 +310,46 @@ test('cached account values do not unlock a garden before Cloud confirmation', (
   assert.equal(cached.entries()[0].tag, 'span');
 });
 
+test('restoring an account never renders a default character while its selected art loads', () => {
+  const user = { uid: 'u1', data: { nickname: '小安', avatarLevel: 10, avatarProfile: { faceShapeIndex: 3 } } };
+  const t = town({ user, cachedUser: true, deferAuth: true, deferProfile: true });
+  assert.equal(t.el('townAvatar').hidden, true);
+  t.building('專注塔').click();
+  assert.match(t.entries()[0].note, /正在確認登入/);
+  t.resolveAuth();
+  assert.equal(t.el('townName').textContent, '自律夥伴');
+  assert.equal(t.entries()[0].href, 'rooms.html');
+  assert.equal(t.el('townAvatar').hidden, true);
+  t.resolveProfile(true, { avatarProfile: { faceShapeIndex: 0 } });
+  assert.equal(t.images.some(image => image.src.includes('character_0')), false);
+  assert.equal(t.el('townLevel').textContent, '雲端同步中');
+  t.resolveProfile(false);
+  const selected = t.images.find(image => image.src.endsWith('character_3.webp'));
+  assert.ok(selected);
+  assert.equal(t.images.some(image => image.src.includes('character_0')), false);
+  assert.equal(t.el('townAvatar').hidden, true);
+  selected.fire('load');
+  assert.equal(t.el('townAvatar').hidden, false);
+  assert.match(t.el('townAvatar').src, /character_3\.webp$/);
+  assert.equal(t.el('townLevel').textContent, 'Lv 10');
+});
+
+test('one far ground tap completes the full walk, then stops at the target', () => {
+  const t = town();
+  const goal = { x: START.x + 30, y: START.y + 200 };
+  t.tap(goal);
+  t.run(1);
+  assert.ok(t.player().y > START.y && t.player().y < goal.y);
+  t.run(55);
+  assert.ok(Math.hypot(t.player().x - goal.x, t.player().y - goal.y) < 0.001);
+  t.run(8);
+  assert.ok(Math.hypot(t.player().x - goal.x, t.player().y - goal.y) < 0.001);
+});
+
 test('tapping a building walks the companion to its door, then opens the panel', () => {
   const t = town();
   t.tap(BOARD_CENTRE);
-  assert.match(t.el('townToast').textContent, /走向委託告示板/);
+  assert.equal(t.el('townJourneyLabel').textContent, '前往委託告示板');
   assert.equal(t.el('townPanel').hidden, true, 'walks first, no instant jump');
   t.run(80);
   assert.equal(t.el('townPanel').hidden, false);
@@ -398,11 +451,30 @@ test('first visit shows the skippable tour and Escape ends it for good', () => {
   assert.equal(t.storage.get('nudge_town_tour_done'), '1');
 });
 
-test('the public landing page offers 探索小鎮 and keeps 進入 Nudge', () => {
+test('the public landing page offers 探索小鎮 and a Web planning entry', () => {
   const index = fs.readFileSync('web_dashboard/index.html', 'utf8');
   assert.match(index, /<a\b[^>]*href="town.html"[^>]*>探索小鎮<\/a>/);
-  assert.match(index, /<a\b[^>]*href="dashboard.html"[^>]*>進入 Nudge<\/a>/);
+  assert.match(index, /<a\b[^>]*href="weekly-planner.html"[^>]*>(?:<svg[^>]*>.*?<\/svg>)?排這週的任務<\/a>/);
   const townHrefs = [...index.matchAll(/<a\b[^>]*href="([^"]*town[^"]*)"/g)].map(m => m[1]);
-  assert.ok(townHrefs.length >= 2);
-  assert.deepEqual([...new Set(townHrefs)], ['town.html'], 'relative GitHub Pages paths');
+  assert.equal(townHrefs.filter(href => href === 'town.html').length, 1, 'one primary entrance');
+  assert.deepEqual([...new Set(townHrefs)].sort(), ['town.html', 'town.html?at=board'], 'relative town and preview entrances');
+});
+
+
+test('the shared shortcut walks to a building and can be cancelled', () => {
+  const t = town();
+  const board = t.guideButtons.get('board');
+  board.click();
+  t.run(5);
+  assert.equal(t.el('townJourney').hidden, false);
+  assert.equal(t.el('townJourneyLabel').textContent, '前往委託告示板');
+  t.el('townJourneyStop').click();
+  t.run(150);
+  assert.equal(t.el('townJourney').hidden, true);
+  assert.equal(t.el('townPanel').hidden, true);
+  assert.equal(t.doc.activeElement, board);
+  board.click();
+  t.run(150);
+  assert.equal(t.el('townPanel').hidden, false);
+  assert.equal(t.el('townPanelTitle').textContent, '委託告示板');
 });

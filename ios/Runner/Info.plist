@@ -92,6 +92,14 @@
 				<string>fb2211402563022278</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.example.nudge.focus</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>nudge</string>
+			</array>
+		</dict>
 	</array>
 	<key>FacebookAppID</key>
 	<string>2211402563022278</string>

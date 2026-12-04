@@ -40,9 +40,9 @@ test('unread badge counts only unread Cloud letters', () => {
   assert.equal(core.unread([{ status: 'unread' }, { status: 'read' }, { status: 'unread' }]), 2);
 });
 
-test('town loads HUD before map and keeps five mobile actions', () => {
+test('town loads HUD before map and keeps five shared town shortcuts', () => {
   const html = fs.readFileSync(path.join(__dirname, '../web_dashboard/town.html'), 'utf8');
   assert.ok(html.indexOf('town_hud_core.js') < html.indexOf('town_hud.js'));
   assert.ok(html.indexOf('town_hud.js') < html.indexOf('town.js'));
-  assert.equal((html.match(/data-town-(?:scene|page)=/g) || []).length, 5);
+  assert.equal((html.match(/data-town-guide=/g) || []).length, 5);
 });

@@ -62,3 +62,15 @@
     transition: none !important;
   }
 }
+body[data-page="room-chat"] .room-chat-hero.hero.w-panel {
+  min-height: clamp(190px, 31svh, 300px);
+  display: flex;
+  align-items: end;
+  border: 0 !important;
+  border-radius: 0;
+  margin: 0 calc(-1 * var(--page-gutter)) 24px;
+  padding: 25px var(--page-gutter) !important;
+  background: linear-gradient(90deg,#281c26f7 15%,#281c2699 54%,#281c2636),url('scenes/board/study_nook_wide.webp') 72% 54% / cover !important;
+}
+body[data-page="room-chat"] .room-chat-hero h2 { font: 400 clamp(27px, 4.5vw, 52px)/1.18 var(--w-pixel); }
+body[data-page="room-chat"] .room-chat-hero .room-chat-back { border: 0; border-radius: 0; box-shadow: none; background: transparent; padding-inline: 0; color: #ffdaaa; }

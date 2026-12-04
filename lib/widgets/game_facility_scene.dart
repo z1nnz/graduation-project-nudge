@@ -7,7 +7,7 @@ import '../theme/game_ui.dart';
 import 'npc_dialog.dart';
 import 'sprite_animation.dart';
 
-/// A facility opens on its room; the existing feature stays behind its object.
+/// Shows the feature first, with its animated room available for exploration.
 class GameFacilityScene extends StatefulWidget {
   const GameFacilityScene({
     super.key,
@@ -35,7 +35,8 @@ class _GameFacilitySceneState extends State<GameFacilityScene>
     duration: const Duration(seconds: 12),
   );
   final _objectFocus = FocusNode(), _npcFocus = FocusNode();
-  bool _open = false, _foreground = true;
+  final _sceneFocus = FocusNode();
+  bool _open = true, _foreground = true;
   @override
   void initState() {
     super.initState();
@@ -70,11 +71,9 @@ class _GameFacilitySceneState extends State<GameFacilityScene>
   void _setOpen(bool value) {
     setState(() => _open = value);
     _syncAnimation();
-    if (!value) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _objectFocus.requestFocus();
-      });
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) (value ? _sceneFocus : _objectFocus).requestFocus();
+    });
   }
 
   @override
@@ -83,6 +82,7 @@ class _GameFacilitySceneState extends State<GameFacilityScene>
     _ambient.dispose();
     _objectFocus.dispose();
     _npcFocus.dispose();
+    _sceneFocus.dispose();
     super.dispose();
   }
 
@@ -243,30 +243,13 @@ class _GameFacilitySceneState extends State<GameFacilityScene>
             offstage: !_open,
             child: Column(
               children: [
-                GamePanel(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 4,
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          widget.title,
-                          style: const TextStyle(
-                            fontFamily: 'Cubic11',
-                            fontSize: 18,
-                          ),
-                        ),
-                      ),
-                      TextButton(
-                        onPressed: () => _setOpen(false),
-                        child: const Text(
-                          '闔上，回到場景',
-                          style: TextStyle(fontFamily: 'Cubic11', fontSize: 14),
-                        ),
-                      ),
-                    ],
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: TextButton.icon(
+                    focusNode: _sceneFocus,
+                    onPressed: () => _setOpen(false),
+                    icon: const Icon(Icons.landscape_outlined, size: 18),
+                    label: const Text('看看場景'),
                   ),
                 ),
                 Expanded(
@@ -367,7 +350,7 @@ class GameArtifact extends StatelessWidget {
   }
 }
 
-/// A sand-filled hourglass, with the exact underlying ratio retained in semantics.
+/// A compact progress track for the numeric record beside it.
 class GameMetricGauge extends StatelessWidget {
   const GameMetricGauge({
     super.key,
@@ -380,72 +363,39 @@ class GameMetricGauge extends StatelessWidget {
     this.semanticsLabel,
     this.semanticsValue,
   });
+
   final double? value, minHeight;
   final Color? color, backgroundColor;
   final Animation<Color?>? valueColor;
   final BorderRadiusGeometry? borderRadius;
   final String? semanticsLabel, semanticsValue;
-  @override
-  Widget build(BuildContext context) => Semantics(
-    label: semanticsLabel ?? '紀錄沙漏',
-    value:
-        semanticsValue ??
-        (value == null || !value!.isFinite
-            ? '確認中'
-            : '${(value! * 100).round()}%'),
-    child: SizedBox(
-      width: double.infinity,
-      height: math.max(minHeight ?? 44, 44),
-      child: CustomPaint(
-        painter: _SandPainter(value: value, palette: GamePalette.of(context)),
-      ),
-    ),
-  );
-}
 
-class _SandPainter extends CustomPainter {
-  const _SandPainter({required this.value, required this.palette});
-  final double? value;
-  final GamePalette palette;
   @override
-  void paint(Canvas c, Size s) {
-    final x = s.width / 2,
-        w = math.min(s.width * .32, 28.0),
-        h = s.height - 6,
-        p = Paint()
-          ..color = palette.wood
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 3;
-    final path = Path()
-      ..moveTo(x - w, 3)
-      ..lineTo(x + w, 3)
-      ..lineTo(x, h + 3)
-      ..lineTo(x - w, h + 3)
-      ..lineTo(x + w, 3)
-      ..moveTo(x - w, h + 3)
-      ..lineTo(x + w, h + 3)
-      ..lineTo(x - w, 3);
-    c.drawPath(path, p);
-    if (value != null) {
-      final fill = (value!.isFinite ? value!.clamp(0, 1) : 0).toDouble();
-      p
-        ..style = PaintingStyle.fill
-        ..color = GamePalette.gold;
-      c.drawRect(
-        Rect.fromLTWH(
-          x - w + 4,
-          h + 1 - h * fill * .4,
-          w * 2 - 8,
-          h * fill * .4,
-        ),
-        p,
-      );
-    }
+  Widget build(BuildContext context) {
+    final ratio = value;
+    final fraction = ratio != null && ratio.isFinite
+        ? ratio.clamp(0.0, 1.0).toDouble()
+        : null;
+    final label = semanticsLabel ?? '進度';
+    final track = LinearProgressIndicator(
+      value: fraction ?? 0,
+      minHeight: minHeight ?? 8,
+      borderRadius: borderRadius ?? BorderRadius.circular(6),
+      color: color ?? GamePalette.accentOf(context),
+      valueColor: valueColor,
+      backgroundColor:
+          backgroundColor ??
+          GamePalette.of(context).wood.withValues(alpha: 0.18),
+      semanticsLabel: label,
+    );
+    if (fraction != null && semanticsValue == null) return track;
+    return Semantics(
+      label: label,
+      value: semanticsValue ?? '暫無紀錄',
+      excludeSemantics: true,
+      child: track,
+    );
   }
-
-  @override
-  bool shouldRepaint(covariant _SandPainter old) =>
-      old.value != value || old.palette != palette;
 }
 
 /// Decorations for documents opened inside a facility.

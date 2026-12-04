@@ -48,7 +48,7 @@ test("Web room exposes opt-in resonance without precise activity sharing", () =>
   const html = read("web_dashboard/rooms.html");
   const app = read("web_dashboard/assets/app.js");
   assert.match(html, /data-room-resonance-enabled/);
-  assert.match(html, /看不到精確健康、專注數值或 Ledger 明細/);
+  assert.match(html, /看不到健康或專注明細/);
   assert.match(html, /room_resonance_contract\.js/);
   assert.match(app, /httpsCallable\("manageRoomResonance"\)/);
   assert.match(app, /collection\("room_resonance_signals"\)/);

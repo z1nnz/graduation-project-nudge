@@ -48,6 +48,8 @@ void main() {
     expect(m['pivot'], [playerPivot.dx, playerPivot.dy]);
     final rows = (m['animations'] as List).cast<Map<String, dynamic>>();
     expect(rows.map((r) => r['name']), playerClips.map((c) => c.name));
+    expect(m['aliases'], playerAliases);
+    expect(PlayerAnimation.read.clip.name, 'think');
     for (var i = 0; i < rows.length; i++) {
       expect(rows[i]['frames'], playerClips[i].frames, reason: rows[i]['name']);
       expect(rows[i]['fps'], playerClips[i].fps, reason: rows[i]['name']);
@@ -66,12 +68,28 @@ void main() {
     }
     final d = m['default'] as Map<String, dynamic>;
     expect(PlayerLook.fromJson(d), PlayerLook.standard);
+    expect(m['hairMasks'], playerHairMasks);
+  });
+
+  test('covering hats ship a hair mask, the same bytes as the Web copy', () {
+    final hats = playerParts[PlayerLayer.headwear]!.map((p) => p.id);
+    for (final hat in playerHairMasks) {
+      expect(hats, contains(hat));
+      final look = PlayerLook(headwear: hat);
+      expect(look.hairMask, 'assets/characters/player/hairmask_$hat.webp');
+      final app = File(look.hairMask!);
+      final web = File('web_dashboard/${look.hairMask}');
+      expect(app.readAsBytesSync(), web.readAsBytesSync(), reason: app.path);
+    }
+    expect(const PlayerLook(headwear: 'catears').hairMask, isNull);
+    expect(const PlayerLook(headwear: null).hairMask, isNull);
   });
 
   test('every animation maps to a row with 4+ frames at 8–12 fps', () {
     for (final a in PlayerAnimation.values) {
       expect(a.row, isNonNegative, reason: a.name);
       expect(a.clip.frames, inInclusiveRange(4, playerColumns));
+      expect(a.row, isNonNegative);
       expect(a.clip.fps, inInclusiveRange(8, 12));
     }
     expect(PlayerAnimation.walkDown.rowName, 'walk_down');
@@ -118,7 +136,7 @@ void main() {
   test('the look is saved on this device', () async {
     SharedPreferences.setMockInitialValues({});
     expect(await PlayerLookStore.load(), PlayerLook.standard);
-    const look = PlayerLook(outfit: 'raincoat', headwear: null);
+    const look = PlayerLook(outfit: 'forest', headwear: null);
     await PlayerLookStore.save(look);
     expect(await PlayerLookStore.load(), look);
     SharedPreferences.setMockInitialValues({PlayerLookStore.key: '{bad'});
@@ -134,12 +152,26 @@ void main() {
         animation: PlayerAnimation.walkLeft,
         screen: screen,
       );
-      expect(tester.getSize(find.byType(PlayerAvatar)), const Size(144, 168));
+      expect(tester.getSize(find.byType(PlayerAvatar)), const Size(384, 384));
       expect(s.frame, 0);
       await tester.pump(const Duration(milliseconds: 250));
       expect(s.frame, 2);
     });
   }
+
+  testWidgets('a covering hat paints with its hair mask', (tester) async {
+    final s = await _pump(
+      tester,
+      look: const PlayerLook(headwear: 'wizard'),
+      animation: PlayerAnimation.walkRight,
+    );
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(s.frame, 2);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('reduced motion holds frame 0 and ends one-shots at once', (
     tester,

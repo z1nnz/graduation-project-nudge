@@ -27,3 +27,15 @@
   min-width: 220px; padding: 14px; background: #f6e7c8; color: #3a1d0c; border: 3px solid #6b452c; border-radius: 10px; box-shadow: 0 5px 0 #21141e; }
 .town-friend-menu .w-btn { min-height: 44px; }
 .town-friend-menu p { margin: 0; font-size: 12px; color: #6b4a33; }
+
+/* Phones: the friends panel folds into a small chip until you open it. */
+.town-crowd-chip { display: none; }
+@media (max-width: 560px) {
+  .town-crowd { width: auto; padding: 0; border-width: 2px; background: rgba(251, 239, 217, 0.96); }
+  .town-crowd-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px;
+    border: 0; background: transparent; color: inherit; font: 700 13px var(--w-pixel, sans-serif); cursor: pointer; }
+  .town-crowd-chip i { width: 10px; height: 10px; border-radius: 50%; background: #9a8a7a; }
+  .town-crowd.is-sharing .town-crowd-chip i { background: #3fae5a; box-shadow: 0 0 0 3px rgb(63 174 90 / 0.25); }
+  .town-crowd:not(.is-open) > :not(.town-crowd-chip) { display: none; }
+  .town-crowd.is-open { width: min(320px, calc(100vw - 24px)); padding: 0 10px 8px; }
+}

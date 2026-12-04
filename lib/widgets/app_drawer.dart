@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../state/app_state.dart';
 import '../theme/app_ui.dart';
+import '../theme/game_ui.dart';
 import '../screens/personal_analysis_page.dart';
 import '../screens/daily_records_page.dart';
 import '../screens/badges_page.dart';
@@ -23,20 +24,6 @@ class AppDrawer extends StatelessWidget {
 
   const AppDrawer({super.key, this.onOpenTasks});
 
-  String _statusText(int score) {
-    if (score >= 90) return '今天表現很穩定';
-    if (score >= 70) return '穩定成長中';
-    if (score >= 50) return '持續累積中';
-    return '剛開始養成中';
-  }
-
-  String _titleText(int score) {
-    if (score >= 90) return '自律達人';
-    if (score >= 70) return '穩定執行者';
-    if (score >= 50) return '節奏建立中';
-    return '自律新手';
-  }
-
   void _openPage(BuildContext context, Widget page) {
     Navigator.pop(context);
     Navigator.push(context, MaterialPageRoute(builder: (_) => page));
@@ -49,44 +36,12 @@ class AppDrawer extends StatelessWidget {
     required VoidCallback onTap,
     required Color accentColor,
   }) {
-    final primaryText = AppUI.textPrimaryOf(context);
-    final isDark = AppUI.isDark(context);
-
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-          child: Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? accentColor.withValues(alpha: 0.16)
-                      : accentColor.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(icon, color: accentColor, size: 24),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: primaryText,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 10),
+      leading: Icon(icon, color: accentColor),
+      title: Text(title, style: TextStyle(color: AppUI.textPrimaryOf(context))),
+      trailing: const Icon(Icons.chevron_right_rounded, size: 20),
+      onTap: onTap,
     );
   }
 
@@ -117,104 +72,27 @@ class AppDrawer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
-    final accentColor = appState.currentIconColor;
-    final totalScore = appState.todayWeightedDisciplineScore;
-    final profileTitle = appState.profileTitle.isEmpty
-        ? _titleText(totalScore)
-        : appState.profileTitle;
-
+    final accentColor = AppUI.isDark(context)
+        ? GamePalette.gold
+        : GamePalette.goldDeep;
     return Drawer(
       child: SafeArea(
         child: Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(AppUI.radiusCard),
-                onTap: () => _openPage(context, const MyProfilePage()),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(18),
-                  decoration: AppUI.heroGradient(accentColor),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      AvatarIconPreview(
-                        index: appState.avatarProfile.avatarIconIndex,
-                        size: 74,
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              appState.profileNickname,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 24,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              profileTitle,
-                              style: const TextStyle(
-                                color: Colors.white70,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              _statusText(totalScore),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 7,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.18),
-                                    borderRadius: BorderRadius.circular(
-                                      AppUI.radiusPill,
-                                    ),
-                                  ),
-                                  child: Text(
-                                    '目前分數：$totalScore',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                                const Icon(
-                                  Icons.chevron_right,
-                                  color: Colors.white,
-                                  size: 20,
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 18),
+              leading: AvatarIconPreview(
+                index: appState.avatarProfile.avatarIconIndex,
+                size: 42,
               ),
+              title: Text(
+                appState.profileNickname,
+                style: AppUI.cardTitleOf(context),
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => _openPage(context, const MyProfilePage()),
             ),
+            const Divider(height: 1),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -259,7 +137,6 @@ class AppDrawer extends StatelessWidget {
                     accentColor: accentColor,
                   ),
                   _drawerSectionDivider(context),
-                  _drawerSectionLabel(context, '角色與獎勵'),
                   _drawerItem(
                     context: context,
                     icon: Icons.favorite_border,
@@ -267,6 +144,8 @@ class AppDrawer extends StatelessWidget {
                     onTap: () => _openPage(context, const HealthPage()),
                     accentColor: accentColor,
                   ),
+                  _drawerSectionDivider(context),
+                  _drawerSectionLabel(context, '角色與道具'),
                   _drawerItem(
                     context: context,
                     icon: Icons.auto_awesome_outlined,

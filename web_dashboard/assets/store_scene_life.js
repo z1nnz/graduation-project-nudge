@@ -109,8 +109,6 @@
     const label = make('p', 'ss-unbox-text', `打開包裹：${item.name}！`);
     stage.append(gift, prize, label);
     room.stage.append(stage);
-    root.NudgeSfx?.play('open');
-    root.setTimeout(() => root.NudgeSfx?.play('sparkle'), 900);
     root.setTimeout(() => stage.remove(), reduced ? 1800 : 3000);
     stage.addEventListener('click', () => stage.remove());
   }
@@ -126,12 +124,12 @@
     const me = make('span', 'ss-mirror-me');
     mirror.append(me);
     const base = A.loadLook();
-    const p = A.create(me, { look: base, scale: 3, animation: 'idle', label: '鏡子裡的你' });
+    const p = A.create(me, { look: base, scale: 1, animation: 'idle', label: '鏡子裡的你' });
     const rail = make('div', 'ss-try');
     for (const o of A.MANIFEST.layers.outfit) {
       const b = make('button', 'w-btn', o.name);
       b.type = 'button';
-      b.addEventListener('click', () => { p.setLook({ outfit: o.id }, { spin: true }); root.NudgeSfx?.play('sparkle'); });
+      b.addEventListener('click', () => { p.setLook({ outfit: o.id }, { spin: true }); });
       rail.append(b);
     }
     for (const h of A.MANIFEST.layers.headwear) {

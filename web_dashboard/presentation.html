@@ -1,1 +1,164 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Nudge · 專題發表工作台</title><link rel="stylesheet" href="assets/town.css?v=7"><link rel="stylesheet" href="assets/town_workbench.css?v=1"><script defer src="assets/town_routes.js?v=7"></script><script defer src="assets/town_return.js?v=2"></script></head><body data-town-tool="presentation"><a class="workbench-skip" href="#workbenchMain">跳至工具內容</a><div class="workbench-frame"><header class="workbench-navigation"><a data-town-return href="town.html">← 回小鎮</a><strong> Nudge · 工具工作台</strong><nav aria-label="工具頁"><a href="research.html">研究說明</a><a href="research-scenario.html">腳本草稿</a><a href="research-anonymized.html">資料來源</a><a href="research-score-demo.html">成果規則</a><a href="presentation.html">發表講稿</a><a href="admin_dashboard.html">營運後台（需權限）</a></nav></header><main id="workbenchMain" class="workbench-main" tabindex="-1"><header class="workbench-heading"><h1>專題發表工作台</h1><p>講稿是說明文字；正式成果仍以當下可追溯的 Cloud 資料與驗收紀錄為準。</p></header><section class="workbench-card"><div id="presentationSteps" class="workbench-row" aria-label="選擇講稿段落"></div><h2 id="presentationTitle"></h2><p id="presentationText"></p><div class="workbench-row"><button id="presentationNext" type="button">下一段</button><button id="presentationCopy" type="button">複製目前講稿</button><button id="presentationDownload" type="button">下載完整講稿</button></div><p id="presentationStatus" role="status">靜態講稿，不代表部署或實機已驗收。</p></section></main></div><script src="assets/app.js?v=32&amp;surface=town-tools-1"></script><script src="assets/town_tools.js?v=1"></script></body></html>
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Nudge · 專題展示</title>
+  <link rel="stylesheet" href="assets/world_ui.css?v=3&amp;rev=2&amp;flow=6">
+  <link rel="stylesheet" href="assets/presentation_deck.css?v=1">
+  <script defer src="assets/town_routes.js?v=7"></script>
+  <script defer src="assets/town_return.js?v=2"></script>
+  <script defer src="assets/sprite_player.js?v=1"></script>
+  <script defer src="assets/presentation_deck.js?v=1"></script>
+</head>
+<body class="deck" data-town-tool="presentation">
+  <a class="deck-skip" href="#deckMain">跳到簡報</a>
+  <header class="deck-top">
+    <a data-town-return href="town.html">← 回小鎮</a>
+    <strong class="deck-brand">Nudge · 專題展示</strong>
+    <span class="deck-count" aria-live="polite"><b id="deckNow">1</b> / <span id="deckTotal">10</span></span>
+  </header>
+
+  <main id="deckMain" tabindex="-1" class="deck-main" aria-roledescription="簡報">
+    <section class="deck-slide" data-art="assets/scenes/gate/gate_wide.webp" data-art-tall="assets/scenes/gate/gate.webp" aria-label="開場">
+      <div class="deck-card deck-card--title">
+        <p class="deck-kicker">畢業專題 · 自律陪伴系統</p>
+        <h1>Nudge 夥伴小鎮</h1>
+        <p class="deck-in">把「自律」做成一個會一直陪你、會動的小鎮。</p>
+      </div>
+      <span class="deck-actor" data-who="companion" data-at="50,92" data-from="50,120" data-end="wave"></span>
+    </section>
+
+    <section class="deck-slide" data-art="assets/scenes/board/study_nook_wide.webp" aria-label="問題">
+      <div class="deck-card">
+        <p class="deck-step">01 問題</p>
+        <h2>想自律，但總是撐不久</h2>
+        <ul>
+          <li class="deck-in">任務 App 打完勾，回饋只有一瞬間。</li>
+          <li class="deck-in">番茄鐘、健康紀錄、讀書群組各在不同地方。</li>
+          <li class="deck-in">一個人努力很孤單，被監督又很有壓力。</li>
+        </ul>
+      </div>
+      <span class="deck-actor" data-who="companion" data-at="34,82" data-from="10,92" data-end="think"></span>
+    </section>
+
+    <section class="deck-slide" data-art="assets/scenes/town_plaza/plaza.webp" data-art-tall="assets/scenes/town_plaza/plaza_tall.webp" aria-label="定位">
+      <div class="deck-card">
+        <p class="deck-step">02 定位</p>
+        <h2>一個每天都想回來的地方</h2>
+        <ol class="deck-loop">
+          <li class="deck-in"><b>委託</b>挑一件做得到的小事</li>
+          <li class="deck-in"><b>專注</b>夥伴陪你讀書</li>
+          <li class="deck-in"><b>紀錄</b>努力變成星星</li>
+          <li class="deck-in"><b>小鎮</b>朋友、花園、遊樂園</li>
+        </ol>
+      </div>
+      <span class="deck-actor" data-who="companion" data-at="44,86" data-from="20,96" data-end="happy"></span>
+      <span class="deck-actor" data-who="letty" data-at="62,86" data-from="86,96" data-end="talk"></span>
+    </section>
+
+    <section class="deck-slide" data-art="assets/scenes/board/board_wide.webp" aria-label="日常行動">
+      <div class="deck-card">
+        <p class="deck-step">03 日常行動</p>
+        <h2>委託單 → 書桌 → 印章</h2>
+        <ul>
+          <li class="deck-in">告示員阿紙把今天的一小步釘上告示板。</li>
+          <li class="deck-in">坐到書桌前，沙漏就是番茄鐘。</li>
+          <li class="deck-in">完成由雲端帳本確認後才蓋章、發自律幣，畫面不會替你完成。</li>
+        </ul>
+      </div>
+      <span class="deck-actor" data-who="scroll" data-at="70,88" data-from="88,88" data-end="talk"></span>
+      <span class="deck-actor" data-who="companion" data-at="42,90" data-from="12,92" data-end="happy"></span>
+    </section>
+
+    <section class="deck-slide" data-art="assets/scenes/focus_tower/tower_wide.webp" data-art-tall="assets/scenes/focus_tower/tower_tall.webp" aria-label="陪伴">
+      <div class="deck-card">
+        <p class="deck-step">04 陪伴</p>
+        <h2>一起讀，但不用互相監視</h2>
+        <ul>
+          <li class="deck-in">自律房：同時專注，塔上每多一人就多亮一扇窗。</li>
+          <li class="deck-in">小鎮好友：互為好友、主動開啟才看得到彼此的位置。</li>
+          <li class="deck-in">只能送固定的打氣表情，不能私訊騷擾。</li>
+        </ul>
+      </div>
+      <span class="deck-actor" data-who="bell" data-at="38,93" data-from="30,93" data-end="talk"></span>
+    </section>
+
+    <section class="deck-slide" data-art="assets/scenes/family_courtyard/courtyard.webp" data-art-tall="assets/scenes/family_courtyard/courtyard_tall.webp" aria-label="關係與同意">
+      <div class="deck-card">
+        <p class="deck-step">05 關係與同意</p>
+        <h2>家人與老師，只看你同意的</h2>
+        <ul>
+          <li class="deck-in">家庭、團體只看到本人同意分享的摘要。</li>
+          <li class="deck-in">管理者可以提出共同目標，不能控制另一個人的活動。</li>
+          <li class="deck-in">未成年使用需要家長同意，刪除與匯出隨時可申請。</li>
+        </ul>
+      </div>
+      <span class="deck-seal deck-in" aria-hidden="true">同意</span>
+      <span class="deck-actor" data-who="sprout" data-at="78,90" data-from="92,90" data-end="talk"></span>
+    </section>
+
+    <section class="deck-slide" data-art="assets/scenes/observatory/observatory_wide.webp" aria-label="成長回顧">
+      <div class="deck-card">
+        <p class="deck-step">06 成長回顧</p>
+        <h2>努力變成自己的星座</h2>
+        <ul>
+          <li class="deck-in">專注、睡眠、運動，有確認的紀錄才點亮一顆星。</li>
+          <li class="deck-in">一週的星星連成星座，紀錄館的書越努力越厚。</li>
+          <li class="deck-in">只描述行動，不做健康或性格診斷。</li>
+        </ul>
+      </div>
+      <canvas class="deck-stars" aria-hidden="true"></canvas>
+      <span class="deck-actor" data-who="stella" data-at="58,90" data-from="70,90" data-end="talk"></span>
+    </section>
+
+    <section class="deck-slide" data-art="assets/scenes/workbench/workbench_wide.webp" aria-label="裝置">
+      <div class="deck-card">
+        <p class="deck-step">07 裝置</p>
+        <h2>桌上的 Nudge 小燈</h2>
+        <ul>
+          <li class="deck-in">藍牙連線的燈環，專注時亮金色、該休息轉紫色。</li>
+          <li class="deck-in">韌體與 App 共用同一份狀態定義，有離線測試。</li>
+          <li class="deck-in">沒有裝置也能完整使用。</li>
+        </ul>
+      </div>
+      <span class="deck-ring" aria-hidden="true"><i></i><i></i><i></i></span>
+    </section>
+
+    <section class="deck-slide" data-art="assets/scenes/town_plaza/plaza.webp" data-art-tall="assets/scenes/town_plaza/plaza_tall.webp" aria-label="成果數據">
+      <div class="deck-card deck-card--wide">
+        <p class="deck-step">08 成果</p>
+        <h2>目前做出來的東西</h2>
+        <div class="deck-stats">
+          <p class="deck-in"><b data-count="68">0</b>個網頁場景</p>
+          <p class="deck-in"><b data-count="63">0</b>個 App 畫面</p>
+          <p class="deck-in"><b data-count="91">0</b>張自製像素場景圖</p>
+          <p class="deck-in"><b data-count="1348">0</b>項自動化測試</p>
+        </div>
+        <p class="deck-fine deck-in">統計至 2026 年 12 月；測試含 Web 593、App 593、雲端函式 162 項。</p>
+      </div>
+    </section>
+
+    <section class="deck-slide" data-art="assets/scenes/gate/gate_wide.webp" data-art-tall="assets/scenes/gate/gate.webp" aria-label="驗收與限制">
+      <div class="deck-card">
+        <p class="deck-step">09 驗收與限制</p>
+        <h2>誠實地說，還差什麼</h2>
+        <ul>
+          <li class="deck-in">展示時標明使用的版本、資料來源與 CI 結果。</li>
+          <li class="deck-in">實機長期使用與正式網站壓力測試仍待驗證。</li>
+          <li class="deck-in">謝謝聆聽，歡迎走進小鎮看看。</li>
+        </ul>
+        <p class="deck-in"><a class="deck-go" href="index.html">走進小鎮</a></p>
+      </div>
+      <span class="deck-actor" data-who="companion" data-at="50,92" data-from="50,120" data-end="wave"></span>
+    </section>
+  </main>
+
+  <nav class="deck-controls" aria-label="翻頁">
+    <button id="deckPrev" type="button" class="w-btn" aria-label="上一頁">◀</button>
+    <div id="deckDots" class="deck-dots"></div>
+    <button id="deckNext" type="button" class="w-btn is-gold" aria-label="下一頁">▶</button>
+  </nav>
+
+</body>
+</html>

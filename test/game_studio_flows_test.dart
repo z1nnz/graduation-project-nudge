@@ -87,7 +87,6 @@ Future<StudioTestState> _rights(WidgetTester tester, _Rights fake) async {
   );
   fake.identities.add('alice');
   await tester.pump();
-  await tap(tester, '打開資料保險箱');
   await tester.scrollUntilVisible(
     find.text('申請刪除帳號'),
     450,
@@ -318,13 +317,14 @@ void main() {
       final state = StudioTestState();
       for (final entry in {
         '鈴鐺・提醒': '查看鬧鐘架',
-        '鑰匙・帳號': '查看帳號鑰匙',
-        '盾牌・隱私': '打開資料保險箱',
+        '鑰匙・帳號': '帳號',
+        '盾牌・隱私': '隱私與資料',
       }.entries) {
         await tester.pumpWidget(
           shell(state, const SettingsPage(), GlobalKey(), false),
         );
         await tester.pump();
+        await tap(tester, '看看場景');
         await tester.tap(find.text(entry.key));
         await tester.pumpAndSettle();
         expect(find.text(entry.value), findsOneWidget);
@@ -339,7 +339,6 @@ void main() {
     await tester.pumpWidget(
       shell(state, const LoginPage(), GlobalKey(), false),
     );
-    await tap(tester, '領取入鎮通行證');
     await tap(tester, '登入');
     expect(find.text('請輸入電子郵件與密碼'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -353,6 +352,7 @@ void main() {
     await tester.pumpWidget(
       shell(state, const SettingsPage(), GlobalKey(), false),
     );
+    await tap(tester, '看看場景');
     await tester.tap(find.text('地球儀・城市'));
     await tester.pumpAndSettle();
     expect(find.text('窗外的天氣'), findsOneWidget);
@@ -368,7 +368,6 @@ void main() {
       await tester.pumpWidget(
         shell(state, const LoginPage(), GlobalKey(), false),
       );
-      await tap(tester, '領取入鎮通行證');
       await tester.enterText(
         find.byType(TextField).first,
         'local@example.test',

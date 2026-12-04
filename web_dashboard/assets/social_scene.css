@@ -171,7 +171,7 @@ body[data-social-facility] .field :is(input, select, textarea) {
 body[data-social-facility] .field { color: var(--scene-ink); }
 /* The in-scene navigation replaces the legacy role-gated sub navigation bars;
    the role-gated content they toggle stays untouched. */
-body[data-social-facility] .subnav:is([data-family-guardian-tools], [data-group-manager-tools]) { display: none !important; }
+body[data-social-facility] .subnav:is([data-family-guardian-tools], [data-group-manager-tools])[hidden] { display: none !important; }
 /* Linked-family banner injected by app.js with inline colours. */
 body[data-social-facility] #webGuardianLinkedBanner {
   background: var(--scene-parchment) !important; border: 3px solid var(--scene-wood) !important; color: var(--scene-ink);

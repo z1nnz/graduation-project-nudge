@@ -11,11 +11,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Mirrors `assets/characters/player/player.json`
 /// (test/player_avatar_test.dart keeps them equal). Cells are
 /// [playerFrameWidth] x [playerFrameHeight] px, feet on [playerPivot].
-const double playerFrameWidth = 48;
-const double playerFrameHeight = 56;
-const int playerColumns = 12;
-const Offset playerPivot = Offset(24, 53);
+const double playerFrameWidth = 128;
+const double playerFrameHeight = 128;
+const int playerColumns = 6;
+const Offset playerPivot = Offset(64, 123);
 const String playerAssetBase = 'assets/characters/player/';
+
+/// Hats that cover the top of the head. Each has a keep-mask
+/// (`hairmask_<id>.webp`) for the body layer, so no hair pokes out.
+const List<String> playerHairMasks = ['strawhat', 'wizard', 'beanie'];
 
 class PlayerClip {
   const PlayerClip(this.name, this.frames, this.fps, {this.loop = true});
@@ -29,27 +33,31 @@ class PlayerClip {
 }
 
 const List<PlayerClip> playerClips = [
-  PlayerClip('idle', 12, 8),
-  PlayerClip('look', 12, 8),
+  PlayerClip('idle', 4, 8),
   PlayerClip('turn', 4, 8),
-  PlayerClip('walk_down', 6, 10),
-  PlayerClip('walk_left', 6, 10),
-  PlayerClip('walk_right', 6, 10),
-  PlayerClip('walk_up', 6, 10),
-  PlayerClip('run_down', 6, 12),
-  PlayerClip('run_left', 6, 12),
-  PlayerClip('run_right', 6, 12),
-  PlayerClip('run_up', 6, 12),
-  PlayerClip('sit', 8, 8),
-  PlayerClip('read', 12, 8),
-  PlayerClip('sleep', 12, 8),
+  PlayerClip('walk_down', 4, 8),
+  PlayerClip('walk_left', 4, 8),
+  PlayerClip('walk_right', 4, 8),
+  PlayerClip('walk_up', 4, 8),
   PlayerClip('happy', 6, 10, loop: false),
-  PlayerClip('wave', 6, 8, loop: false),
-  PlayerClip('think', 8, 8),
-  PlayerClip('stretch', 8, 8, loop: false),
-  PlayerClip('snack', 8, 8),
-  PlayerClip('talk', 4, 8),
+  PlayerClip('wave', 4, 8, loop: false),
+  PlayerClip('think', 4, 8),
+  PlayerClip('sleep', 4, 8),
 ];
+
+/// Actions the companion art has no row for play their nearest row.
+const Map<String, String> playerAliases = {
+  'look': 'idle',
+  'sit': 'idle',
+  'read': 'think',
+  'stretch': 'happy',
+  'snack': 'idle',
+  'talk': 'idle',
+  'run_down': 'walk_down',
+  'run_left': 'walk_left',
+  'run_right': 'walk_right',
+  'run_up': 'walk_up',
+};
 
 /// Every animation the player sheets carry.
 enum PlayerAnimation {
@@ -77,7 +85,13 @@ enum PlayerAnimation {
   String get rowName =>
       name.replaceAllMapped(RegExp('[A-Z]'), (m) => '_${m[0]!.toLowerCase()}');
 
-  int get row => playerClips.indexWhere((c) => c.name == rowName);
+  int get row {
+    final i = playerClips.indexWhere((c) => c.name == rowName);
+    if (i >= 0) return i;
+    final alias = playerAliases[rowName];
+    return alias == null ? 0 : playerClips.indexWhere((c) => c.name == alias);
+  }
+
   PlayerClip get clip => playerClips[row];
 
   static PlayerAnimation walk(AxisDirection dir, {bool run = false}) =>
@@ -104,12 +118,12 @@ const Map<PlayerLayer, List<PlayerPart>> playerParts = {
     PlayerPart('rose', '莓果粉髮'),
   ],
   PlayerLayer.outfit: [
-    PlayerPart('adventurer', '冒險外套'),
-    PlayerPart('gardener', '園丁吊帶褲'),
-    PlayerPart('stargown', '星夜法袍'),
-    PlayerPart('scholar', '書院學者'),
-    PlayerPart('sporty', '晨跑運動服'),
-    PlayerPart('raincoat', '雨天黃雨衣'),
+    PlayerPart('adventurer', '冒險藍外套'),
+    PlayerPart('forest', '森林綠外套'),
+    PlayerPart('sunset', '晚霞紅外套'),
+    PlayerPart('starnight', '星夜紫外套'),
+    PlayerPart('sunny', '晨光黃外套'),
+    PlayerPart('snow', '雪原白外套'),
   ],
   PlayerLayer.headwear: [
     PlayerPart('starclip', '星星髮夾'),
@@ -122,8 +136,6 @@ const Map<PlayerLayer, List<PlayerPart>> playerParts = {
   PlayerLayer.accessory: [
     PlayerPart('scarf', '白色長圍巾'),
     PlayerPart('glasses', '圓框眼鏡'),
-    PlayerPart('satchel', '皮革斜背包'),
-    PlayerPart('backpack', '星星背包'),
   ],
 };
 
@@ -158,6 +170,11 @@ class PlayerLook {
   }
 
   List<String> get sheets => [for (final l in PlayerLayer.values) ?sheetOf(l)];
+
+  /// Keep-mask for the body layer under a covering hat, or null.
+  String? get hairMask => playerHairMasks.contains(headwear)
+      ? '${playerAssetBase}hairmask_$headwear.webp'
+      : null;
 
   PlayerLook copyWith({
     String? body,
@@ -288,6 +305,8 @@ class PlayerAvatarState extends State<PlayerAvatar>
     ..addStatusListener(_onStatus);
   final Map<PlayerLayer, ui.Image> _images = {};
   final Map<PlayerLayer, (ImageStream, ImageStreamListener)> _streams = {};
+  (ImageStream, ImageStreamListener)? _maskStream;
+  ui.Image? _mask;
   bool _still = false;
   bool _ended = false;
   bool _failed = false;
@@ -386,6 +405,27 @@ class PlayerAvatarState extends State<PlayerAvatar>
       stream.addListener(listener);
       _streams[layer] = (stream, listener);
     }
+    _resolveMask(config);
+  }
+
+  void _resolveMask(ImageConfiguration config) {
+    final asset = widget.look.hairMask;
+    final old = _maskStream;
+    if (asset == null) {
+      old?.$1.removeListener(old.$2);
+      _maskStream = null;
+      _mask = null;
+      return;
+    }
+    final stream = AssetImage(asset).resolve(config);
+    if (old != null && old.$1.key == stream.key) return;
+    old?.$1.removeListener(old.$2);
+    _mask = null;
+    final listener = ImageStreamListener((info, _) {
+      if (mounted) setState(() => _mask = info.image);
+    }, onError: (e, _) => debugPrint('PlayerAvatar: $asset: $e'));
+    stream.addListener(listener);
+    _maskStream = (stream, listener);
   }
 
   @override
@@ -393,6 +433,8 @@ class PlayerAvatarState extends State<PlayerAvatar>
     for (final s in _streams.values) {
       s.$1.removeListener(s.$2);
     }
+    final m = _maskStream;
+    m?.$1.removeListener(m.$2);
     _clock.dispose();
     super.dispose();
   }
@@ -409,6 +451,7 @@ class PlayerAvatarState extends State<PlayerAvatar>
           for (final l in PlayerLayer.values)
             if (widget.look.idOf(l) != null) _images[l],
         ],
+        bodyMask: widget.look.hairMask == null ? null : _mask,
         src: Rect.fromLTWH(
           _frame * playerFrameWidth,
           widget.animation.row * playerFrameHeight,
@@ -425,24 +468,48 @@ class PlayerAvatarState extends State<PlayerAvatar>
 }
 
 class _LayersPainter extends CustomPainter {
-  _LayersPainter({required this.images, required this.src});
+  _LayersPainter({required this.images, required this.src, this.bodyMask});
 
+  /// Bottom to top; the first is the body.
   final List<ui.Image?> images;
   final Rect src;
+
+  /// Keep-mask applied to the body (first) layer only.
+  final ui.Image? bodyMask;
 
   @override
   void paint(Canvas canvas, Size size) {
     final p = Paint()
       ..filterQuality = FilterQuality.none
       ..isAntiAlias = false;
-    for (final img in images) {
-      if (img != null) canvas.drawImageRect(img, src, Offset.zero & size, p);
+    final dst = Offset.zero & size;
+    for (var i = 0; i < images.length; i++) {
+      final img = images[i];
+      if (img == null) continue;
+      final mask = i == 0 ? bodyMask : null;
+      if (mask == null) {
+        canvas.drawImageRect(img, src, dst, p);
+        continue;
+      }
+      canvas.saveLayer(dst, Paint());
+      canvas.drawImageRect(img, src, dst, p);
+      canvas.drawImageRect(
+        mask,
+        src,
+        dst,
+        Paint()
+          ..filterQuality = FilterQuality.none
+          ..isAntiAlias = false
+          ..blendMode = BlendMode.dstIn,
+      );
+      canvas.restore();
     }
   }
 
   @override
   bool shouldRepaint(_LayersPainter old) =>
       old.src != src ||
+      old.bodyMask != bodyMask ||
       old.images.length != images.length ||
       [
         for (var i = 0; i < images.length; i++) old.images[i] != images[i],

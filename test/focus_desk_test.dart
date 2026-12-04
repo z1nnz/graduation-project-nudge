@@ -144,7 +144,7 @@ void main() {
     }
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('專注完成！'), findsOneWidget);
-    expect(find.text('金幣與經驗：雲端確認中…'), findsOneWidget);
+    expect(find.text('正在同步專注紀錄…'), findsOneWidget);
     await tester.tap(find.text('回小屋'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));

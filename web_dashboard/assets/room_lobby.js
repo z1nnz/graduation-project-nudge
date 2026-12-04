@@ -1,18 +1,15 @@
 (() => {
   "use strict";
   const root = document.querySelector("[data-room-lobby]");
-  const get = selector => root.querySelector(selector);
+  const main = root.closest('main');
+  const get = selector => main.querySelector(selector);
   const doors = get("[data-lobby-doors]");
   const tower = get("[data-tower-scroll]");
-  const gate = get("[data-lobby-gate]");
   const porter = get("[data-lobby-porter]");
   const redeem = get("[data-lobby-redeem]");
-  const themeChoices = [...root.querySelectorAll("[data-tower-theme]")];
+  const themeChoices = [...main.querySelectorAll("[data-tower-theme]")];
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
-  const dialogue = "沿著塔往上走就能找房間。有邀請碼的話，交給我看看。";
-  let greetingStart;
   const filters = get("[data-lobby-filters]");
-  const modal = get("dialog");
   const form = get("[data-lobby-wizard]");
   const detail = get("[data-lobby-detail]");
   const status = get("[data-lobby-status]");
@@ -20,9 +17,17 @@
   const steps = [...form.querySelectorAll("fieldset")];
   const roomTypes = { study: "📚 讀書", exercise: "運動", sleep: "☾ 睡眠", steps: "步數", custom: "✦ 自訂" };
   const asset = name => "assets/room_lobby/" + name + ".png";
-  const token = new URLSearchParams(location.search).get("invite");
+  const params = new URLSearchParams(location.search);
+  const token = params.get("invite");
+  const view = params.get("view");
+  const requestedRoom = params.get("target");
+  const creating = view === "create";
+  const viewingRoom = view === "room-info";
+  if (token && !view) {
+    location.replace(lobbyUrl("room-info", { invite: token }));
+    return;
+  }
   let model = { rooms: [], activity: [] };
-  let returnFocus;
   let selection;
   let step = 0;
   let busy = false;
@@ -42,7 +47,6 @@
     bell.destroy();
     clearReaders();
   });
-  const greeting = get("[data-lobby-greeting]");
   let frame;
   let towerVisible = false;
   let lastTick = -1;
@@ -54,14 +58,6 @@
       lastTick = tick;
       root.style.setProperty("--tower-flame", String([0.4, 0.65, 0.8, 0.6][tick % 4]));
       bird.style.transform = "translate(" + (tick % 65) + "vw," + [0, -2, -4, -2][tick % 4] + "px)";
-      if (greetingStart != null && modal.open && !gate.hidden) {
-        const shown = NudgeNpcDialog.typedLength(dialogue, timestamp - greetingStart);
-        greeting.textContent = dialogue.slice(0, shown);
-        if (greeting.textContent === dialogue) {
-          greetingStart = null;
-          bell.play("idle");
-        }
-      }
     }
     frame = requestAnimationFrame(animate);
   }
@@ -71,7 +67,6 @@
     if (motion.matches) {
       root.style.removeProperty("--tower-flame");
       bird.style.removeProperty("transform");
-      greeting.textContent = dialogue;
     } else if (!document.hidden && towerVisible) {
       frame = requestAnimationFrame(animate);
     }
@@ -117,54 +112,23 @@
   function seekRoom(id) {
     const url = new URL(location.href);
     url.searchParams.delete("invite");
+    url.searchParams.delete("view");
+    url.searchParams.delete("open");
     url.searchParams.set("room", id);
     location.replace(url.href);
   }
 
-  function showOpener(element) {
-    if (!modal.open) {
-      returnFocus = element;
-      modal.showModal();
-    }
-    modalStatus.textContent = "";
-    get("[data-lobby-dialog-title]").focus();
+  function lobbyUrl(viewName, extra = {}) {
+    const query = new URLSearchParams({ view: viewName, ...extra });
+    return "rooms.html?" + query;
   }
-  modal.addEventListener("close", () => {
-    if (returnFocus?.isConnected) returnFocus.focus();
-    selection = null;
-    greetingStart = null;
-    bell.play("idle");
-  });
-  get("[data-lobby-close]").addEventListener("click", () => modal.close());
-  porter.addEventListener("click", () => {
-    detail.hidden = form.hidden = true;
-    gate.hidden = false;
-    redeem.elements.inviteCode.disabled = !userId;
-    redeem.querySelector("button").disabled = !userId;
-    get("[data-lobby-dialog-title]").textContent = "鐘鐘的守門台";
-    greeting.textContent = motion.matches ? dialogue : "";
-    greetingStart = motion.matches ? null : performance.now();
-    if (!motion.matches) bell.play("talk");
-    updateMotion();
-    showOpener(porter);
-  });
-  get("[data-lobby-recommend]").addEventListener("click", () => {
-    modal.close();
-    requestAnimationFrame(reachFloor);
-  });
-  redeem.addEventListener("submit", async event => {
+
+  porter.addEventListener("click", () => get("[data-lobby-filters] input").focus());
+  get("[data-lobby-recommend]").addEventListener("click", reachFloor);
+  redeem.addEventListener("submit", event => {
     event.preventDefault();
-    if (!userId || busy) return;
-    busy = true;
-    const code = redeem.elements.inviteCode.value.trim();
-    try {
-      const room = await call("preview", { token: code });
-      if (modal.open && !gate.hidden) await showRoom(room, porter, code);
-    } catch {
-      if (modal.open) modalStatus.textContent = "邀請無效或已過期。";
-    } finally {
-      busy = false;
-    }
+    if (!userId || !redeem.elements.inviteCode.value.trim()) return;
+    location.assign(lobbyUrl("room-info", { invite: redeem.elements.inviteCode.value.trim() }));
   });
 
   function optionSummary(room) {
@@ -216,7 +180,10 @@
       reader.setAttribute("aria-hidden", "true");
       plaque.append(title, summary, lights);
       button.append(level, reader, plaque);
-      button.addEventListener("click", () => void showRoom(room, button));
+      button.addEventListener("click", () => {
+        if (room.joined) seekRoom(room.id);
+        else location.assign(lobbyUrl("room-info", { target: room.id }));
+      });
       doors.prepend(button);
       if (room.joined) activeFloors.observe(button);
     }
@@ -224,9 +191,9 @@
     status.textContent = list.length ? list.length + " 間房 · 從塔底向上探索" : "沒有符合條件的房間。";
   }
 
-  async function showRoom(room, opener, code) {
+  async function showRoom(room, code) {
     selection = { room, code };
-    form.hidden = gate.hidden = true;
+    form.hidden = true;
     detail.hidden = false;
     get("[data-lobby-dialog-title]").textContent = room.name;
     get("[data-lobby-room-theme]").src = asset(room.theme);
@@ -242,7 +209,7 @@
     get("[data-lobby-linkbox]").hidden = true;
     const applicants = get("[data-lobby-applicants]");
     applicants.replaceChildren();
-    showOpener(opener);
+    modalStatus.textContent = "";
     if (room.owner) {
       try {
         const data = await call("applications", { roomId: room.id });
@@ -318,14 +285,7 @@
   }
 
   const start = get("[data-lobby-new]");
-  start.addEventListener("click", () => {
-    form.reset();
-    syncTheme();
-    form.hidden = false;
-    detail.hidden = gate.hidden = true;
-    showStep(0);
-    showOpener(start);
-  });
+  start.addEventListener("click", () => location.assign(lobbyUrl("create")));
   get("[data-lobby-back]").addEventListener("click", () => showStep(step - 1));
   function syncTheme() {
     for (const choice of themeChoices) {
@@ -373,19 +333,43 @@
     clearReaders();
     doors.replaceChildren();
     tower.scrollTop = tower.scrollHeight;
-    if (modal.open) modal.close();
+    selection = null;
+    detail.hidden = form.hidden = true;
+    redeem.elements.inviteCode.disabled = !userId;
+    redeem.querySelector("button").disabled = !userId;
     status.textContent = userId ? "正在載入自律房…" : "登入後探索自律房。";
-    if (!userId) return;
+    if (!userId) {
+      modalStatus.textContent = "請先登入。";
+      return;
+    }
+    if (creating) {
+      form.reset();
+      syncTheme();
+      form.hidden = false;
+      showStep(0);
+      return;
+    }
+    const errorStatus = viewingRoom ? modalStatus : status;
+    if (viewingRoom) modalStatus.textContent = "正在載入房間…";
     try {
+      if (viewingRoom && token) {
+        const room = await call("preview", { token });
+        if (version === authVersion) await showRoom(room, token);
+        return;
+      }
       const data = await call("list");
       if (version !== authVersion) return;
       model = data;
-      render();
-      if (token) {
-        const room = await call("preview", { token });
-        if (version === authVersion) await showRoom(room, start, token);
+      if (viewingRoom) {
+        const room = model.rooms.find(entry => entry.id === requestedRoom);
+        if (room) await showRoom(room);
+        else modalStatus.textContent = "這間房間目前無法開啟。";
+      } else {
+        render();
       }
-    } catch { if (version === authVersion) status.textContent = token ? "邀請無效或已過期。" : "暫時無法載入自律房。"; }
+    } catch {
+      if (version === authVersion) errorStatus.textContent = token ? "邀請無效或已過期。" : "暫時無法載入自律房。";
+    }
   }
   let unsubscribe;
   function startLobby() {

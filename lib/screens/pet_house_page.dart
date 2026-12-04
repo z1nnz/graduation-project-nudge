@@ -9,7 +9,6 @@ import '../state/app_state.dart';
 import '../widgets/npc_dialog.dart';
 import '../widgets/player_avatar.dart';
 import '../widgets/scene_room.dart';
-import '../widgets/sprite_animation.dart';
 import '../widgets/world_life.dart';
 
 /// Pet house (J3), same scene as the Web's: walk to a pet to pick it, put a
@@ -65,7 +64,6 @@ const _spots = {
 
 class _PetHousePageState extends State<PetHousePage> {
   PetSpecies? _choice;
-  PlayerLook _look = PlayerLook.standard;
   Offset _at = const Offset(0.5, 0.9);
   PlayerAnimation _anim = PlayerAnimation.idle;
   Duration _walk = Duration.zero;
@@ -80,9 +78,6 @@ class _PetHousePageState extends State<PetHousePage> {
     super.initState();
     PetChoiceStore.load().then(
       (c) => mounted ? setState(() => _choice = c) : null,
-    );
-    PlayerLookStore.load().then(
-      (l) => mounted ? setState(() => _look = l) : null,
     );
   }
 
@@ -214,11 +209,12 @@ class _PetHousePageState extends State<PetHousePage> {
           }),
           _obj('board', '成長板', '牠長大了多少', (c, _) async {
             setState(() => _anim = PlayerAnimation.think);
-            await showDialog<void>(
-              context: c,
-              builder: (_) => _GrowthBoard(
-                species: _choice ?? PetSpecies.owl,
-                minutes: minutes,
+            await Navigator.of(c).push<void>(
+              MaterialPageRoute(
+                builder: (_) => _GrowthBoard(
+                  species: _choice ?? PetSpecies.owl,
+                  minutes: minutes,
+                ),
               ),
             );
           }),
@@ -322,19 +318,10 @@ class _PetHousePageState extends State<PetHousePage> {
       AnimatedPositioned(
         key: const Key('pet-house-player'),
         duration: _walk,
-        left: player.dx - playerFrameWidth * ps / 2,
-        top: player.dy - playerPivot.dy * ps,
+        left: player.dx - companionHeight * ps / 2,
+        top: player.dy - companionHeight * ps,
         child: IgnorePointer(
-          child: PlayerAvatar(
-            look: _look,
-            animation: _anim,
-            scale: ps,
-            onEnd: () => setState(() => _anim = PlayerAnimation.idle),
-            fallback: CharacterSprite(
-              character: GameCharacters.companion,
-              size: playerFrameHeight * ps,
-            ),
-          ),
+          child: CompanionActor(animation: _anim, size: companionHeight * ps),
         ),
       ),
       Positioned.fromRect(
@@ -411,11 +398,10 @@ class _GrowthBoard extends StatelessWidget {
     final stage = petStageFor(minutes);
     final next = petMinutesToNext(minutes);
     final names = petNames[species]!.$2;
-    return AlertDialog(
-      backgroundColor: const Color(0xFFF6E7C8),
-      title: const Text('成長板'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
+    return Scaffold(
+      appBar: AppBar(title: const Text('成長板')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
         children: [
           for (final st in PetStage.values)
             Opacity(
@@ -436,19 +422,8 @@ class _GrowthBoard extends StatelessWidget {
                 : '專注共 $minutes 分鐘，再 $next 分鐘長大。',
             key: const Key('pet-growth-text'),
           ),
-          const SizedBox(height: 6),
-          const Text(
-            '只讀你已確認的專注紀錄；寵物不會發放經驗值或自律幣。',
-            style: TextStyle(fontSize: 12),
-          ),
         ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('關閉'),
-        ),
-      ],
     );
   }
 }

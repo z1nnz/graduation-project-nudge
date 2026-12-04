@@ -42,10 +42,31 @@ class WorkshopPage extends StatelessWidget {
         ],
       ),
       title: '工作室',
+      description: '管理 App、提醒與帳號',
+      footer: SceneShortcuts(
+        actions: [
+          (
+            Icons.settings_outlined,
+            'App 設定',
+            () => _push(context, const SettingsPage()),
+          ),
+          (
+            Icons.notifications_none_rounded,
+            '提醒',
+            () => _push(context, const ReminderCenterPage()),
+          ),
+          (
+            Icons.person_outline_rounded,
+            '帳號',
+            () => _push(context, const AccountPage()),
+          ),
+        ],
+      ),
       npc: GameCharacters.chestnut,
-      npcAt: const Offset(0.2, 0.95),
-      greeting: () => ['這裡是你的工作室，桌上的東西都能調整。'],
-      tips: const ['鈴鐺管提醒，地球儀管一般設定，鑰匙是帳號，盾牌通往資料保險箱。', '窗邊可以看看關於 Nudge 的故事。'],
+      npcScale: 1.52,
+      npcAt: const Offset(0.24, 0.87),
+      greeting: () => ['在這裡設定提醒、帳號和資料。'],
+      tips: const ['點桌上的物件開啟對應設定。'],
       objects: [
         SceneObject(
           id: 'bell',

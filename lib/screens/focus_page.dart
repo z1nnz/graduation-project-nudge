@@ -1,3 +1,4 @@
+import '../theme/game_ui.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -52,7 +53,6 @@ class _FocusPageState extends State<FocusPage> {
   FocusActivityLedgerController? _ledgerController;
   AppState? _ledgerAppState;
   FocusSoundController? _sound;
-  PlayerLook _look = PlayerLook.standard;
 
   /// When the last focus round finished: the companion cheers and rewards
   /// fly out of the book for a moment (J8).
@@ -93,9 +93,6 @@ class _FocusPageState extends State<FocusPage> {
     super.initState();
     selectedFocusMinutes = widget.initialFocusMinutes;
     remainingSeconds = selectedFocusMinutes * 60;
-    PlayerLookStore.load().then((l) {
-      if (mounted) setState(() => _look = l);
-    });
     if (widget.immersive) unawaited(_restoreSavedSound());
     if (widget.autoStart) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -280,6 +277,13 @@ class _FocusPageState extends State<FocusPage> {
     });
 
     if (!mounted) return;
+
+    if (widget.immersive && finishedPhase == _PomodoroPhase.rest) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('休息結束，準備好就開始下一輪。')));
+      return;
+    }
 
     if (widget.immersive && finishedPhase == _PomodoroPhase.focus) {
       final startRest = await _showResult(
@@ -717,11 +721,6 @@ class _FocusPageState extends State<FocusPage> {
 
   Widget _buildDesk(BuildContext context, AppState appState) {
     _cabinLayout ??= CabinLayout.load(DefaultAssetBundle.of(context));
-    final pose = !isRunning
-        ? CompanionPose.idle
-        : isFocusPhase
-        ? CompanionPose.read
-        : CompanionPose.sleep;
     return Scaffold(
       body: FutureBuilder<CabinLayout>(
         future: _cabinLayout,
@@ -771,22 +770,11 @@ class _FocusPageState extends State<FocusPage> {
                   top: box.top + seat.dy * box.height - charHeight,
                   width: charHeight,
                   height: charHeight,
-                  child: FittedBox(
-                    alignment: Alignment.bottomCenter,
-                    child: PlayerAvatar(
-                      key: const Key('desk-player'),
-                      look: _look,
-                      animation: _deskAnimation(),
-                      scale: (charHeight / (56 * 0.72)).roundToDouble().clamp(
-                        1,
-                        6,
-                      ),
-                      fallback: CompanionSprite(
-                        profile: appState.avatarProfile,
-                        pose: pose,
-                        size: charHeight,
-                      ),
-                    ),
+                  child: CompanionActor(
+                    key: const Key('desk-player'),
+                    animation: _deskAnimation(),
+                    size: charHeight,
+                    profile: appState.avatarProfile,
                   ),
                 ),
                 Positioned(
@@ -985,7 +973,7 @@ class _FocusPageState extends State<FocusPage> {
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
     if (widget.immersive) return _buildDesk(context, appState);
-    final accentColor = appState.currentIconColor;
+    final accentColor = GamePalette.copper;
     final activeColor = phaseColor(accentColor);
     final totalFocusMinutes = appState.focusMinutes;
     final progress = phaseTotalSeconds == 0

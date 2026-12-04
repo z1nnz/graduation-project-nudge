@@ -1,24 +1,25 @@
 <!doctype html>
 <html lang="zh-Hant">
   <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Nudge 自律城市 / 自律星球</title><link rel="stylesheet" href="assets/styles.css" />
-    <link rel="stylesheet" href="assets/world_ui.css?v=3" />
+    <link rel="stylesheet" href="assets/world_ui.css?v=3&amp;rev=2&amp;flow=6" />
     <!-- Firebase Compat SDK for real-time Firestore sync -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
 
-<link rel="stylesheet" href="assets/facility_scene.css?v=2">
-    <link rel="stylesheet" href="assets/game_panel_content.css?v=1" /><link rel="stylesheet" href="assets/observatory_scene.css?v=1">
+<link rel="stylesheet" href="assets/facility_scene.css?v=2&amp;inline=1">
+    <link rel="stylesheet" href="assets/game_panel_content.css?v=2" /><link rel="stylesheet" href="assets/observatory_scene.css?v=1&amp;day=2">
+    <link rel="stylesheet" href="assets/scenes/commission/planet_notes.css?v=1&amp;rev=2" />
 <script defer src="assets/sprite_player.js?v=gameui-r3"></script>
 <script defer src="assets/npc_dialog.js?v=gameui-r3"></script>
-<script defer src="assets/game_sfx.js?v=1"></script>
-    <script defer src="assets/facility_scene.js?v=fs4"></script>
+    <script defer src="assets/facility_scene.js?v=fs4&amp;inline=1"></script>
 <script defer src="assets/growth_review.js?v=gameui-r3"></script>
 <script defer src="assets/library_scene_core.js?v=gameui-r3"></script>
 <script defer src="assets/observatory_scene_core.js?v=gameui-r3"></script>
 <script defer src="assets/growth_world.js?v=gameui-r3"></script>
 <script defer src="assets/observatory_life.js?v=gameui-r3"></script>
-<script defer src="assets/observatory_scene.js?v=gameui-r3"></script>
-</head>
+<script defer src="assets/observatory_scene.js?v=sections-2"></script>
+<link rel="stylesheet" href="assets/section_pages.css?v=10">
+  </head>
   <body class="w-page world-page" data-observatory-scene="planet" data-page="planet">
     <header class="w-hud"><a data-town-return href="town.html">← 回小鎮</a><h1>星球天文台</h1></header>
     <div class="world-shell">
@@ -183,9 +184,10 @@
     </script>
     <script src="assets/town_routes.js?v=7"></script>
     <script src="assets/town_return.js?v=2"></script>
-    <script src="assets/app.js?v=32"></script>
+    <script src="assets/app.js?v=35"></script>
 
     <script src="assets/planet_core.js?v=1"></script>
+    <script src="assets/scenes/commission/planet_notes.js?v=1&amp;rev=2"></script>
     <script>
       // Render the signed-in account's own planets (#82 slice 3). The old
       // version read a demo account (nudgeActiveDemoUserId / an_nudge) and
@@ -268,5 +270,5 @@
       @media (prefers-reduced-motion: reduce) { .unlocked-planet-node { animation: none; } }
     </style>
 
-  </body>
+</body>
 </html>

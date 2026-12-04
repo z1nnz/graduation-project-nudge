@@ -41,7 +41,7 @@ test("group challenge participation is shared and member-controlled", () => {
   const rules = read("firestore.rules");
   const overview = read("web_dashboard/groups.html");
 
-  assert.match(overview, /目前挑戰與我的參與/);
+  assert.match(overview, /data-group-challenge-list/);
   assert.match(app, /function joinCanonicalWebGroupChallenge/);
   assert.match(
     app,
@@ -69,7 +69,7 @@ test("group surfaces do not ship fabricated outcomes", () => {
   assert.doesNotMatch(overview, /4 個企業挑戰|8 個讀書會房間/);
   assert.doesNotMatch(ranking, /842|798|751|匯出週報 Demo/);
   assert.doesNotMatch(schedule, /42 位學生/);
-  assert.match(ranking, /尚未產生/);
+  assert.match(ranking, /正在讀取排行/);
 });
 
 test("group member management uses canonical membership and consent summaries", () => {
@@ -117,8 +117,8 @@ test("social lookup reads the explicit public profile projection", () => {
   assert.doesNotMatch(friendWeb, /sleepHours:\s*7\.5|steps:\s*3000/);
   assert.match(friendWeb, /function escapeFriendHtml/);
   assert.match(friendWeb, /function inlineFriendArgument/);
-  assert.match(friendWeb, /escapeFriendHtml\(f\.name\)/);
-  assert.match(friendWeb, /escapeFriendHtml\(userData\.nickname\)/);
+  assert.match(friendWeb, /escapeFriendHtml\(name\)/);
+  assert.match(friendWeb, /escapeFriendHtml\(item\.senderName\)/);
   assert.doesNotMatch(friendWeb, /\$\{f\.(?:name|signature)\}/);
   assert.match(postLogic, /function requireOwnProfileId/);
   assert.match(

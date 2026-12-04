@@ -7,815 +7,85 @@
     <link rel="stylesheet" href="assets/styles.css" />
     <link rel="stylesheet" href="assets/social_scene.css?v=1" />
     <link rel="stylesheet" href="assets/plaza_scene.css?v=1" />
-    <style>
-      .friend-tabs {
-        display: flex;
-        gap: 8px;
-        margin-bottom: 20px;
-        border-bottom: 2px solid var(--border);
-        padding-bottom: 12px;
-      }
-      .friend-tab {
-        padding: 8px 16px;
-        background: transparent;
-        border: 1px solid var(--border);
-        color: var(--text-secondary);
-        border-radius: 6px;
-        cursor: pointer;
-        font-weight: bold;
-        transition: all 0.2s;
-      }
-      .friend-tab.active {
-        background: var(--page-accent, #34d399);
-        color: #000;
-        border-color: var(--page-accent, #34d399);
-      }
-      .friend-list-item {
-        display: flex;
-        align-items: stretch;
-        background: linear-gradient(90deg, rgba(30,30,45,1) 0%, rgba(42,42,64,0.4) 100%);
-        border: 1px solid var(--border);
-        border-radius: 12px;
-        margin-bottom: 16px;
-        overflow: hidden;
-        transition: transform 0.2s, border-color 0.2s;
-        cursor: pointer;
-      }
-      .friend-list-item:hover {
-        border-color: var(--page-accent, #34d399);
-        transform: translateX(4px);
-      }
-      .friend-avatar {
-        width: 100px;
-        background: #2a2a40;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 48px;
-        position: relative;
-        border-right: 1px solid var(--border);
-      }
-      .friend-lv-badge {
-        position: absolute;
-        top: 0;
-        left: 0;
-        background: rgba(0,0,0,0.7);
-        color: #fbbf24;
-        font-size: 11px;
-        font-weight: 900;
-        padding: 2px 6px;
-        border-bottom-right-radius: 8px;
-      }
-      .friend-info {
-        flex: 1;
-        padding: 12px 16px;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-      }
-      .friend-name-row {
-        display: flex;
-        align-items: baseline;
-        gap: 12px;
-        margin-bottom: 6px;
-      }
-      .friend-name {
-        font-size: 18px;
-        font-weight: 800;
-        color: var(--text-primary);
-      }
-      .friend-status {
-        font-size: 13px;
-        color: var(--text-secondary);
-        background: rgba(255,255,255,0.05);
-        padding: 2px 8px;
-        border-radius: 4px;
-      }
-      .friend-stats-row {
-        display: flex;
-        gap: 16px;
-        font-size: 13px;
-        color: #9ca3af;
-      }
-      .friend-meta {
-        padding: 12px 16px;
-        display: flex;
-        flex-direction: column;
-        align-items: flex-end;
-        justify-content: space-between;
-        border-left: 1px dashed var(--border);
-      }
-      .friend-last-login {
-        font-size: 12px;
-        color: #9ca3af;
-      }
-      
-      /* Detail View — full main-area takeover */
-      #friendDetailView {
-        --page-accent: #7c6ae6;
-        --page-accent-2: #8d7aff;
-        --page-wash: rgba(124, 106, 230, 0.12);
-        display: none;
-        position: absolute;
-        inset: 0;
-        overflow-y: auto;
-        background: var(--bg, #03050a);
-        z-index: 200;
-        padding: 0;
-      }
-
-      /* Sticky back bar */
-      #friendDetailBackBar {
-        position: sticky;
-        top: 0;
-        z-index: 300;
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 10px 24px;
-        background: rgba(3, 5, 10, 0.85);
-        backdrop-filter: blur(12px);
-        border-bottom: 1px solid rgba(255,255,255,0.06);
-      }
-      #friendDetailBackBar .back-button {
-        background: rgba(255,255,255,0.05);
-        border: 1px solid rgba(255,255,255,0.12);
-        color: var(--text-primary, #fff);
-        padding: 7px 16px;
-        border-radius: 8px;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        font-weight: 700;
-        font-size: 14px;
-        transition: background 0.2s;
-      }
-      #friendDetailBackBar .back-button:hover {
-        background: rgba(255,255,255,0.1);
-      }
-      #friendDetailBackBar .back-title {
-        font-size: 14px;
-        color: var(--text-secondary, #9ca3af);
-        font-weight: 600;
-      }
-
-      /* The scrollable inner body of the detail view */
-      #friendDetailBody {
-        padding: 0 24px 48px;
-      }
-      /* ── Profile-matching styles for friend detail view ── */
-      #friendDetailView .fb-cover-banner {
-        height: 260px;
-        width: 100%;
-        position: relative;
-        background: linear-gradient(135deg, var(--page-accent, #7c6ae6) 0%, #1e144a 50%, #03050a 100%);
-        overflow: hidden;
-        border-bottom: 1px solid rgba(255,255,255,0.08);
-      }
-      #friendDetailView .fb-cover-banner::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background-image:
-          radial-gradient(circle at 80% 20%, rgba(255,255,255,0.1) 0%, transparent 50%),
-          linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px),
-          linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px);
-        background-size: 100% 100%, 24px 24px, 24px 24px;
-        opacity: 0.8;
-      }
-      #friendDetailView .fb-profile-header-bar {
-        padding: 0 32px 24px;
-        position: relative;
-        display: flex;
-        align-items: flex-end;
-        justify-content: space-between;
-        gap: 24px;
-      }
-      #friendDetailView .fb-profile-avatar-wrapper {
-        margin-top: -80px;
-        position: relative;
-        z-index: 10;
-        flex-shrink: 0;
-      }
-      #friendDetailView .fb-avatar {
-        width: 140px;
-        height: 140px;
-        border-radius: 50%;
-        border: 6px solid #070a14;
-        box-shadow: 0 10px 25px rgba(0,0,0,0.5);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 54px;
-        font-weight: 900;
-        color: #fff;
-        transition: transform 0.3s;
-      }
-      #friendDetailView .fb-avatar:hover { transform: scale(1.02); }
-      #friendDetailView .fb-profile-info {
-        flex: 1;
-        margin-bottom: 8px;
-        text-align: left;
-      }
-      #friendDetailView .fb-profile-name {
-        font-size: 28px;
-        font-weight: 800;
-        color: #fff;
-        margin: 0;
-      }
-      #friendDetailView .fb-profile-signature {
-        color: var(--muted);
-        font-size: 14px;
-        font-style: italic;
-        margin: 6px 0 0 0;
-        line-height: 1.4;
-      }
-      #friendDetailView .fb-profile-actions {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        margin-bottom: 8px;
-        flex-wrap: wrap;
-      }
-      .fb-stat-tag {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        background: rgba(255,255,255,0.04);
-        border: 1px solid rgba(255,255,255,0.08);
-        border-radius: 12px;
-        padding: 8px 16px;
-        font-weight: 700;
-        font-size: 14px;
-      }
-      .fb-stat-tag.coins { color: #f59e0b; }
-      .fb-stat-tag.planets { color: #a855f7; }
-      #friendDetailView .fb-profile-subnav {
-        display: flex;
-        border-top: 1px solid rgba(255,255,255,0.08);
-        padding: 0 24px;
-        background: rgba(7,10,20,0.4);
-      }
-      #friendDetailView .fb-profile-subnav a {
-        padding: 16px 20px;
-        text-decoration: none;
-        color: var(--muted);
-        font-weight: 700;
-        font-size: 14px;
-        border-bottom: 3px solid transparent;
-        transition: all 0.2s;
-      }
-      #friendDetailView .fb-profile-subnav a:hover {
-        color: #fff;
-        background: rgba(255,255,255,0.02);
-      }
-      #friendDetailView .fb-profile-subnav a.active {
-        color: var(--page-accent, #7c6ae6);
-        border-bottom-color: var(--page-accent, #7c6ae6);
-      }
-      #friendDetailView .fb-profile-body {
-        display: grid;
-        grid-template-columns: 360px 1fr;
-        gap: 24px;
-        align-items: start;
-        margin-top: 24px;
-      }
-      @media (max-width: 900px) {
-        #friendDetailView .fb-profile-header-bar { flex-direction: column; align-items: center; text-align: center; }
-        #friendDetailView .fb-profile-info { text-align: center; }
-        #friendDetailView .fb-profile-name-row { justify-content: center; }
-        #friendDetailView .fb-profile-actions { justify-content: center; }
-        #friendDetailView .fb-profile-body { grid-template-columns: 1fr; }
-      }
-      .fb-card {
-        background: var(--surface);
-        border: 1px solid var(--line);
-        border-radius: 20px;
-        padding: 20px;
-        box-shadow: var(--shadow);
-      }
-      .fb-card-title {
-        font-size: 16px;
-        font-weight: 800;
-        color: #fff;
-        margin: 0 0 16px 0;
-        text-align: left;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-        padding-bottom: 10px;
-      }
-      .intro-list {
-        display: flex;
-        flex-direction: column;
-        gap: 14px;
-        list-style: none;
-        padding: 0;
-        margin: 0;
-        text-align: left;
-      }
-      .intro-item {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        font-size: 14px;
-        color: var(--text);
-      }
-      .badges-grid {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 12px;
-      }
-      .intro-item span.icon {
-        font-size: 18px;
-        width: 24px;
-        text-align: center;
-      }
-      .intro-item strong {
-        color: #fff;
-      }
-      .badge-item {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 6px;
-        background: rgba(255, 255, 255, 0.02);
-        border: 1px solid rgba(255, 255, 255, 0.05);
-        border-radius: 12px;
-        padding: 10px 4px;
-        transition: transform 0.2s;
-      }
-      .badge-item:hover {
-        transform: translateY(-2px);
-        background: rgba(255, 255, 255, 0.04);
-        border-color: rgba(255, 255, 255, 0.1);
-      }
-      .badge-icon {
-        font-size: 22px;
-      }
-      .badge-name {
-        font-size: 10px;
-        font-weight: 700;
-        color: var(--muted);
-        text-align: center;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        width: 100%;
-      }
-      .fb-post-card {
-        background: var(--surface);
-        border: 1px solid var(--line);
-        border-radius: 20px;
-        padding: 20px;
-        box-shadow: var(--shadow);
-        display: flex;
-        flex-direction: column;
-        gap: 16px;
-      }
-      .fb-post-header {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-      }
-      .fb-post-author-info {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        text-align: left;
-      }
-      .fb-post-author-name {
-        font-weight: 800;
-        color: #fff;
-        font-size: 15px;
-      }
-      .fb-post-time {
-        font-size: 12px;
-        color: var(--muted);
-        margin-top: 2px;
-        display: block;
-      }
-      .fb-post-content {
-        font-size: 15px;
-        color: #fff;
-        text-align: left;
-        line-height: 1.5;
-        white-space: pre-wrap;
-      }
-      .fb-post-metrics-grid {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 12px;
-        margin-top: 4px;
-      }
-      .fb-metric-pill {
-        background: rgba(255, 255, 255, 0.02);
-        border: 1px solid rgba(255, 255, 255, 0.05);
-        border-radius: 14px;
-        padding: 12px;
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        text-align: left;
-      }
-      .fb-metric-pill .icon {
-        font-size: 22px;
-        width: 36px;
-        height: 36px;
-        border-radius: 10px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-      }
-      .fb-metric-pill.focus .icon {
-        background: rgba(124, 106, 230, 0.15);
-        color: #7c6ae6;
-      }
-      .fb-metric-pill.sleep .icon {
-        background: rgba(141, 122, 255, 0.15);
-        color: #8d7aff;
-      }
-      .fb-metric-pill.steps .icon {
-        background: rgba(20, 184, 166, 0.15);
-        color: #14b8a6;
-      }
-      .fb-metric-pill.tasks .icon {
-        background: rgba(245, 158, 11, 0.15);
-        color: #f59e0b;
-      }
-      .fb-metric-details {
-        display: flex;
-        flex-direction: column;
-      }
-      .fb-metric-label {
-        font-size: 11px;
-        color: var(--muted);
-        font-weight: 600;
-      }
-      .fb-metric-val {
-        font-size: 16px;
-        font-weight: 900;
-        color: #fff;
-        margin-top: 2px;
-      }
-      .fb-post-feedback-summary {
-        display: flex;
-        justify-content: space-between;
-        font-size: 12px;
-        color: var(--muted);
-        border-top: 1px solid rgba(255, 255, 255, 0.05);
-        padding-top: 12px;
-      }
-      .fb-post-feedback-actions {
-        border-top: 1px solid rgba(255, 255, 255, 0.05);
-        padding-top: 4px;
-        display: flex;
-        justify-content: space-around;
-      }
-      .fb-post-action-btn {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        background: transparent;
-        border: none;
-        color: var(--muted);
-        font-weight: 700;
-        font-size: 13px;
-        cursor: pointer;
-        padding: 8px 12px;
-        border-radius: 8px;
-        transition: background 0.2s, color 0.2s;
-      }
-      .fb-post-action-btn:hover {
-        background: rgba(255, 255, 255, 0.04);
-        color: #fff;
-      }
-      .fb-empty-feed {
-        text-align: center;
-        padding: 40px 20px;
-        color: var(--muted);
-      }
-      .fb-empty-feed .icon {
-        font-size: 48px;
-        margin-bottom: 12px;
-        display: block;
-        opacity: 0.6;
-      }
-      
-      /* Inline Planet Modal Styles */
-      .friend-planet-modal-overlay {
-        position: fixed;
-        inset: 0;
-        background: rgba(3, 5, 10, 0.85);
-        backdrop-filter: blur(8px);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        z-index: 5000;
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.3s ease;
-      }
-      .friend-planet-modal-overlay.active {
-        opacity: 1;
-        pointer-events: auto;
-      }
-      .friend-planet-modal {
-        background: linear-gradient(180deg, #111322 0%, #070913 100%);
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 28px;
-        width: 90%;
-        max-width: 600px;
-        height: 600px;
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-        position: relative;
-        box-shadow: 0 30px 60px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.1);
-        transform: translateY(20px);
-        transition: transform 0.3s ease;
-      }
-      .friend-planet-modal-overlay.active .friend-planet-modal {
-        transform: translateY(0);
-      }
-      .friend-planet-stage {
-        flex: 1;
-        position: relative;
-        background: radial-gradient(circle at center, #1b143a 0%, #05060b 100%);
-        overflow: hidden;
-      }
-      .friend-planet-sun {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        width: 80px;
-        height: 80px;
-        background: radial-gradient(circle at 30% 30%, #ffd700 0%, #ff8c00 100%);
-        border-radius: 50%;
-        transform: translate(-50%, -50%);
-        box-shadow: 0 0 40px #ff8c00, 0 0 80px rgba(255, 140, 0, 0.5);
-        z-index: 5;
-      }
-	      .friend-planet-orbit {
-	        position: absolute;
-	        top: 50%;
-	        left: 50%;
-	        border: 1px dashed rgba(255,255,255,0.08);
-	        border-radius: 50%;
-	        transform: translate(-50%, -50%);
-	      }
-      .friend-planet-node {
-        position: absolute;
-        border-radius: 50%;
-        transform: translate(-50%, -50%);
-        cursor: pointer;
-      }
-      .friend-planet-node:hover {
-        transform: translate(-50%, -50%) scale(1.15);
-      }
-      @keyframes spin-clockwise {
-        from { transform: translate(-50%, -50%) rotate(0deg); }
-        to { transform: translate(-50%, -50%) rotate(360deg); }
-      }
-      
-      .friend-planet-close-btn {
-        position: absolute;
-        top: 20px;
-        right: 20px;
-        background: rgba(255,255,255,0.08);
-        border: 1px solid rgba(255,255,255,0.15);
-        color: #fff;
-        width: 36px;
-        height: 36px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        font-weight: bold;
-        z-index: 100;
-        transition: all 0.2s;
-      }
-      .friend-planet-close-btn:hover {
-        background: rgba(255,255,255,0.16);
-      }
-    </style>
-    <link rel="stylesheet" href="assets/world_ui.css?v=3" />
+    <link rel="stylesheet" href="assets/world_ui.css?v=3&amp;rev=2&amp;sections=1&amp;flow=6" />
     <link rel="stylesheet" href="assets/presence.css?v=1" />
-    <link rel="stylesheet" href="assets/scene_room.css?v=3" />
-    <link rel="stylesheet" href="assets/game_panel_content.css?v=1" />
+    <link rel="stylesheet" href="assets/scene_room.css?v=3&amp;inline=1" />
+    <link rel="stylesheet" href="assets/game_panel_content.css?v=2" />
     <link rel="stylesheet" href="assets/scenes/social_world/living_room.css?v=1" />
+
+    <link rel="stylesheet" href="assets/section_pages.css?v=10" />
+    <link rel="stylesheet" href="assets/friends.css?v=5" />
   </head>
   <body class="w-page world-page" data-page="friend" data-social-facility="plaza" data-living-room="friend">
-    <header class="w-hud"><a data-town-return href="town.html">← 回小鎮</a><h1>好友功能</h1></header>
+    <header class="w-hud"><a data-town-return href="town.html">← 回小鎮</a><h1>好友</h1></header>
     <main class="main w-main" id="sceneMain" tabindex="-1">
-        <!-- Hero header (hidden when detail view is open) -->
-        <header class="hero scene-hero" id="friendHeroHeader">
-          <div>
-            <span class="eyebrow">Friend Profile</span>
-            <h1>好友列表與動態</h1>
-            <p>點擊好友列表中的卡片，即可拜訪他們的星球並查看詳細的自律數據。</p>
-          </div>
-	          <div class="hero-card">
-	            <span>好友人數</span>
-	            <strong id="friendCountValue">0 / 50</strong>
-	            <p id="friendHeroHint">正在同步好友資料...</p>
-	          </div>
-        </header>
-
-        <!-- LIST VIEW -->
-        <section id="friendListView" class="">
-          <section class="w-parchment friend-presence" data-friend-presence aria-labelledby="friendPresenceTitle">
-            <h2 id="friendPresenceTitle">好友動態</h2>
+        <section id="friendListView">
+          <section class="friend-presence" data-friend-presence aria-labelledby="friendPresenceTitle">
+            <h2 id="friendPresenceTitle">好友近況</h2>
             <label><input type="checkbox" data-presence-sharing disabled /> 讓好友看到我在哪棟建築</label>
-            <p>只在小鎮設施窗口分享建築名稱。</p>
-            <p data-presence-status role="status">正在確認分享設定…</p>
+            <p data-presence-status role="status">正在讀取設定…</p>
             <ul data-presence-list></ul>
           </section>
-          <div class="friend-tabs">
-            <button class="friend-tab active" onclick="switchFriendTab('列表', this)">好友列表</button>
-            <button class="friend-tab" onclick="switchFriendTab('申請', this)">好友申請 <span style="background: #ef4444; color: white; padding: 2px 6px; border-radius: 10px; font-size: 10px; margin-left: 4px; display: none;" id="reqBadge">0</span></button>
-            <button class="friend-tab" onclick="switchFriendTab('搜尋', this)">好友搜尋</button>
-          </div>
-
-          <!-- 好友列表容器 -->
-          <div class="friend-list" id="friendsListContainer">
-            <div style="text-align:center; padding: 40px; color:#9ca3af;">正在載入好友清單...</div>
-          </div>
-
-          <!-- 好友申請容器 -->
-          <div class="friend-list" id="requestsListContainer" style="display: none;">
-            <div style="text-align:center; padding: 40px; color:#9ca3af;">
-              <div style="font-size:13px; font-weight:800; letter-spacing:1px; margin-bottom:12px; color:#9ca3af;">REQUESTS</div>
-              <strong style="color:#fff;">目前沒有待確認的好友申請</strong>
-              <p style="margin: 8px 0 0; font-size:13px;">前往「好友搜尋」輸入 Nudge ID 發送邀請吧！</p>
-            </div>
-          </div>
-
-          <!-- 好友搜尋容器 -->
-          <div class="friend-list" id="searchContainer" style="display: none;">
-            <div style="text-align:center; padding: 30px; display: flex; justify-content: center; align-items: center; gap: 10px;">
-              <input type="text" id="friendSearchInput" placeholder="輸入好友 Nudge ID (如 NDG_XXXX)..." style="padding:12px 16px; border-radius:12px; border:1px solid var(--line); background:rgba(3, 5, 10, 0.6); color:#fff; width: 340px; outline: none; font-weight: 600; font-size: 14px;"/>
-              <button class="button primary" id="friendSearchBtn" style="padding: 0 24px; font-size: 14px; min-height: 44px; display: inline-flex; align-items: center;">搜尋 ID</button>
-            </div>
-            <div id="searchResultsContainer" style="padding: 10px 20px;"></div>
-          </div>
+          <div class="friend-list" id="friendsListContainer" aria-live="polite"><p>正在載入好友清單…</p></div>
+          <div class="friend-list" id="requestsListContainer" aria-live="polite"><p>正在載入好友申請…</p></div>
+          <section id="searchContainer">
+            <form id="friendSearchForm" class="friend-search">
+              <label for="friendSearchInput">好友的 Nudge ID</label>
+              <input id="friendSearchInput" autocapitalize="characters" spellcheck="false" autocomplete="off" placeholder="例如 NDG_ABCD" required />
+              <button class="friend-button is-primary" type="submit">搜尋</button>
+            </form>
+            <div id="searchResultsContainer" aria-live="polite"></div>
+          </section>
         </section>
 
-        <!-- DETAIL VIEW — full-page overlay inside main -->
-        <div id="friendDetailView">
-          <!-- Sticky back bar -->
-          <div id="friendDetailBackBar">
-            <button class="back-button" onclick="showFriendList()">◀ 返回好友列表</button>
-            <span class="back-title" id="friendDetailBackTitle"></span>
-          </div>
-
-          <!-- Scrollable profile body -->
-          <div id="friendDetailBody">
-            <div class="profile-container">
-              <!-- Premium Cover Card Design -->
-              <div class="fb-cover-card">
-                <!-- 1. Cover Photo Banner -->
-                <!-- 1. Cover Photo Banner -->
-                <div class="fb-cover-banner" id="friendCoverBanner">
-                  <div class="glowing-orb"></div>
-                </div>
-
-                <!-- 2. Overlapping Avatar & Name Header (matches profile.html) -->
-                <div class="fb-profile-header-bar">
-                  <div class="fb-profile-avatar-wrapper">
-                    <div class="fb-avatar" id="friendMainAvatar">—</div>
-                  </div>
-                  <div class="fb-profile-info">
-                    <div class="fb-profile-name-row" style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-                      <h2 class="fb-profile-name" id="friendMainName">讀取中...</h2>
-                      <span class="fb-profile-badge" id="friendMainBadge" style="padding:4px 12px; border-radius:20px; font-size:12px; font-weight:700; border:1px solid rgba(245,158,11,0.25); background:rgba(245,158,11,0.12); color:#f59e0b;">🏆 好友</span>
-                    </div>
-                    <p class="fb-profile-signature" id="friendMainSignature">"讀取自律簽名中..."</p>
-                  </div>
-                  <!-- Action buttons: stat tags + relation buttons -->
-                  <div class="fb-profile-actions" id="friendProfileActions">
-                    <!-- Dynamically populated -->
-                  </div>
-                </div>
-
-                <!-- Visitor mode banner -->
-                <div id="friendVisitorBanner" style="background:rgba(124,106,230,0.1); border-top:1px solid rgba(124,106,230,0.2); padding:10px 32px; font-size:13px; color:var(--muted); text-align:center;">
-                  🔭 您正在瀏覽 <strong id="friendVisitorName"></strong> 的個人名片
-                </div>
-
-                <!-- Sub Nav Row (always visible, matches profile.html) -->
-                <div class="fb-profile-subnav" id="friendSubNav">
-                  <a class="active" href="javascript:void(0);" onclick="switchFriendDetailTab('timeline', this)">動態牆 (Timeline)</a>
-                  <a href="javascript:void(0);" onclick="switchFriendDetailTab('about', this)">關於我 (About)</a>
-                  <a href="javascript:void(0);" onclick="switchFriendDetailTab('progress', this)">自律進度 (Progress)</a>
-                </div>
-              </div>
-
-              <!-- Two Column Profile Content Grid -->
-              <div class="fb-profile-body">
-                <!-- Left Column -->
-                <div class="fb-left-column">
-                  <article class="fb-card">
-                    <h3 class="fb-card-title">自律介紹</h3>
-                    <ul class="intro-list">
-                      <li class="intro-item">
-                        <span class="icon">🆔</span>
-                        <span>Nudge ID: <strong id="friendNudgeId">NDG-Guest</strong></span>
-                      </li>
-                      <li class="intro-item">
-                        <span class="icon">📅</span>
-                        <span>加入自律星系: <strong>2026年5月</strong></span>
-                      </li>
-                      <li class="intro-item">
-                        <span class="icon">📱</span>
-                        <span>上線狀態: <strong id="friendOnlineStatus">離線</strong></span>
-                      </li>
-                      <li class="intro-item">
-                        <span class="icon">🌟</span>
-                        <span>星球繁榮度: <strong id="friendProsperityInfo">0%</strong></span>
-                      </li>
-                    </ul>
-                  </article>
-
-                  <article class="fb-card">
-                    <h3 class="fb-card-title">解鎖成就徽章</h3>
-                    <div class="badges-grid" id="friendUnlockedBadges"></div>
-                  </article>
-                </div>
-
-                <!-- Right Column: dynamic content -->
-                <div class="fb-right-column" id="friendRightColumn">
-                  <div style="text-align:center; padding:60px 20px; color:#9ca3af;">正在載入好友動態...</div>
-                </div>
+        <section id="friendDetailView" hidden>
+          <a class="friend-back" id="friendDetailBack" href="friend.html?view=board">← 好友列表</a>
+          <header class="friend-profile">
+            <div class="friend-cover" aria-hidden="true"></div>
+            <div class="friend-profile-heading">
+              <div id="friendMainAvatar"></div>
+              <div>
+                <h2 id="friendMainName">正在載入名片…</h2>
+                <p class="friend-handle" id="friendNudgeId"></p>
               </div>
             </div>
-          </div>
-        </div>
+            <p id="friendMainSignature"></p>
+            <div class="friend-profile-actions" id="friendProfileActions"></div>
+          </header>
+          <nav class="friend-profile-links" id="friendSubNav" aria-label="好友名片" hidden>
+            <a data-profile-view="timeline">留言板</a>
+            <a data-profile-view="about">個人介紹</a>
+            <a data-profile-view="progress">專注進度</a>
+            <a data-profile-view="badges">成就徽章</a>
+          </nav>
+          <div id="friendRightColumn" aria-live="polite"></div>
+        </section>
+    </main>
 
-      </main>
-
-    <!-- Inline Planet Viewer Modal -->
-    <div id="friendPlanetModal" class="friend-planet-modal-overlay" onclick="if(event.target===this) closeFriendPlanetModal()">
-      <div class="friend-planet-modal">
-        <button class="friend-planet-close-btn" onclick="closeFriendPlanetModal()">✕</button>
-        <div style="padding: 20px 24px; border-bottom: 1px solid rgba(255,255,255,0.08); text-align: left;">
-          <h3 style="margin: 0; font-size: 18px; font-weight: 800; color: #fff;" id="modalPlanetTitle">好友的自律星系</h3>
-          <p style="margin: 4px 0 0 0; font-size: 13px; color: var(--muted);" id="modalPlanetSub">自律行星環繞中</p>
-        </div>
-        <div class="friend-planet-stage" id="modalPlanetStage">
-          <div class="friend-planet-sun"></div>
-          <!-- Orbits and planet nodes will be dynamically generated here -->
-        </div>
-      </div>
-    </div>
-    
     <script>
-      let currentTab = '列表';
-      function switchFriendTab(tabName, btnElement) {
-        document.querySelectorAll('.friend-tab').forEach(b => b.classList.remove('active'));
-        btnElement.classList.add('active');
-        currentTab = tabName;
-        
-        const listContainer = document.getElementById('friendsListContainer');
-        const reqContainer = document.getElementById('requestsListContainer');
-        const searchContainer = document.getElementById('searchContainer');
-        
-        listContainer.style.display = 'none';
-        reqContainer.style.display = 'none';
-        searchContainer.style.display = 'none';
-        
-        if (tabName === '申請') {
-          reqContainer.style.display = 'block';
-          if (reqContainer.textContent.includes("正在載入好友申請")) {
-            if (friendSystemInitializedFor || localStorage.getItem("nudgeWebLoggedIn") === "true") {
-              renderRequestsList(pendingRequestsList, outgoingRequestsList);
-            } else {
-              renderFriendLoginRequired();
-            }
-          }
-          setTimeout(() => {
-            if (!reqContainer.textContent.includes("正在載入好友申請")) return;
-            if (friendSystemInitializedFor) {
-              renderRequestsList(pendingRequestsList, outgoingRequestsList);
-            } else {
-              renderFriendLoginRequired();
-            }
-          }, 800);
-        } else if (tabName === '搜尋') {
-          searchContainer.style.display = 'block';
-        } else {
-          listContainer.style.display = 'block';
-        }
-      }
-
       let activeUserId = null;
+      const friendParams = new URLSearchParams(location.search);
+      const requestedFriendId = friendParams.get('friend');
+      const detailViews = new Map([
+        ['timeline', '留言板'], ['about', '個人介紹'],
+        ['progress', '專注進度'], ['badges', '成就徽章'],
+      ]);
+      const requestedDetail = detailViews.has(friendParams.get('view')) ? friendParams.get('view') : null;
+      function friendUrl(friendId, view) {
+        const query = new URLSearchParams({ friend: friendId });
+        if (view) query.set('view', view);
+        return 'friend.html?' + query;
+      }
+      if (requestedFriendId) {
+        document.body.dataset.friendView = 'detail';
+        if (requestedDetail) document.body.dataset.friendSection = requestedDetail;
+        document.getElementById('friendDetailView').hidden = false;
+      }
       let myProfile = null;
       let friendsList = [];
       let pendingRequestsList = [];   // incoming
       let outgoingRequestsList = [];  // outgoing
       let selectedFriendData = null;
-      let detailActiveTab = 'timeline';
       let friendSystemInitializedFor = null;
       let friendSystemUnsubscribers = [];
 
@@ -829,20 +99,20 @@
         })[character]);
       }
 
-      function safeFriendColor(value) {
-        const colors = {
-          purple: "#7C6AE6",
-          blue: "#4F8CFF",
-          teal: "#14B8A6",
-          green: "#10B981",
-          orange: "#F59E0B",
-          pink: "#EC4899",
-          red: "#EF4444",
-          indigo: "#6366F1"
-        };
-        const normalized = String(value || "");
-        if (/^#[0-9a-fA-F]{6}$/.test(normalized)) return normalized;
-        return colors[normalized] || "#7C6AE6";
+      function friendAvatar(name, index) {
+        const content = Number.isInteger(index) && index >= 0 && index <= 17
+          ? `<img src="assets/avatar/icons/icon_${index}.png" alt="">`
+          : escapeFriendHtml(Array.from(String(name || '友'))[0]);
+        return `<span class="friend-avatar" aria-hidden="true">${content}</span>`;
+      }
+
+      function friendRow({ id, name, avatarIndex, subtitle }) {
+        return `<a class="friend-row" href="${escapeFriendHtml(friendUrl(id))}">
+          ${friendAvatar(name, avatarIndex)}
+          <span class="friend-row-copy"><strong>${escapeFriendHtml(name)}</strong>
+            ${subtitle ? `<small>${escapeFriendHtml(subtitle)}</small>` : ''}
+          </span><span class="friend-next" aria-hidden="true"></span>
+        </a>`;
       }
 
       function inlineFriendArgument(value) {
@@ -857,20 +127,20 @@
       }
 
       function renderFriendLoginRequired() {
-        const loginHtml = `
-          <div style="text-align:center; padding: 40px; color:#9ca3af;">
-            <div style="font-size:40px; margin-bottom:12px;">🔐</div>
-            <strong style="color:#fff;">請先登入網站帳號</strong>
-            <p style="margin: 8px 0 18px; font-size:13px;">好友搜尋與好友申請需要使用真實登入身分，才能和 App 端資料一致。</p>
-            <a class="button primary" href="login.html" style="display:inline-flex; padding:10px 18px; min-height:auto;">前往登入</a>
-          </div>
-        `;
+        const loginHtml = '<p class="friend-empty">登入後即可查看好友。 <a href="login.html">登入</a></p>';
         const friendsContainer = document.getElementById("friendsListContainer");
         const requestsContainer = document.getElementById("requestsListContainer");
         const resultsContainer = document.getElementById("searchResultsContainer");
         if (friendsContainer) friendsContainer.innerHTML = loginHtml;
         if (requestsContainer) requestsContainer.innerHTML = loginHtml;
-        if (resultsContainer) resultsContainer.innerHTML = '';
+        if (resultsContainer) resultsContainer.innerHTML = loginHtml;
+        document.getElementById("friendSearchInput").disabled = true;
+        document.querySelector("#friendSearchForm button").disabled = true;
+        if (requestedFriendId) {
+          document.getElementById("friendDetailView").hidden = false;
+          document.getElementById("friendMainName").textContent = "好友名片";
+          document.getElementById("friendRightColumn").innerHTML = loginHtml;
+        }
       }
 
       function initFirestoreFriendSystem() {
@@ -882,6 +152,8 @@
         }
 
         activeUserId = authUser.uid;
+        document.getElementById("friendSearchInput").disabled = false;
+        document.querySelector("#friendSearchForm button").disabled = false;
         localStorage.setItem("nudgeActiveDemoUserId", activeUserId);
         localStorage.setItem("nudgeWebLoggedIn", "true");
 
@@ -905,86 +177,26 @@
           myProfile = { myNudgeId: "NDG_" + activeUserId.substring(0, 4), nickname: "使用者", signature: "今天慢慢前進" };
         });
 
-        // Listen to Friends list
-        const friendsUnsubscribe = db.collection("users").doc(activeUserId).collection("friends").onSnapshot(async (snapshot) => {
-          const friendDocs = snapshot.docs;
-          
-	          // Update Friend Count Card
-	          const countCard = document.getElementById("friendCountValue");
-	          if (countCard) {
-	            countCard.textContent = `${friendDocs.length} / 50`;
-	          }
-	          const hint = document.getElementById("friendHeroHint");
-	          if (hint) {
-	            hint.textContent = friendDocs.length === 0
-	              ? "尚未加入好友，從搜尋 ID 開始建立自律社交圈。"
-	              : `目前已加入 ${friendDocs.length} 位好友。`;
-	          }
-
-          if (friendDocs.length === 0) {
-            document.getElementById("friendsListContainer").innerHTML = `
-              <div style="text-align:center; padding: 40px; color:#9ca3af;">
-                尚未加入任何好友。點擊「好友搜尋」開始建立你的自律社交圈！
-              </div>
-            `;
-            return;
-          }
-
-          const fetchPromises = friendDocs.map(async (doc) => {
-            const friendRel = doc.data();
-            const friendId = doc.id;
-            try {
-              const friendDocSnap = await db.collection("public_profiles").doc(friendId).get();
-              if (friendDocSnap.exists) {
-                const friendData = friendDocSnap.data();
-                const avatarIconIndex =
-                  friendData.avatarProfile &&
-                  Number.isInteger(friendData.avatarProfile.avatarIconIndex)
-                    ? friendData.avatarProfile.avatarIconIndex
-                    : null;
-                const avatar = avatarIconIndex === null
-                  ? "🧑‍🚀"
-                  : `<img src="assets/avatar/icons/icon_${avatarIconIndex}.png" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`;
-                const avatarColor = safeFriendColor(friendData.accentColor);
-
-                return {
-                  id: friendId,
-                  name: friendData.nickname || friendRel.name || friendId,
-                  nudgeId: friendData.myNudgeId || friendRel.nudgeId || "NDG-USER",
-                  signature: friendData.signature || friendRel.signature || "今天慢慢前進",
-                  avatar: avatar,
-                  avatarColor: avatarColor,
-                  planetCount: friendData.planetCount || 0,
-                  todayFocusSeconds: friendRel.todayFocusSeconds || 0,
-                  isStudying: friendRel.isStudying || false,
-                  tasks: [],
-                  unlockedBadgeDates: friendData.unlockedBadgeDates || {}
-                };
-              }
-            } catch (err) {
-              console.warn("Failed to get friend user details for " + friendId, err);
-            }
-
-            // Fallback if user profile doesn't exist or fail to fetch
+        const uid = activeUserId;
+        const friendsUnsubscribe = db.collection("users").doc(uid).collection("friends").onSnapshot(async snapshot => {
+          const friends = await Promise.all(snapshot.docs.map(async doc => {
+            const relation = doc.data();
+            const profile = await db.collection("public_profiles").doc(doc.id).get()
+              .then(result => result.data() || {}).catch(() => ({}));
             return {
-              id: friendId,
-              name: friendRel.name || friendId,
-              nudgeId: friendRel.nudgeId || "NDG-USER",
-              signature: friendRel.signature || "今天慢慢前進",
-              avatar: "🧑‍🚀",
-              avatarColor: "#7C6AE6",
-              planetCount: 0,
-              todayFocusSeconds: friendRel.todayFocusSeconds || 0,
-              isStudying: friendRel.isStudying || false,
-              tasks: [],
-              unlockedBadgeDates: {}
+              id: doc.id,
+              name: profile.nickname || relation.name || relation.nickname || "好友",
+              avatarIndex: profile.avatarProfile?.avatarIconIndex,
+              isStudying: relation.isStudying === true,
+              todayFocusSeconds: relation.todayFocusSeconds || 0,
             };
-          });
-
-          friendsList = await Promise.all(fetchPromises);
-          
-          // Re-render friends UI
-          renderFriendsList(friendsList);
+          }));
+          if (activeUserId !== uid) return;
+          friendsList = friends;
+          renderFriendsList(friends);
+          if (requestedFriendId && !selectedFriendData) showFriendDetail(requestedFriendId);
+        }, () => {
+          document.getElementById("friendsListContainer").textContent = "好友清單讀取失敗，請重新整理。";
         });
         friendSystemUnsubscribers.push(friendsUnsubscribe);
 
@@ -1053,117 +265,34 @@
 
       function renderFriendsList(friends) {
         const container = document.getElementById("friendsListContainer");
-        if (currentTab !== '列表') return; // Don't overwrite if tab switched
-        
-        container.innerHTML = friends.map(f => {
-          const friendIdArg = inlineFriendArgument(f.id);
-          const friendNameArg = inlineFriendArgument(f.name);
-          return `
-            <div class="friend-list-item" onclick="showFriendDetail(${friendIdArg})" style="cursor: pointer;">
-              <div class="friend-avatar" style="background: ${safeFriendColor(f.avatarColor)}22; color: ${safeFriendColor(f.avatarColor)};">
-                <div class="friend-lv-badge">${f.planetCount || 0} 星</div>
-                ${f.avatar}
-              </div>
-              <div class="friend-info">
-                <div class="friend-name-row">
-                  <span class="friend-name">${escapeFriendHtml(f.name)}</span>
-                  <span class="friend-status">狀態：${escapeFriendHtml(f.signature)}</span>
-                </div>
-                <div class="friend-stats-row">
-                  <span>🪐 已解鎖星球：${f.planetCount || 0}</span>
-                  <span>⏱️ 公開專注：${Math.round((f.todayFocusSeconds || 0) / 60)} 分鐘</span>
-                  <span>🔒 任務、步數與睡眠不從私人帳號讀取</span>
-                </div>
-              </div>
-              <div class="friend-meta" style="flex-direction: row; gap: 8px; align-items: center; justify-content: flex-end; padding: 12px 16px;" onclick="event.stopPropagation();">
-                <span class="friend-last-login" style="margin-right: auto; padding-left: 10px;">${f.isStudying ? "🟢 線上專注中" : "⚪ 離線"}</span>
-                <button class="button secondary" style="padding: 6px 12px; font-size: 13px; min-height: auto; border-color: #ef4444; color: #ef4444;" onclick="deleteFriend(${friendIdArg}, ${friendNameArg})">❌ 刪除</button>
-                <button class="button primary" style="padding: 6px 16px; font-size: 13px; min-height: auto;" onclick="showFriendDetail(${friendIdArg})">查看名片</button>
-              </div>
-            </div>
-          `;
-        }).join('');
+        container.innerHTML = friends.length
+          ? friends.map(friend => friendRow({ ...friend, subtitle: friend.isStudying ? "專注中" : "" })).join("")
+          : '<p class="friend-empty">目前沒有好友。 <a href="friend.html?view=add">搜尋好友</a></p>';
       }
 
-      function renderRequestsList(incoming, outgoing) {
-        incoming = incoming || [];
-        outgoing = outgoing || [];
+      function renderRequestsList(incoming = [], outgoing = []) {
         const container = document.getElementById("requestsListContainer");
-
-        if (incoming.length === 0 && outgoing.length === 0) {
-          container.innerHTML = `
-            <div style="text-align:center; padding: 40px; color:#9ca3af;">
-              <div style="font-size:40px; margin-bottom:12px;">🤝</div>
-              <strong style="color:#fff;">目前沒有待確認的好友申請</strong>
-              <p style="margin: 8px 0 0; font-size:13px;">前往「好友搜尋」輸入 Nudge ID 發送邀請吧！</p>
-            </div>
-          `;
+        if (!incoming.length && !outgoing.length) {
+          container.innerHTML = '<p class="friend-empty">目前沒有好友申請。</p>';
           return;
         }
+        container.innerHTML = [
+          [incoming, "收到的申請", request => {
+            const argument = inlineFriendArgument(request.id);
+            return requestRow(request.senderId, request.senderName, request.senderNudgeId,
+              `<button class="friend-button is-primary" onclick="acceptFriendRequest(${argument})">接受</button>
+               <button class="friend-button" onclick="declineFriendRequest(${argument})">拒絕</button>`);
+          }],
+          [outgoing, "已送出的申請", request => requestRow(request.receiverId, request.receiverName, "等待回覆",
+            `<button class="friend-button" onclick="cancelFriendRequest(${inlineFriendArgument(request.id)}, ${inlineFriendArgument(request.receiverName)})">撤回</button>`)],
+        ].filter(([requests]) => requests.length).map(([requests, title, render]) =>
+          `<section class="friend-requests"><h3>${title}</h3>${requests.map(render).join("")}</section>`
+        ).join("");
+      }
 
-        let html = '';
-
-        // ── Section 1: Incoming ──
-        if (incoming.length > 0) {
-          html += `<div style="font-size:12px; font-weight:800; color:#9ca3af; text-transform:uppercase; letter-spacing:1px; margin-bottom:10px; margin-top:4px;">📩 收到的邀請（${incoming.length}）</div>`;
-          html += incoming.map(r => {
-            const senderIdArg = inlineFriendArgument(r.senderId);
-            const requestIdArg = inlineFriendArgument(r.id);
-            return `
-            <div class="friend-list-item" style="cursor: pointer; border-color: rgba(16,185,129,0.3);" onclick="showFriendDetail(${senderIdArg})">
-              <div class="friend-avatar" style="background: rgba(16,185,129,0.08); color:#10b981; font-size: 36px;">
-                🧑‍🚀
-              </div>
-              <div class="friend-info">
-                <div class="friend-name-row">
-                  <span class="friend-name">${escapeFriendHtml(r.senderName)}</span>
-                  <span class="friend-status" style="background:rgba(16,185,129,0.1); color:#10b981;">想加你為好友</span>
-                </div>
-                <div class="friend-stats-row">
-                  <span>ID: ${escapeFriendHtml(r.senderNudgeId)}</span>
-                  <span>${escapeFriendHtml(r.senderSignature || '今天慢慢前進')}</span>
-                </div>
-              </div>
-              <div class="friend-meta" style="flex-direction: row; gap: 8px; align-items: center; justify-content: flex-end; padding: 12px 16px;" onclick="event.stopPropagation();">
-                <button class="button primary" style="padding: 8px 18px; font-size: 13px; min-height: auto; background: #10b981; border-color: #10b981; font-weight:800;" onclick="acceptFriendRequest(${requestIdArg})">✓ 接受</button>
-                <button class="button secondary" style="padding: 8px 14px; font-size: 13px; min-height: auto; border-color: #ef4444; color: #ef4444;" onclick="declineFriendRequest(${requestIdArg})">✕</button>
-              </div>
-            </div>
-          `;
-          }).join('');
-        }
-
-        // ── Section 2: Outgoing ──
-        if (outgoing.length > 0) {
-          html += `<div style="font-size:12px; font-weight:800; color:#9ca3af; text-transform:uppercase; letter-spacing:1px; margin-bottom:10px; margin-top:${incoming.length > 0 ? '24px' : '4px'};">📤 已送出的邀請（${outgoing.length}）</div>`;
-          html += outgoing.map(r => {
-            const receiverIdArg = inlineFriendArgument(r.receiverId);
-            const requestIdArg = inlineFriendArgument(r.id);
-            const receiverNameArg = inlineFriendArgument(r.receiverName);
-            return `
-            <div class="friend-list-item" style="cursor: pointer; border-color: rgba(96,165,250,0.25);" onclick="showFriendDetail(${receiverIdArg})">
-              <div class="friend-avatar" style="background: rgba(96,165,250,0.08); color:#60a5fa; font-size:36px;">
-                🧑‍🚀
-              </div>
-              <div class="friend-info">
-                <div class="friend-name-row">
-                  <span class="friend-name">${escapeFriendHtml(r.receiverName)}</span>
-                  <span class="friend-status" style="background:rgba(96,165,250,0.1); color:#60a5fa;">⏱ 等待回應</span>
-                </div>
-                <div class="friend-stats-row">
-                  <span>ID: ${escapeFriendHtml(r.receiverNudgeId)}</span>
-                </div>
-              </div>
-              <div class="friend-meta" style="flex-direction: row; gap: 8px; align-items: center; justify-content: flex-end; padding: 12px 16px;" onclick="event.stopPropagation();">
-                <button class="button" style="padding: 7px 14px; font-size: 12px; min-height: auto; border-color: #ef4444; color: #ef4444;" onclick="cancelFriendRequest(${requestIdArg}, ${receiverNameArg})">取消申請</button>
-                <button class="button" style="padding: 7px 14px; font-size: 12px; min-height: auto; border-color: #7c6ae6; color: #7c6ae6;" onclick="showFriendDetail(${receiverIdArg})">查看名片</button>
-              </div>
-            </div>
-          `;
-          }).join('');
-        }
-
-        container.innerHTML = html;
+      function requestRow(id, name, subtitle, actions, avatarIndex) {
+        return `<div class="friend-request">${friendRow({ id, name, subtitle, avatarIndex })}
+          <div class="friend-request-actions">${actions}</div></div>`;
       }
 
       async function acceptFriendRequest(requestId) {
@@ -1256,95 +385,58 @@
         }
       }
 
-      // Friend Search
+      let searchGeneration = 0;
       async function handleSearch() {
-        const query = document.getElementById("friendSearchInput").value.trim().toUpperCase();
-        const resultsContainer = document.getElementById("searchResultsContainer");
-        if (!query) {
-          toast("請輸入 Nudge ID！");
+        const input = document.getElementById("friendSearchInput");
+        const results = document.getElementById("searchResultsContainer");
+        const query = input.value.trim().toUpperCase();
+        const user = window.firebase?.apps?.length ? window.firebase.auth().currentUser : null;
+        if (!user || user.isAnonymous || user.uid !== activeUserId) {
+          renderFriendLoginRequired();
           return;
         }
-
-        if (myProfile && query === myProfile.myNudgeId.toUpperCase()) {
-          resultsContainer.innerHTML = `<div style="text-align:center; padding: 20px; color:#ef4444; font-weight: bold;">不能搜尋自己！</div>`;
+        const uid = user.uid;
+        const request = ++searchGeneration;
+        const isCurrent = () => request === searchGeneration && firebase.auth().currentUser?.uid === uid;
+        const showMessage = text => {
+          const message = document.createElement("p");
+          message.className = "friend-empty";
+          message.textContent = text;
+          results.replaceChildren(message);
+        };
+        if (!query) { showMessage("請輸入好友的 Nudge ID"); return; }
+        if (query === String(myProfile?.myNudgeId || myProfile?.username || "").toUpperCase()) {
+          showMessage("這是你自己的 Nudge ID");
           return;
         }
-
-        resultsContainer.innerHTML = `<div style="text-align:center; padding: 20px; color:#9ca3af;">搜尋中...</div>`;
-
+        showMessage("正在搜尋…");
         try {
-          const userSnap = await db.collection("public_profiles").where("myNudgeId", "==", query).limit(1).get();
-          
-          if (userSnap.docs.length === 0) {
-            resultsContainer.innerHTML = `<div style="text-align:center; padding: 20px; color:#9ca3af;">找不到該 Nudge ID 的使用者。</div>`;
-            return;
-          }
-
-          const userDoc = userSnap.docs[0];
-          const userData = userDoc.data();
-          const targetId = userDoc.id;
-
-          // Check if already friends
-          const friendCheck = await db.collection("users").doc(activeUserId).collection("friends").doc(targetId).get();
-          const isFriend = friendCheck.exists;
-
-          // Check if outgoing request sent
-          const outgoingCheck = await db.collection("friend_requests")
-            .where("senderId", "==", activeUserId)
-            .where("receiverId", "==", targetId)
-            .where("status", "==", "pending")
-            .get();
-          const isRequestSent = outgoingCheck.docs.length > 0;
-
-          // Check if incoming request pending
-          const incomingCheck = await db.collection("friend_requests")
-            .where("senderId", "==", targetId)
-            .where("receiverId", "==", activeUserId)
-            .where("status", "==", "pending")
-            .get();
-          const isIncomingPending = incomingCheck.docs.length > 0;
-
-          const avatar = (userData.avatarProfile && userData.avatarProfile.icon) ? userData.avatarProfile.icon : "🧑‍🚀";
-          const avatarColor = safeFriendColor(userData.accentColor);
-          const targetIdArg = inlineFriendArgument(targetId);
-          const queryArg = inlineFriendArgument(query);
-          const targetNameArg = inlineFriendArgument(userData.nickname);
-
-          let actionHtml = '';
-          if (isFriend) {
-            actionHtml = `<span style="color: #10b981; font-weight: 800;">✓ 已是好友</span><button class="button" onclick="showFriendDetail(${targetIdArg})" style="padding: 6px 12px; font-size: 12px; min-height: auto; margin-left: 10px; border-color: #7c6ae6; color: #7c6ae6;">查看名片</button>`;
-          } else if (isRequestSent) {
-            actionHtml = `<span style="color: #60a5fa; font-weight: 800;">⏱ 已發送好友申請</span><button class="button" onclick="showFriendDetail(${targetIdArg})" style="padding: 6px 12px; font-size: 12px; min-height: auto; margin-left: 10px; border-color: #7c6ae6; color: #7c6ae6;">查看名片</button>`;
-          } else if (isIncomingPending) {
-            actionHtml = `<button class="button primary" style="padding: 8px 16px; font-size: 13px; min-height: auto; background: #10b981; border-color: #10b981;" onclick="acceptFriendRequest(${inlineFriendArgument(incomingCheck.docs[0].id)})">接受他的申請</button><button class="button" onclick="showFriendDetail(${targetIdArg})" style="padding: 6px 12px; font-size: 12px; min-height: auto; margin-left: 10px; border-color: #7c6ae6; color: #7c6ae6;">查看名片</button>`;
-          } else {
-            actionHtml = `<button class="button primary" style="padding: 8px 16px; font-size: 13px; min-height: auto;" onclick="sendFriendRequest(${targetIdArg}, ${queryArg}, ${targetNameArg})">加為好友</button><button class="button" onclick="showFriendDetail(${targetIdArg})" style="padding: 6px 12px; font-size: 12px; min-height: auto; margin-left: 10px; border-color: #7c6ae6; color: #7c6ae6;">查看名片</button>`;
-          }
-
-          resultsContainer.innerHTML = `
-            <div class="friend-list-item" style="cursor: pointer; margin-top: 15px;" onclick="showFriendDetail(${targetIdArg})">
-              <div class="friend-avatar" style="background: ${avatarColor}22; color: ${avatarColor};">
-                ${avatar}
-              </div>
-              <div class="friend-info">
-                <div class="friend-name-row">
-                  <span class="friend-name">${escapeFriendHtml(userData.nickname)}</span>
-                  <span class="friend-status">ID: ${escapeFriendHtml(query)}</span>
-                </div>
-                <div class="friend-stats-row">
-                  <span>個性簽名：${escapeFriendHtml(userData.signature || "今天慢慢前進")}</span>
-                </div>
-              </div>
-              <div class="friend-meta" style="align-items: flex-end; justify-content: center; padding: 12px 16px;" onclick="event.stopPropagation();">
-                ${actionHtml}
-              </div>
-            </div>
-          `;
-        } catch (err) {
-          console.error("Search failed:", err);
-          resultsContainer.innerHTML = `<div style="text-align:center; padding: 20px; color:#ef4444;">搜尋出錯：${escapeFriendHtml(err.message)}</div>`;
+          const snapshot = await db.collection("public_profiles").where("myNudgeId", "==", query).limit(1).get();
+          if (!isCurrent()) return;
+          const profile = snapshot.docs[0];
+          if (!profile) { showMessage("找不到這個 Nudge ID"); return; }
+          if (profile.id === uid) { showMessage("這是你自己的 Nudge ID"); return; }
+          const requests = db.collection("friend_requests");
+          const [friend, outgoing, incoming] = await Promise.all([
+            db.collection("users").doc(uid).collection("friends").doc(profile.id).get(),
+            requests.where("senderId", "==", uid).where("receiverId", "==", profile.id).where("status", "==", "pending").get(),
+            requests.where("senderId", "==", profile.id).where("receiverId", "==", uid).where("status", "==", "pending").get(),
+          ]);
+          if (!isCurrent()) return;
+          const userData = profile.data();
+          const name = userData.nickname || "Nudge 使用者";
+          let actions = "";
+          if (!outgoing.empty) actions = '<small>等待回覆</small>';
+          else if (!incoming.empty) actions = `<button type="button" class="friend-button is-primary" onclick="acceptFriendRequest(${inlineFriendArgument(incoming.docs[0].id)})">接受</button>`;
+          else if (!friend.exists) actions = `<button type="button" class="friend-button is-primary" onclick="sendFriendRequest(${inlineFriendArgument(profile.id)}, ${inlineFriendArgument(query)}, ${inlineFriendArgument(name)})">加好友</button>`;
+          results.innerHTML = requestRow(profile.id, name, query, actions, userData.avatarProfile?.avatarIconIndex);
+        } catch (error) {
+          if (!isCurrent()) return;
+          console.error("Search failed:", error);
+          showMessage("搜尋暫時失敗，請重試");
         }
       }
+
 
       async function sendFriendRequest(targetId, targetNudgeId, targetName) {
         if (!myProfile) {
@@ -1380,29 +472,6 @@
         }
       }
 
-      async function encourageFriend(friendId, friendName) {
-        toast("👍 已給 " + friendName + " 按讚！");
-        try {
-          const friendRef = db.collection("users").doc(activeUserId).collection("friends").doc(friendId);
-          const friendSnap = await friendRef.get();
-          if (friendSnap.exists) {
-            const currentCount = friendSnap.data().encouragementCount || 0;
-            await friendRef.update({
-              encouragementCount: currentCount + 1
-            });
-          }
-          const likeBtn = document.querySelector("#friendProfileActions .button.success");
-          if (likeBtn) {
-            likeBtn.textContent = "✅ 已按讚";
-            likeBtn.disabled = true;
-            likeBtn.style.opacity = "0.6";
-            likeBtn.style.pointerEvents = "none";
-          }
-        } catch (err) {
-          console.warn("Failed to increment encouragement count in Firestore:", err);
-        }
-      }
-
       async function deleteFriend(friendId, friendName) {
         if (!confirm(`確定要刪除好友 ${friendName} 嗎？`)) return;
         try {
@@ -1429,7 +498,7 @@
           await batch.commit();
           toast(`已刪除好友 ${friendName}。`);
           
-          if (document.getElementById('friendDetailView').style.display === 'block') {
+          if (!document.getElementById('friendDetailView').hidden) {
             showFriendList();
           }
         } catch (err) {
@@ -1438,420 +507,162 @@
         }
       }
 
-      // Details view binding
-      function showFriendDetail(friendId) {
-        document.getElementById('friendHeroHeader').style.display = 'none';
-        document.getElementById('friendListView').style.display = 'none';
-        document.getElementById('friendDetailView').style.display = 'block';
-        document.getElementById('friendDetailView').scrollTop = 0;
-        document.getElementById('friendDetailBackTitle').textContent = '好友名片';
-        document.getElementById('friendMainName').textContent = "讀取中...";
-        document.getElementById('friendMainSignature').textContent = "讀取資料中，請稍候...";
-        document.getElementById('friendProfileActions').innerHTML = "";
-        // subnav always visible; right-col shows loading
-        document.getElementById('friendSubNav').querySelectorAll('a').forEach((a,i) => { a.classList.toggle('active', i===0); });
-        document.getElementById('friendRightColumn').innerHTML = `<div style="text-align:center; padding: 60px 20px; color:#9ca3af;">正在載入好友名片...</div>`;
-
-        db.collection("public_profiles").doc(friendId).get().then(async (docSnap) => {
-          if (!docSnap.exists) {
-            toast("找不到該使用者的資料！");
-            showFriendList();
+      let detailGeneration = 0;
+      async function showFriendDetail(friendId) {
+        if (typeof friendId !== "string" || !/^[a-zA-Z0-9_-]{1,128}$/.test(friendId)) {
+          showFriendList();
+          return;
+        }
+        if (friendId !== requestedFriendId) {
+          location.assign(friendUrl(friendId));
+          return;
+        }
+        const generation = ++detailGeneration;
+        const uid = activeUserId;
+        const detail = document.getElementById("friendDetailView");
+        const subNav = document.getElementById("friendSubNav");
+        const content = document.getElementById("friendRightColumn");
+        const actions = document.getElementById("friendProfileActions");
+        const back = document.getElementById("friendDetailBack");
+        detail.hidden = false;
+        if (requestedDetail) {
+          back.href = friendUrl(friendId);
+          back.textContent = "← 好友名片";
+          document.title = detailViews.get(requestedDetail) + "｜Nudge";
+        }
+        for (const link of subNav.querySelectorAll("a")) {
+          link.href = friendUrl(friendId, link.dataset.profileView);
+        }
+        try {
+          const [profile, relation, outgoing, incoming] = await Promise.all([
+            db.collection("public_profiles").doc(friendId).get(),
+            db.collection("users").doc(uid).collection("friends").doc(friendId).get(),
+            db.collection("friend_requests").doc(`req_${uid}_${friendId}`).get(),
+            db.collection("friend_requests").doc(`req_${friendId}_${uid}`).get(),
+          ]);
+          if (generation !== detailGeneration || uid !== activeUserId) return;
+          const data = profile.data();
+          if (!data && !relation.exists) {
+            document.getElementById("friendMainName").textContent = "名片已無法查看";
             return;
           }
-          const userData = docSnap.data();
-          
-          const avatar = "🧑‍🚀";
-          const avatarColor = userData.accentColor || "#7C6AE6";
-          const name = userData.nickname || friendId;
-          const nudgeId = userData.myNudgeId || "NDG-USER";
-          const signature = userData.signature || "今天慢慢前進";
-          const planetCount = userData.planetCount || 0;
-          const unlockedPlanets = [];
-          const friendRelation = friendsList.find(friend => friend.id === friendId);
-          
-          selectedFriendData = {
-            id: friendId,
-            name: name,
-            nudgeId: nudgeId,
-            signature: signature,
-            avatar: avatar,
-            avatarColor: avatarColor,
-            prosperity: null,
-            todayFocusSeconds: friendRelation?.todayFocusSeconds || 0,
-            tasks: [],
-            planetCount: planetCount,
-            unlockedPlanets: unlockedPlanets,
-            isStudying: friendRelation?.isStudying || false,
-            unlockedBadgeDates: userData.unlockedBadgeDates || {}
-          };
-
-          // Update back bar title with friend's name
-          document.getElementById('friendDetailBackTitle').textContent = name;
-
-          // Render basic cover elements
-          document.getElementById('friendMainName').textContent = name;
-          document.getElementById('friendMainSignature').textContent = `"${signature}"`;
-          const friendMainAvatarEl = document.getElementById('friendMainAvatar');
-          if (userData.avatarProfile && typeof userData.avatarProfile.avatarIconIndex === 'number') {
-            friendMainAvatarEl.innerHTML = `<img src="assets/avatar/icons/icon_${userData.avatarProfile.avatarIconIndex}.png" style="width:100%; height:100%; object-fit:cover; border-radius:50%;" />`;
-            friendMainAvatarEl.style.background = avatarColor + "22";
+          const name = data?.nickname || relation.data()?.name || "好友";
+          const avatarIndex = data?.avatarProfile?.avatarIconIndex;
+          const nudgeId = data?.myNudgeId || data?.username || relation.data()?.nudgeId || "";
+          const signature = data?.signature || "";
+          selectedFriendData = { id: friendId, name, avatarIndex };
+          document.getElementById("friendMainName").textContent = name;
+          document.getElementById("friendNudgeId").textContent = nudgeId;
+          document.getElementById("friendMainSignature").textContent = requestedDetail ? "" : signature;
+          document.getElementById("friendMainAvatar").innerHTML = friendAvatar(name, avatarIndex);
+          subNav.hidden = Boolean(requestedDetail) || !relation.exists;
+          actions.replaceChildren();
+          const friendArg = inlineFriendArgument(friendId);
+          const nameArg = inlineFriendArgument(name);
+          if (!requestedDetail && relation.exists) {
+            actions.innerHTML = `<details class="friend-menu"><summary aria-label="好友選項">⋯</summary>
+              <button class="friend-button is-danger" onclick="deleteFriend(${friendArg}, ${nameArg})">移除好友</button></details>`;
+          } else if (outgoing.data()?.status === "pending") {
+            actions.textContent = "等待回覆";
+          } else if (incoming.data()?.status === "pending") {
+            const request = inlineFriendArgument(incoming.id);
+            actions.innerHTML = `<button class="friend-button is-primary" onclick="acceptFriendRequest(${request})">接受申請</button>
+              <button class="friend-button" onclick="declineFriendRequest(${request})">拒絕</button>`;
+          } else if (!relation.exists && friendId !== uid) {
+            actions.innerHTML = `<button class="friend-button is-primary" onclick="sendFriendRequest(${friendArg}, ${inlineFriendArgument(nudgeId)}, ${nameArg})">加好友</button>`;
+          }
+          if (!requestedDetail) return;
+          const heading = `<h3 class="friend-section-title">${detailViews.get(requestedDetail)}</h3>`;
+          if (!relation.exists) {
+            content.innerHTML = heading + '<p class="friend-empty">成為好友後即可查看。</p>';
+          } else if (requestedDetail === "timeline") {
+            const messages = db.collection("friend_messages");
+            const [sent, received] = await Promise.all([
+              messages.where("senderId", "==", uid).where("receiverId", "==", friendId).get(),
+              messages.where("senderId", "==", friendId).where("receiverId", "==", uid).get(),
+            ]);
+            if (generation !== detailGeneration || uid !== activeUserId) return;
+            const items = [...sent.docs, ...received.docs].map(doc => doc.data())
+              .sort((a, b) => friendPostTime(b) - friendPostTime(a)).slice(0, 50);
+            content.innerHTML = heading + renderFriendTimeline(items);
+            content.querySelector("form").addEventListener("submit", event => {
+              event.preventDefault();
+              sendFriendMessage(friendId, event.currentTarget);
+            });
+          } else if (requestedDetail === "about") {
+            content.innerHTML = heading + `<p class="friend-empty">${escapeFriendHtml(signature || "還沒有自我介紹。")}</p>`;
+          } else if (requestedDetail === "progress") {
+            const minutes = Math.max(0, Math.round((Number(relation.data()?.todayFocusSeconds) || 0) / 60));
+            content.innerHTML = heading + `<p class="friend-empty">今日專注 <strong>${minutes} 分鐘</strong></p>`;
           } else {
-            friendMainAvatarEl.textContent = avatar;
-            friendMainAvatarEl.style.background = avatarColor + "22";
-            friendMainAvatarEl.style.color = avatarColor;
+            content.innerHTML = heading + `<div class="friend-badges">${renderFriendBadges(data || {})}</div>`;
           }
-          document.getElementById('friendNudgeId').textContent = nudgeId;
-          document.getElementById('friendOnlineStatus').textContent = selectedFriendData.isStudying ? "🟢 線上專注中" : "⚪ 離線";
-          document.getElementById('friendOnlineStatus').style.color = selectedFriendData.isStudying ? "#10b981" : "#64748b";
-          document.getElementById('friendVisitorName').textContent = name;
-          const prosperityEl = document.getElementById('friendProsperityInfo');
-          if (prosperityEl) prosperityEl.textContent = '私人資料未公開';
-          
-          // Render Badges
-          document.getElementById('friendUnlockedBadges').innerHTML = renderFriendBadges(userData);
-          
-          const banner = document.getElementById('friendCoverBanner');
-          if (banner) {
-            banner.style.background = `linear-gradient(135deg, ${avatarColor} 0%, #1e144a 50%, #03050a 100%)`;
-          }
-          
-          // Determine relationship status
-          const friendCheck = await db.collection("users").doc(activeUserId).collection("friends").doc(friendId).get();
-          const isFriend = friendCheck.exists;
-          
-          let isRequestSent = false;
-          let outgoingReqId = `req_${activeUserId}_${friendId}`;
-          const outgoingDoc = await db.collection("friend_requests").doc(outgoingReqId).get();
-          if (outgoingDoc.exists && outgoingDoc.data().status === 'pending') {
-            isRequestSent = true;
-          }
-          
-          let isIncomingPending = false;
-          let incomingReqId = `req_${friendId}_${activeUserId}`;
-          const incomingDoc = await db.collection("friend_requests").doc(incomingReqId).get();
-          if (incomingDoc.exists && incomingDoc.data().status === 'pending') {
-            isIncomingPending = true;
-          }
-          
-          const actionsContainer = document.getElementById('friendProfileActions');
-          const rightColumn = document.getElementById('friendRightColumn');
-          const badge = document.getElementById('friendMainBadge');
-          const friendIdArg = inlineFriendArgument(friendId);
-          const friendNameArg = inlineFriendArgument(name);
-          const nudgeIdArg = inlineFriendArgument(nudgeId);
-          const incomingReqIdArg = inlineFriendArgument(incomingReqId);
-
-          // ── Stat tags (always shown like profile.html) ──
-          const planetsParam = "[]";
-          let statTagsHtml = `
-            <div class="fb-stat-tag planets"><span>🪐</span> <span>${planetCount} 顆星球</span></div>
-            <div class="fb-stat-tag coins"><span>⏱️</span> <span>${Math.round((selectedFriendData.todayFocusSeconds || 0) / 60)} 分公開專注</span></div>
-          `;
-          
-          // ── Relation badge + action buttons ──
-          if (isFriend) {
-            badge.innerHTML = "🏆 好友";
-            badge.style.background = "rgba(16,185,129,0.12)";
-            badge.style.borderColor = "rgba(16,185,129,0.25)";
-            badge.style.color = "#10b981";
-            actionsContainer.innerHTML = statTagsHtml + `
-              <button class="button primary" style="font-weight:700; border-radius:12px; padding:10px 18px; background:linear-gradient(135deg,#a855f7,#7c6ae6);" onclick="showFriendPlanetModal(${friendNameArg}, ${planetCount}, ${planetsParam})">🪐 進入自律星球</button>
-              <button class="button success" style="font-weight:700; border-radius:12px; padding:10px 18px; background:#10b981; border:none; color:#fff;" onclick="encourageFriend(${friendIdArg}, ${friendNameArg})">👍 給他按讚</button>
-              <button class="button" style="font-weight:700; border-radius:12px; padding:10px 18px; background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.4); color:#ef4444;" onclick="deleteFriend(${friendIdArg}, ${friendNameArg})">❌ 刪除好友</button>
-            `;
-          } else {
-            badge.innerHTML = "🛸 未加好友";
-            badge.style.background = "rgba(245,158,11,0.12)";
-            badge.style.borderColor = "rgba(245,158,11,0.25)";
-            badge.style.color = "#f59e0b";
-            if (isRequestSent) {
-              actionsContainer.innerHTML = statTagsHtml + `
-                <button class="button secondary" style="font-weight:700; border-radius:12px; padding:10px 18px; opacity:0.7;" disabled>⏱ 已發送好友申請</button>
-              `;
-            } else if (isIncomingPending) {
-              actionsContainer.innerHTML = statTagsHtml + `
-                <button class="button success" style="font-weight:700; border-radius:12px; padding:10px 18px; background:#10b981; border:none; color:#fff;" onclick="acceptFriendRequest(${incomingReqIdArg})">✓ 接受申請</button>
-                <button class="button" style="font-weight:700; border-radius:12px; padding:10px 18px; background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.4); color:#ef4444;" onclick="declineFriendRequest(${incomingReqIdArg})">拒絕</button>
-              `;
-            } else {
-              actionsContainer.innerHTML = statTagsHtml + `
-                <button class="button primary" style="font-weight:700; border-radius:12px; padding:10px 18px;" onclick="sendFriendRequest(${friendIdArg}, ${nudgeIdArg}, ${friendNameArg})">➕ 加為好友</button>
-              `;
-            }
-          }
-
-          // ── Subnav: only accepted friends can open the social detail area ──
-          const showDetails = isFriend;
-          detailActiveTab = 'timeline';
-          document.getElementById('friendSubNav').querySelectorAll('a').forEach((a,i) => { a.classList.toggle('active', i===0); });
-
-          if (showDetails) {
-            // Fetch friend messages
-            try {
-              const msgsSnap = await db.collection("friend_messages")
-                .where("receiverId", "==", friendId)
-                .where("senderId", "==", activeUserId)
-                .limit(50)
-                .get();
-              selectedFriendData.messages = msgsSnap.docs.map(d => ({id: d.id, ...d.data()}));
-            } catch (err) {
-              console.error("Error fetching messages:", err);
-              selectedFriendData.messages = [];
-            }
-            rightColumn.innerHTML = renderFriendTimeline(selectedFriendData);
-          } else {
-            rightColumn.innerHTML = `
-              <div class="fb-card" style="text-align:center; padding:60px 40px; display:flex; flex-direction:column; align-items:center; gap:16px;">
-                <div style="font-size:54px;">🔒</div>
-                <h3 style="margin:0; color:#fff; font-size:18px;">內容已鎖定</h3>
-                <p style="color:var(--muted); font-size:14px; max-width:320px; margin:0; line-height:1.6;">
-                  加為好友後即可查看對方的自律行星與專注動態。
-                </p>
-                ${ !isRequestSent ? `<button class="button primary" style="font-weight:700; border-radius:12px; padding:10px 20px;" onclick="sendFriendRequest(${friendIdArg}, ${nudgeIdArg}, ${friendNameArg})">➕ 加為好友</button>` : '' }
-              </div>
-            `;
-          }
-          
-          document.getElementById('friendDetailView').scrollTop = 0;
-        }).catch(err => {
+        } catch (err) {
+          if (generation !== detailGeneration) return;
           console.error("Error loading friend detail:", err);
-          toast("載入好友詳細名片出錯：" + err.message);
-        });
+          content.textContent = "讀取失敗，請重新整理後再試。";
+        }
       }
 
       function showFriendList() {
-        document.getElementById('friendDetailView').style.display = 'none';
-        document.getElementById('friendHeroHeader').style.display = '';
-        document.getElementById('friendListView').style.display = 'block';
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (requestedFriendId) location.assign("friend.html?view=board");
       }
 
-      function switchFriendDetailTab(tab, element) {
-        if (!selectedFriendData) return;
-        detailActiveTab = tab;
-        
-        const subNav = document.getElementById("friendSubNav");
-        if (subNav) {
-          subNav.querySelectorAll("a").forEach(a => a.classList.remove("active"));
-        }
-        if (element) {
-          element.classList.add("active");
-        }
-        
-        const rightCol = document.getElementById("friendRightColumn");
-        if (rightCol) {
-          if (tab === 'timeline') {
-            rightCol.innerHTML = renderFriendTimeline(selectedFriendData);
-          } else if (tab === 'about') {
-            rightCol.innerHTML = renderFriendAbout(selectedFriendData);
-          } else if (tab === 'progress') {
-            rightCol.innerHTML = renderFriendProgress(selectedFriendData);
-          }
-        }
+      function friendPostTime(item) {
+        const value = item.createdAt?.toMillis?.() ?? Date.parse(item.createdAt);
+        return Number.isFinite(value) ? value : 0;
       }
 
-      function renderFriendTimeline(friendData) {
-        const completedTasks = (friendData.tasks || []).filter(t => t.isDone || t.done);
-        const messages = friendData.messages || [];
-        const friendIdArg = inlineFriendArgument(friendData.id);
-        
-        // Combine tasks and messages
-        let feedItems = [];
-        completedTasks.forEach(t => {
-          feedItems.push({
-            type: 'task',
-            title: t.title,
-            timestamp: t.completedAt ? new Date(t.completedAt).getTime() : new Date().getTime(),
-            dateObj: t.completedAt ? new Date(t.completedAt) : new Date()
-          });
-        });
-        messages.forEach(m => {
-          feedItems.push({
-            type: 'message',
-            msgType: m.type || 'text', // 'text', 'cheer', 'gift'
-            content: m.content,
-            senderName: m.senderName,
-            senderAvatar: m.senderAvatar || '🧑‍🚀',
-            timestamp: m.createdAt ? new Date(m.createdAt).getTime() : new Date().getTime(),
-            dateObj: m.createdAt ? new Date(m.createdAt) : new Date()
-          });
-        });
-        
-        feedItems.sort((a, b) => b.timestamp - a.timestamp);
-        
-        // Facebook Style What's On Your Mind input card for friends
-        const activeUserName = String(
-          myProfile?.nickname || myProfile?.name || "我",
-        );
-        
-        let activeUserAvatarHtml = `<div class="fb-mini-avatar" style="width: 40px; height: 40px; border-radius: 50%; background: var(--page-accent, #7c6ae6); display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff; font-size: 16px;">${escapeFriendHtml(activeUserName.charAt(0))}</div>`;
-        if (myProfile && myProfile.avatarProfile && typeof myProfile.avatarProfile.avatarIconIndex === 'number') {
-          activeUserAvatarHtml = `<div class="fb-mini-avatar" style="width: 40px; height: 40px; border-radius: 50%;"><img src="assets/avatar/icons/icon_${myProfile.avatarProfile.avatarIconIndex}.png" style="width:100%; height:100%; object-fit:cover; border-radius:50%;" /></div>`;
-        }
-        
-        let headerHtml = `
-          <div class="fb-create-post-card" style="margin-bottom: 20px;">
-            <div class="fb-create-post-top" style="display: flex; align-items: center; gap: 12px;">
-              ${activeUserAvatarHtml}
-              <input type="text" id="friendMsgInput" placeholder="給 ${escapeFriendHtml(friendData.name)} 留句打氣語..." style="flex: 1; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 20px; padding: 10px 16px; color: #fff; font-size: 14px; outline: none; transition: background 0.2s;" onkeypress="if(event.key === 'Enter') sendFriendMessage(${friendIdArg}, 'text', this.value)"/>
-            </div>
-            <div class="fb-create-post-actions" style="border-top: 1px solid rgba(255, 255, 255, 0.06); padding-top: 10px; display: flex; justify-content: flex-start; gap: 16px; margin-top: 12px; padding-left: 8px;">
-              <button class="fb-post-action-btn" onclick="sendFriendMessage(${friendIdArg}, 'cheer', '你的自律星球太閃耀了！繼續加油！✨')" style="display: flex; align-items: center; gap: 8px; background: transparent; border: none; color: var(--muted); font-weight: 700; font-size: 13px; cursor: pointer; padding: 8px 12px; border-radius: 8px;">
-                <span style="color: #7c6ae6;">👏</span> 發送打氣
-              </button>
-            </div>
-          </div>
-        `;
-
-        if (feedItems.length === 0) {
-          return headerHtml + `
-            <div class="fb-empty-feed" style="text-align: center; padding: 40px 20px; color: var(--muted);">
-              <span class="icon" style="font-size: 48px; margin-bottom: 12px; display: block; opacity: 0.6;">📭</span>
-              <strong>尚無動態與留言</strong>
-              <p>成為第一個在留言板上打氣的人吧！</p>
-            </div>
-          `;
-        }
-        
-        const feedHtml = feedItems.map(item => {
-          const compTime = item.dateObj.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-          
-          if (item.type === 'task') {
-            return `
-              <div class="fb-post-card" style="margin-bottom: 16px;">
-                <div class="fb-post-header">
-                  <div class="fb-post-author-info">
-                    <div class="fb-mini-avatar" style="background: ${safeFriendColor(friendData.avatarColor)};">${friendData.avatar || '🧑‍🚀'}</div>
-                    <div>
-                      <span class="fb-post-author-name">${escapeFriendHtml(friendData.name)}</span>
-                      <span class="fb-post-time">完成於 ${compTime}</span>
-                    </div>
-                  </div>
-                </div>
-                <div class="fb-post-content">我完成了一項自律任務：<strong>${escapeFriendHtml(item.title)}</strong>！繼續加油，打造完美的自律星球。 ✨</div>
-              </div>
-            `;
-          } else {
-            // message / cheer
-            const icon = item.msgType === 'cheer' ? '👏' : '💬';
-            return `
-              <div class="fb-post-card" style="margin-bottom: 16px; background: rgba(124,106,230,0.05); border: 1px solid rgba(124,106,230,0.15);">
-                <div class="fb-post-header">
-                  <div class="fb-post-author-info">
-                    <div class="fb-mini-avatar" style="background: #1e144a;">${escapeFriendHtml(item.senderAvatar)}</div>
-                    <div>
-                      <span class="fb-post-author-name">${escapeFriendHtml(item.senderName)}</span>
-                      <span class="fb-post-time">${compTime} 留下了打氣</span>
-                    </div>
-                  </div>
-                  <div style="font-size: 24px;">${icon}</div>
-                </div>
-                <div class="fb-post-content" style="font-style: italic;">「${escapeFriendHtml(item.content)}」</div>
-              </div>
-            `;
-          }
-        }).join('');
-        
-        return headerHtml + feedHtml;
+      function renderFriendTimeline(items) {
+        const activeUserName = myProfile?.nickname || myProfile?.name || "我";
+        return `<form class="friend-composer">
+          ${friendAvatar(activeUserName, myProfile?.avatarProfile?.avatarIconIndex)}
+          <label for="friendMsgInput" class="friend-visually-hidden">寫留言</label>
+          <textarea id="friendMsgInput" maxlength="500" placeholder="留一句話…" rows="3" required></textarea>
+          <div class="friend-compose-actions"><button class="friend-button is-primary" type="submit">發佈</button></div>
+        </form>` + (items.length ? items.map(item => {
+          const time = friendPostTime(item);
+          const date = new Date(time);
+          const validDate = time > 0;
+          const icon = /^icon_(\d+)$/.exec(item.senderAvatar || "");
+          return `<article class="friend-post">
+            <header>${friendAvatar(item.senderName, icon ? Number(icon[1]) : null)}
+              <div><strong>${escapeFriendHtml(item.senderName)}</strong>
+              ${validDate ? `<time datetime="${date.toISOString()}">${new Intl.DateTimeFormat("zh-TW", { dateStyle: "medium", timeStyle: "short" }).format(date)}</time>` : ""}</div>
+            </header>
+            <p>${escapeFriendHtml(item.content)}</p>
+          </article>`;
+        }).join("") : '<p class="friend-empty">還沒有留言。</p>');
       }
 
-      // New function to handle sending messages / gifts
-      async function sendFriendMessage(friendId, type, defaultContent = '') {
-        const inputEl = document.getElementById('friendMsgInput');
-        let content = type === 'text' ? inputEl.value.trim() : defaultContent;
-        if (!content) return;
-        if (content.length > 500) {
-          toast("留言最多 500 個字。");
-          return;
-        }
-
-        const authUser =
-          typeof firebase !== 'undefined' && firebase.auth
-            ? firebase.auth().currentUser
-            : null;
-        if (!authUser || authUser.isAnonymous || authUser.uid !== activeUserId) {
-          toast("請先以正式帳號登入後再留言。");
-          return;
-        }
-        if (!['text', 'cheer'].includes(type)) {
-          toast("不支援的留言類型。");
-          return;
-        }
-        const activeUserName = String(
-          myProfile?.nickname || myProfile?.name || "我",
-        ).trim().slice(0, 40) || "我";
-
+      async function sendFriendMessage(friendId, form) {
+        const input = form.querySelector("textarea");
+        const button = form.querySelector("button");
+        const content = input.value.trim();
+        if (!content || content.length > 500 || button.disabled) return;
+        const authUser = firebase.auth().currentUser;
+        if (!authUser || authUser.isAnonymous || authUser.uid !== activeUserId) return;
+        const senderName = String(myProfile?.nickname || myProfile?.name || "我").trim().slice(0, 40) || "我";
+        const index = myProfile?.avatarProfile?.avatarIconIndex;
+        button.disabled = true;
         try {
-          // Record message
           await db.collection("friend_messages").add({
             receiverId: friendId,
-            senderId: activeUserId,
-            senderName: activeUserName,
-            senderAvatar: "🧑‍🚀", // Default or fetch real one
-            content: content,
-            type: type,
+            senderId: authUser.uid,
+            senderName,
+            senderAvatar: Number.isInteger(index) && index >= 0 && index <= 17 ? `icon_${index}` : "",
+            content,
+            type: "text",
             createdAt: new Date().toISOString()
           });
-          
-          toast("打氣留言已送出！✨");
-          if (inputEl) inputEl.value = '';
-          
-          // Refresh the detail view softly
-          showFriendDetail(friendId);
-          
+          input.value = "";
+          await showFriendDetail(friendId);
         } catch (err) {
           console.error("發送留言失敗:", err);
-          toast("發送失敗：" + err.message);
+          toast("留言送不出去，請再試一次。");
+        } finally {
+          button.disabled = false;
         }
-      }
-
-      function renderFriendAbout(friendData) {
-        return `
-          <article class="fb-card">
-            <h3 class="fb-card-title">關於 ${escapeFriendHtml(friendData.name)}</h3>
-            <p style="color: #fff; font-size: 14px; text-align: left; line-height: 1.6; margin: 0;">
-              <strong>自我介紹：</strong> ${escapeFriendHtml(friendData.signature || '這個人很懶，什麼都沒留下。')}<br><br>
-              <strong>自律宣言：</strong> 每天前進一點點，自律生活從今天開始！在 Nudge 星系中持續努力，點亮屬於自己的那一顆星球。 🪐
-            </p>
-          </article>
-        `;
-      }
-
-      function renderFriendProgress(friendData) {
-        const focusMin = Math.round((friendData.todayFocusSeconds || 0) / 60);
-        
-        return `
-          <div class="fb-post-metrics-grid" style="grid-template-columns: repeat(2, 1fr); gap: 16px;">
-            <div class="fb-metric-pill focus">
-              <div class="icon">⏱️</div>
-              <div class="fb-metric-details">
-                <span class="fb-metric-label">今日專注時間</span>
-                <span class="fb-metric-val">${focusMin} 分鐘</span>
-              </div>
-            </div>
-            <div class="fb-metric-pill steps">
-              <div class="icon">🔒</div>
-              <div class="fb-metric-details">
-                <span class="fb-metric-label">今日步數</span>
-                <span class="fb-metric-val">未公開</span>
-              </div>
-            </div>
-            <div class="fb-metric-pill sleep">
-              <div class="icon">🔒</div>
-              <div class="fb-metric-details">
-                <span class="fb-metric-label">昨晚睡眠狀況</span>
-                <span class="fb-metric-val">未公開</span>
-              </div>
-            </div>
-            <div class="fb-metric-pill tasks">
-              <div class="icon">🔒</div>
-              <div class="fb-metric-details">
-                <span class="fb-metric-label">今日運動時間</span>
-                <span class="fb-metric-val">未公開</span>
-              </div>
-            </div>
-          </div>
-        `;
       }
 
       function renderFriendBadges(userData) {
@@ -1891,70 +702,6 @@
         `).join('');
       }
 
-      // CSS animated orbits friend-planet-modal-overlay viewer
-      function showFriendPlanetModal(friendName, planetCount, unlockedPlanets) {
-        const modal = document.getElementById("friendPlanetModal");
-        document.getElementById("modalPlanetTitle").textContent = `${friendName} 的自律星系`;
-        
-        const count = planetCount || 3;
-        const list = unlockedPlanets && unlockedPlanets.length > 0 ? unlockedPlanets : Array.from({length: count}, (_, i) => ({
-          name: `自律子星 ${i + 1}`,
-          type: ["🌍", "🪐", "☄️", "🌕", "🛸", "⭐", "🔮"][i % 7],
-          level: Math.floor(Math.random() * 5) + 1
-        }));
-        
-        document.getElementById("modalPlanetSub").textContent = `繁榮度：LV. ${Math.floor(count*1.5) + 1} | 擁有 ${list.length} 顆自律行星環繞`;
-        
-        const stage = document.getElementById("modalPlanetStage");
-        // Keep the sun
-        stage.innerHTML = '<div class="friend-planet-sun"></div>';
-        
-        const planetGradients = [
-          'radial-gradient(circle at 30% 30%, #60a5fa 0%, #1d4ed8 100%)', // blue
-          'radial-gradient(circle at 30% 30%, #34d399 0%, #047857 100%)', // green
-          'radial-gradient(circle at 30% 30%, #fbbf24 0%, #b45309 100%)', // amber
-          'radial-gradient(circle at 30% 30%, #f472b6 0%, #be185d 100%)', // pink
-          'radial-gradient(circle at 30% 30%, #a78bfa 0%, #6d28d9 100%)', // violet
-          'radial-gradient(circle at 30% 30%, #f87171 0%, #b91c1c 100%)', // red
-          'radial-gradient(circle at 30% 30%, #22d3ee 0%, #0891b2 100%)', // cyan
-        ];
-
-	        list.forEach((planet, index) => {
-	          const orbitDiameter = 120 + index * 70; // 120px, 190px, 260px, etc.
-
-	          const orbit = document.createElement("div");
-	          orbit.className = "friend-planet-orbit";
-	          orbit.style.width = `${orbitDiameter}px`;
-	          orbit.style.height = `${orbitDiameter}px`;
-          
-          const node = document.createElement("div");
-          node.className = "friend-planet-node";
-          node.style.top = "0";
-          node.style.left = "50%";
-          
-          const size = 26 + (index % 3) * 4; // 26px, 30px, 34px
-          const gradient = planetGradients[index % planetGradients.length];
-          
-          node.innerHTML = `
-            <div style="width: ${size}px; height: ${size}px; background: ${gradient}; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: ${size * 0.55}px; box-shadow: 0 0 15px rgba(255,255,255,0.15), inset -3px -3px 6px rgba(0,0,0,0.4); position: relative;">
-              <span style="position: absolute; pointer-events: none;">${escapeFriendHtml(planet.type || '🪐')}</span>
-              <div style="position: absolute; bottom: -24px; left: 50%; transform: translateX(-50%) rotate(0deg); background: rgba(3, 5, 10, 0.9); color: #fff; padding: 2px 6px; border-radius: 6px; font-size: 9px; white-space: nowrap; border: 1px solid rgba(255,255,255,0.1); pointer-events: none; box-shadow: 0 4px 10px rgba(0,0,0,0.5);">
-                ${escapeFriendHtml(planet.name)} (Lv.${Number.isFinite(planet.level) ? planet.level : 1})
-              </div>
-            </div>
-          `;
-          
-          orbit.appendChild(node);
-          stage.appendChild(orbit);
-        });
-        
-        modal.classList.add("active");
-      }
-      
-      function closeFriendPlanetModal() {
-        document.getElementById("friendPlanetModal").classList.remove("active");
-      }
-
       // Initialize trigger
       document.addEventListener('firebase-ready', () => {
         initFirestoreFriendSystem();
@@ -1962,11 +709,9 @@
 
       // Bind search event listeners
       function bootFriendPage() {
-        const btn = document.getElementById("friendSearchBtn");
-        const input = document.getElementById("friendSearchInput");
-        if (btn) btn.addEventListener("click", handleSearch);
-        if (input) input.addEventListener("keypress", (e) => {
-          if (e.key === "Enter") handleSearch();
+        document.getElementById("friendSearchForm").addEventListener("submit", event => {
+          event.preventDefault();
+          handleSearch();
         });
 
         // If firebase is already loaded
@@ -1999,13 +744,13 @@
     <script src="assets/town_routes.js?v=7"></script>
     <script src="assets/town_return.js?v=2"></script>
     <script src="assets/social_scene.js?v=1"></script>
-    <script src="assets/app.js?v=32"></script>
+    <script src="assets/app.js?v=35"></script>
     <script src="assets/sprite_player.js?v=1"></script>
     <script src="assets/npc_dialog.js?v=1"></script>
-    <script src="assets/game_sfx.js?v=1"></script>
-    <script src="assets/scene_room.js?v=5"></script>
+    <script src="assets/scene_room.js?v=6&amp;inline=1&amp;framing=4"></script>
     <script src="assets/scenes/social_world/living_room.js?v=1"></script>
-    <script src="assets/scenes/social_world/social_rooms.js?v=1"></script>
-    <script src="assets/scenes/social_world/living_page.js?v=1"></script>
-  </body>
+    <script src="assets/scenes/social_world/social_rooms.js?v=2&amp;profiles=2"></script>
+    <script src="assets/section_pages.js?v=6"></script>
+    <script src="assets/scenes/social_world/living_page.js?v=7"></script>
+</body>
 </html>

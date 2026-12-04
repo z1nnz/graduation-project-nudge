@@ -7,25 +7,32 @@ const path = require('node:path');
 const web = path.join(__dirname, '..', 'web_dashboard');
 const read = file => fs.readFileSync(path.join(web, file), 'utf8');
 
-test('the store opens on a room, not a card grid', () => {
+test('the store directory links to category pages and opens products separately', () => {
   const html = read('operations.html');
   assert.match(html, /assets\/scene_room\.js\?v=\d+/);
   assert.match(html, /assets\/store_scene\.js\?v=\d+/);
   assert.doesNotMatch(html, /class="hero split"|insight-strip/, 'old hero and card strip are gone');
-  // The real shop lives behind the shelves and stays hidden until opened.
-  assert.match(html, /id="storeShelf" data-room-hidden="1" hidden/);
-  assert.match(html, /id="storeLedger" data-room-hidden="1" hidden/);
+  assert.match(html, /id="storeShelf" aria-labelledby="storeShelfTitle"/);
+  assert.match(html, /id="storeLedger" tabindex="-1"/);
+  assert.match(html, /id="storeShelf"[^>]*\bhidden\b/);
+  for (const view of ['permanent', 'limited', 'event_character', 'decor']) {
+    assert.ok(html.includes(`href="operations.html?view=${view}"`));
+  }
+  const shop = read('assets/reward_shop.js');
+  assert.match(shop, /link\.href = shopUrl\(state\.tab, item\.itemKey\)/);
+  assert.match(shop, /root\.location\.assign\(shopUrl\(tab\)\)/);
   const order = ['reward_shop_core.js', 'reward_shop.js', 'app.js', 'sprite_player.js', 'npc_dialog.js', 'scene_room.js', 'store_scene.js']
     .map(f => html.indexOf(`assets/${f}`));
   assert.deepEqual([...order].sort((a, b) => a - b), order);
   assert.ok(fs.statSync(path.join(web, 'assets/scenes/store/store.webp')).size <= 300_000);
 });
 
-test('each shelf opens its own shop tabs and Chestnut talks', () => {
+test('each shelf opens its category page and Chestnut talks', () => {
   const js = read('assets/store_scene.js');
-  for (const [id, tabs] of [['clothes', "['permanent']"], ['furniture', "['decor']"], ['cabinet', "['limited', 'event_character']"]]) {
-    assert.match(js, new RegExp(`id: '${id}'[\\s\\S]*?openShelf\\(${tabs.replace(/[[\]]/g, '\\$&')}`), id);
+  for (const [id, tab] of [['clothes', 'permanent'], ['furniture', 'decor'], ['cabinet', 'limited']]) {
+    assert.match(js, new RegExp(`id: '${id}'[\\s\\S]*?openShelf\\('${tab}'\\)`), id);
   }
+  assert.doesNotMatch(js, /openPanel\(/);
   assert.match(js, /npc: 'chestnut'/);
   assert.match(js, /nudge-shop-short[\s\S]*還差 \$\{missing\} 枚金幣/);
   assert.match(js, /quests\.html/, 'short of coins points to the commission hall');

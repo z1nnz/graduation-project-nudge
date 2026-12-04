@@ -79,7 +79,7 @@ class TodayDataPage extends StatelessWidget {
               value: '${appState.focusMinutes} 分',
               target: '目標 ${AppState.avatarAutoFocusFullMinutes} 分鐘',
               progress: focusProgress,
-              color: GamePalette.violet,
+              color: GamePalette.copper,
               primaryText: primaryText,
               secondaryText: secondaryText,
             ),
@@ -93,7 +93,7 @@ class TodayDataPage extends StatelessWidget {
               target:
                   '目標 ${AppState.avatarAutoSleepFullHours.toStringAsFixed(0)} 小時',
               progress: sleepProgress,
-              color: GamePalette.violet,
+              color: GamePalette.copper,
               primaryText: primaryText,
               secondaryText: secondaryText,
             ),
@@ -194,7 +194,7 @@ class _TodayDataHeroCard extends StatelessWidget {
                 icon: Icons.timer_outlined,
                 label: '專注',
                 value: '$focusMinutes 分',
-                color: GamePalette.violet,
+                color: GamePalette.copper,
               ),
               _HeroMetricTile(
                 icon: Icons.bedtime_outlined,

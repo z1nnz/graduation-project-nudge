@@ -20,6 +20,7 @@
     npc = "inky",
     line = "點開場景裡的物件，慢慢看看自己的紀錄。",
     objects = [],
+    host,
     content = doc.querySelector("main"),
   }) {
     const stage = el("section", null, {
@@ -57,7 +58,8 @@
       bar = el("div", null, { class: "facility-panel-bar" });
     bar.append(heading, close);
     dialog.append(bar, inside);
-    if (content) content.before(stage);
+    if (host) host.append(stage);
+    else if (content) content.before(stage);
     else doc.body.append(stage);
     doc.body.append(dialog);
     if (content) inside.append(content);
@@ -114,7 +116,6 @@
       size: 128,
     });
     npcButton.addEventListener("click", () => {
-      root.NudgeSfx?.play("page");
       speech = root.NudgeNpcDialog.open({ speaker: npc, lines: [guideLine] });
       const box = doc.querySelector(".w-npc-dialog");
       box?.setAttribute("aria-modal", "true");
@@ -149,7 +150,7 @@
         }),
         el("span", o.label, { class: "facility-name" }),
       );
-      b.addEventListener("click", () => { root.NudgeSfx?.play("open"); return o.onSelect ? o.onSelect() : open(); });
+      b.addEventListener("click", () => { return o.onSelect ? o.onSelect() : open(); });
       stage.append(b);
       return b;
     });
@@ -265,5 +266,17 @@
       },
     });
   }
-  root.NudgeFacilityScene = Object.freeze({ mount, el });
+
+  function mountInline({ main = doc.querySelector("main"), ...options }) {
+    const host = el("div", null, { class: "facility-inline-scene" });
+    main.after(host);
+    return mount({ ...options, host, content: null });
+  }
+  function visit(section) {
+    const heading = section.querySelector("h2, h3") || section;
+    if (!heading.hasAttribute("tabindex")) heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+    section.scrollIntoView({ block: "start" });
+  }
+  root.NudgeFacilityScene = Object.freeze({ mount, mountInline, visit, el });
 })(typeof globalThis !== "undefined" ? globalThis : this);

@@ -36,28 +36,19 @@
   };
   const BUILDINGS = Object.keys(GEOMETRY).map(id => ({ id, ...routes.BUILDINGS[id], ...GEOMETRY[id] }));
   const byId = id => BUILDINGS.find(b => b.id === id) || null;
-  // #200 H1: the market map sits inside a world twice as wide and tall
-  // (town_world_core.js). Without that module the town keeps the old map.
-  const worldCore = root.NudgeTownWorldCore || null;
-  const worldView = root.NudgeTownWorld || null;
-  const EXTENT = worldCore ? worldCore.WORLD : { x: 0, y: 0, w: MAP_W, h: MAP_H };
-  const BOUNDS = worldCore ? worldCore.BOUNDS : { x: 10, y: 0.22 * MAP_H, w: MAP_W - 20, h: 0.76 * MAP_H };
-  const WORLD_BLOCKERS = worldCore ? worldCore.BLOCKERS : [];
+  const EXTENT = { x: 0, y: 0, w: MAP_W, h: MAP_H };
+  const BOUNDS = { x: 10, y: 0.22 * MAP_H, w: MAP_W - 20, h: 0.76 * MAP_H };
   const START = n(0.475, 0.66);
   const SPEED = 150;
   const RADIUS = 10;
   const REACH = 46;
+  // The fountain is a tap target on the crossroads, so it stays walkable.
+  const blockers = BUILDINGS.filter(b => b.id !== 'plaza').map(b => b.rect);
 
   const TOUR = [
-    { at: null, text: '歡迎來到 Nudge 夥伴小鎮！我是館長歐莉。用 WASD 或方向鍵走路，也可以直接點地面；走到建築旁按 F，或直接點建築就能進去。' },
-    { at: 'board', text: '委託告示板寫著今天的下一步和任務。只要做一件小事，就是很好的開始。' },
-    { at: 'cabin', text: '這是你的小屋，夥伴住在這裡，書桌也在裡面。坐下來專注，雲端確認後夥伴會有反應。' },
-    { at: 'tower', text: '專注塔裡是自律房。大家各自開始自己的專注，坐在一起就不孤單。' },
-    { at: 'family', text: '家庭庭院和團體會館是和家人、夥伴一起前進的地方。分享什麼，永遠由你自己決定。' },
-    { at: 'store', text: '雜貨店賣角色和家具，只能用雲端帳本裡的自律幣購買。' },
-    { at: 'plaza', text: '中間的噴泉廣場有郵箱、好友和隱私設定。找不到東西時，右上角的「☰」會列出所有地點。' },
-    { at: 'garden', text: '星光花園在角色 10 級時開放，會隨你自己的真實行動長出花草。' },
-    { at: null, text: '導覽結束！右上角的問號可以再看一次。祝你今天也穩穩前進。' },
+    { at: null, text: '我是歐莉。點地面走路，點建築就能進去。右上角也有建築列表。' },
+    { at: 'board', text: '找阿紙排這週的任務。到了那天，打開 App 就看得到。' },
+    { at: 'cabin', text: '夥伴在書桌等你。想開始專注，就打開 App。' },
   ];
 
   const SOURCE_LABELS = { cloud: '正式資料', mixed: '部分示範', demo: '示範資料', static: '說明頁' };
@@ -72,11 +63,10 @@
   };
 
   const arrival = byId(routes.arrivalBuilding(root.location?.search));
-  const startAt = arrival ? { ...arrival.door } : { ...START };
+  const startAt = arrival ? core.walkPath(START, arrival.door, blockers, BOUNDS, RADIUS).at(-1) || START : START;
   const state = {
     player: { ...startAt },
     target: null,
-    pendingBuilding: null,
     keys: new Set(),
     camera: { ...startAt },
     panel: null,
@@ -84,11 +74,12 @@
     zoom: 1,
     level: 1,
     uid: null,
+    authPending: true,
     receipts: [],
     tour: -1,
     near: null,
     face: 'south',
-    faceIndex: 0,
+    faceIndex: null,
     moving: false,
     walking: 0,
     toastUntil: 0,
@@ -100,16 +91,13 @@
     emoteType: null,
     emoteUntil: 0,
     static: false,
-    hovered: null,
   };
 
   const mapImage = new Image();
   imageLoader.load(mapImage, 'assets/town/town_map.jpg', () => enterStatic('小鎮地圖載入失敗'));
-  const playerImage = new Image();
-  imageLoader.load(playerImage, 'assets/avatar/characters/character_0.png');
-  imageLoader.load(els('townAvatar'), 'assets/avatar/characters/character_0.png');
+  let playerImage = null;
   const guideImage = doc.querySelector('.town-dialog-portrait');
-  if (guideImage) imageLoader.load(guideImage, 'assets/town/guide.png');
+  if (guideImage) imageLoader.load(guideImage, 'assets/town/guide.webp');
   let walkImages = {};
   function loadWalkImages(faceIndex) {
     walkImages = {};
@@ -121,16 +109,15 @@
       walkImages[frame] = image;
     }
   }
-  loadWalkImages(0);
   // Character art has wide transparent margins; draw only the visible box.
   let playerCrop = null;
-  playerImage.addEventListener('load', () => {
+  function cropPlayerImage(image) {
     try {
       const c = doc.createElement('canvas');
-      c.width = playerImage.naturalWidth;
-      c.height = playerImage.naturalHeight;
+      c.width = image.naturalWidth;
+      c.height = image.naturalHeight;
       const g = c.getContext('2d');
-      g.drawImage(playerImage, 0, 0);
+      g.drawImage(image, 0, 0);
       const { data, width, height } = g.getImageData(0, 0, c.width, c.height);
       let minX = width, minY = height, maxX = 0, maxY = 0;
       for (let y = 0; y < height; y += 2) {
@@ -141,9 +128,30 @@
           }
         }
       }
-      playerCrop = maxX > minX ? { x: minX, y: minY, w: maxX - minX + 2, h: maxY - minY + 2 } : null;
-    } catch { playerCrop = null; }
-  });
+      return maxX > minX ? { x: minX, y: minY, w: maxX - minX + 2, h: maxY - minY + 2 } : null;
+    } catch { return null; }
+  }
+
+  function setAppearance(faceIndex) {
+    if (state.faceIndex === faceIndex) return;
+    state.faceIndex = faceIndex;
+    const portrait = els('townAvatar');
+    portrait.hidden = true;
+    playerCrop = null;
+    playerImage = null;
+    walkImages = {};
+    if (faceIndex === null) return;
+    const image = new Image();
+    playerImage = image;
+    image.addEventListener('load', () => {
+      if (playerImage !== image) return;
+      playerCrop = cropPlayerImage(image);
+      portrait.src = image.src;
+      portrait.hidden = false;
+    });
+    imageLoader.load(image, `assets/avatar/characters/character_${faceIndex}.png`);
+    loadWalkImages(faceIndex);
+  }
 
   // ---------- labels and directory ----------
   const labels = new Map();
@@ -253,6 +261,8 @@
     return Math.min(1, Math.max(canvas.clientWidth / MAP_W, canvas.clientHeight / MAP_H) / fit);
   }
   function setZoom(z) { state.zoom = Math.min(1.8, Math.max(minZoom(), z)); }
+  /** Phone start zoom: the map drawn at about 1.3x, so the player is ~58 px tall. */
+  function phoneZoom() { const fit = baseFit(); return fit ? 1.3 / fit : 1; }
   function toScreen(p) {
     const s = scale();
     return { x: (p.x - state.camera.x) * s + canvas.clientWidth / 2, y: (p.y - state.camera.y) * s + canvas.clientHeight / 2 };
@@ -281,15 +291,14 @@
     canvas.width = Math.round(canvas.clientWidth * dpr);
     canvas.height = Math.round(canvas.clientHeight * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    // Phones start zoomed out so nearby buildings are on screen.
-    // #200 H1: desktop (wide) and phone (tall) compositions.
-    const layout = worldCore?.layoutFor(canvas.clientWidth, canvas.clientHeight);
-    if (layout) doc.body.dataset.townLayout = layout.name;
-    if (!zoomTouched) state.zoom = canvas.clientWidth < 560 ? minZoom() : 1;
+    doc.body.dataset.townLayout = canvas.clientHeight > canvas.clientWidth * 1.05 ? 'tall' : 'wide';
+    // Phones start close enough that people read at game size (the camera
+    // follows the player), like the desktop view does.
+    if (!zoomTouched) setZoom(canvas.clientWidth < 560 ? phoneZoom() : 1);
     else setZoom(state.zoom);
-    // On phones the tool bar spans the screen; keep building labels below it.
-    const tools = doc.querySelector('.town-hud-tools')?.getBoundingClientRect?.();
-    labelTop = tools && tools.width > canvas.clientWidth * 0.6 ? Math.max(64, tools.bottom + 36) : 64;
+    // Keep building signs below the top bar.
+    const bar = doc.querySelector('.town-hud-identity')?.getBoundingClientRect?.();
+    labelTop = bar ? Math.max(64, bar.bottom + 30) : 64;
   }
 
   // ---------- interaction ----------
@@ -304,6 +313,46 @@
     if (b) openPanel(b);
   }
 
+  function travelTo(destination, building = null) {
+    state.keys.clear();
+    const points = core.walkPath(state.player, destination, blockers, BOUNDS, RADIUS);
+    state.target = points.length ? { points, building } : null;
+    if (!state.target) toast('那裡走不到，請點附近的地面。', 1600);
+    return state.target;
+  }
+
+  function goToBuilding(building) {
+    if (!building || state.panel || state.sceneOpen || state.actorDialog) return;
+    if (state.static) { openPanel(building); return; }
+    if (state.tour >= 0) endTour();
+    const route = travelTo(building.door, building);
+    if (!route) return;
+    if (reducedMotion) {
+      state.player = route.points.at(-1);
+      enter(building);
+    } else {
+      showJourney(building);
+    }
+  }
+
+  const guideButtons = [...doc.querySelectorAll('[data-town-guide]')];
+  for (const button of guideButtons) {
+    button.addEventListener('click', () => goToBuilding(byId(button.dataset.townGuide)));
+  }
+  els('townJourneyStop').addEventListener('click', () => {
+    const button = guideButtons.find(item => item.dataset.townGuide === state.target?.building?.id);
+    state.target = null;
+    (button || els('townDirectoryToggle')).focus({ preventScroll: true });
+  });
+  let journey = null;
+  function showJourney(building) {
+    if (journey === building) return;
+    journey = building;
+    els('townJourneyLabel').textContent = building ? '前往' + building.name : '';
+    els('townJourney').hidden = !building;
+    for (const button of guideButtons) button.classList.toggle('is-tracking', button.dataset.townGuide === building?.id);
+  }
+
   // ---------- building panel ----------
   // Every building opens the same panel: its destinations from the route
   // table, each marked open / sign in first / locked / under construction.
@@ -314,11 +363,8 @@
     state.panel = b;
     state.keys.clear();
     state.target = null;
-    state.pendingBuilding = null;
+    showJourney(null);
     renderPanel(b);
-    const door = toScreen(b.door);
-    const canvasRect = canvas.getBoundingClientRect();
-    root.NudgeTownWindow?.setDoor(b.id, { x: canvasRect.left + door.x, y: canvasRect.top + door.y });
     els('townPanel').hidden = false;
     const first = els('townPanel').querySelector('.town-panel-list a, .town-panel-list button') || els('townPanelClose');
     first.focus({ preventScroll: true });
@@ -351,7 +397,9 @@
   function panelEntry(dest) {
     const li = doc.createElement('li');
     li.dataset.dest = dest.id;
-    const entry = routes.entryState(dest, viewer());
+    const entry = state.authPending && dest.auth === 'login'
+      ? { kind: 'checking', reason: '正在確認登入狀態' }
+      : routes.entryState(dest, viewer());
     let control;
     const opener = dest.scene ? routes.sceneOpener(dest.scene) : null;
     if (dest.scene && entry.kind === 'open' && !opener) {
@@ -374,7 +422,7 @@
       control.href = entry.href;
       if (entry.kind === 'login') {
         control.addEventListener('click', () => {
-          store.set('nudgePostLoginRedirect', dest.href.split('#')[0].split('?')[0]);
+          store.set('nudgePostLoginRedirect', dest.href.split('#')[0]);
         });
       }
     } else {
@@ -385,7 +433,7 @@
     const title = doc.createElement('strong');
     title.textContent = entry.kind === 'login' ? `${dest.title}（先登入）` : dest.title;
     const note = doc.createElement('small');
-    const source = dest.source === 'cloud' ? '' : `・${SOURCE_LABELS[dest.source]}`;
+    const source = ['demo','mixed'].includes(dest.source) ? '・' + SOURCE_LABELS[dest.source] : '';
     note.textContent = `${entry.reason || (entry.kind === 'open' ? '進入' : '')}${source}`;
     control.append(title, note);
     li.appendChild(control);
@@ -397,12 +445,6 @@
   function buildingAt(p) {
     return BUILDINGS.find(b => p.x >= b.rect.x && p.x <= b.rect.x + b.rect.w && p.y >= b.rect.y && p.y <= b.rect.y + b.rect.h) || null;
   }
-
-  canvas.addEventListener('pointermove', event => {
-    const rect=canvas.getBoundingClientRect();
-    state.hovered=buildingAt(toMap(event.clientX-rect.left,event.clientY-rect.top));
-  });
-  canvas.addEventListener('pointerleave', () => { state.hovered=null; });
 
   let longPressTimer = null;
   const clearLongPress = () => { if (longPressTimer) root.clearTimeout(longPressTimer); longPressTimer = null; };
@@ -422,17 +464,10 @@
       Math.hypot(p.x - actor.x * MAP_W, p.y - actor.y * MAP_H) < 28);
     if (tappedActor) { speakActor(tappedActor); return; }
     const b = buildingAt(p);
-    if (b && reducedMotion) {
-      // No walking animation: arrive at the door and open the panel at once.
-      state.player = { ...b.door };
-      enter(b);
-    } else if (b) {
-      state.target = { ...b.door };
-      state.pendingBuilding = b;
-      toast(`走向${b.name}…`, 1600);
+    if (b) {
+      goToBuilding(b);
     } else {
-      state.target = p;
-      state.pendingBuilding = null;
+      travelTo(p);
     }
   });
 
@@ -477,7 +512,6 @@
       event.preventDefault();
       state.keys.add(key);
       state.target = null;
-      state.pendingBuilding = null;
     }
     if (!els('townGame').hidden) return;
     const onMap = !event.target || event.target === doc.body || event.target === canvas;
@@ -488,7 +522,7 @@
   root.addEventListener('blur', () => { state.keys.clear(); if (game.running) toggleGamePause(); });
   doc.addEventListener('visibilitychange', () => {
     if (doc.hidden && game.running) toggleGamePause();
-    if (!doc.hidden && ctx && !state.static) { last = performance.now(); root.requestAnimationFrame(frame); }
+    if (!doc.hidden && ctx && !state.static) { last = performance.now(); queueFrame(); }
   });
   doc.addEventListener('nudge-town-preference', event => {
     reducedMotion = Boolean(event.detail?.reducedMotion);
@@ -496,8 +530,7 @@
   doc.addEventListener('nudge-town-travel', event => {
     const building = byId(event.detail?.buildingId);
     if (!building || state.static || state.sceneOpen || state.panel) return;
-    state.keys.clear(); state.target = { ...building.door }; state.pendingBuilding = null;
-    toast(`走向${building.name}門口…`, 1600);
+    if (travelTo(building.door)) toast(`走向${building.name}門口…`, 1600);
   });
   doc.addEventListener('nudge-town-emote', event => {
     if (!['wave', 'cheer', 'sit', 'sleep', 'heart', 'study'].includes(event.detail?.type)) return;
@@ -719,31 +752,47 @@
     if (state.keys.has('w') || state.keys.has('arrowup')) y -= 1;
     if (state.keys.has('s') || state.keys.has('arrowdown')) y += 1;
     if (x || y) { const len = Math.hypot(x, y); return { x: x / len, y: y / len }; }
-    if (state.target) {
-      const dir = core.directionTo(state.player, state.target, 4);
-      if (dir) return dir;
+    const route = state.target;
+    if (route) {
+      while (route.points.length) {
+        const point = route.points[0];
+        const dx = point.x - state.player.x, dy = point.y - state.player.y;
+        const distance = Math.hypot(dx, dy);
+        if (distance > 0.001) return { x: dx / distance, y: dy / distance, distance };
+        route.points.shift();
+      }
       state.target = null;
-      if (state.pendingBuilding) { const b = state.pendingBuilding; state.pendingBuilding = null; enter(b); }
+      enter(route.building);
     }
     return null;
   }
 
   let last = performance.now();
+  let frameQueued = false;
+  function queueFrame() {
+    if (frameQueued) return;
+    frameQueued = true;
+    root.requestAnimationFrame(frame);
+  }
   function frame(now) {
+    frameQueued = false;
     if (state.static || !ctx) return;
     if (doc.hidden) return;
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
-    if (!els('townGame').hidden) { if (game.running) tickGame(now); root.requestAnimationFrame(frame); return; }
+    if (!els('townGame').hidden) { if (game.running) tickGame(now); queueFrame(); return; }
 
-    // The plaza fountain sits on the central crossroads: it is a tap target,
-    // not a wall, or walking to the tower would stall against it.
-    const blockers = BUILDINGS.filter(b => b.id !== 'plaza').map(b => b.rect).concat(WORLD_BLOCKERS);
     const dir = state.tour < 0 && !state.panel && !state.sceneOpen && !state.actorDialog &&
       els('townSettings').hidden && els('townEmoteWheel').hidden ? moveDirection() : null;
     if (dir) {
       const before = state.player;
-      state.player = core.step(state.player, dir, dt, SPEED, blockers, BOUNDS, RADIUS);
+      if (dir.distance == null) {
+        state.player = core.step(before, dir, dt, SPEED, blockers, BOUNDS, RADIUS);
+      } else {
+        // The whole segment was checked when we planned the route.
+        const travel = Math.min(SPEED * dt, dir.distance);
+        state.player = { x: before.x + dir.x * travel, y: before.y + dir.y * travel };
+      }
       const dx = state.player.x - before.x;
       const dy = state.player.y - before.y;
       state.moving = Math.hypot(dx, dy) > 0.01;
@@ -754,33 +803,31 @@
       } else {
         state.walking = 0;
       }
-      if (state.target && Math.hypot(state.player.x - before.x, state.player.y - before.y) < 0.01) {
-        state.target = null; // stuck against a wall
-        if (state.pendingBuilding) { const b = state.pendingBuilding; state.pendingBuilding = null; enter(b); }
-      }
     } else {
       state.moving = false;
       state.walking = 0;
     }
 
     const tourStep = state.tour >= 0 ? TOUR[state.tour] : null;
-    const focus = tourStep?.at ? BUILDINGS.find(b => b.id === tourStep.at).door : state.player;
+    const deadZone = (delta, radius) => Math.sign(delta) * Math.max(0, Math.abs(delta) - radius);
+    const focus = tourStep ? (tourStep.at ? byId(tourStep.at).door : state.player) : {
+      x: state.camera.x + deadZone(state.player.x - state.camera.x, canvas.clientWidth * 0.18 / scale()),
+      y: state.camera.y + deadZone(state.player.y - state.camera.y, canvas.clientHeight * 0.18 / scale()),
+    };
     const goal = clampCamera(focus);
     const ease = reducedMotion ? 1 : Math.min(1, dt * 4);
     state.camera = { x: state.camera.x + (goal.x - state.camera.x) * ease, y: state.camera.y + (goal.y - state.camera.y) * ease };
 
     state.near = state.tour < 0 ? core.nearestDoor(state.player, BUILDINGS, REACH) : null;
-    if (state.tour < 0) {
-      const prefetchDoor = core.nearestDoor(state.player, BUILDINGS, 96);
-      if (prefetchDoor) root.NudgeTownWindow?.nearDoor(prefetchDoor.id);
-    }
     const actors = atmosphere?.actors(now, reducedMotion) || [];
     state.actorNear = actors.reduce((closest, actor) => {
       const distance = Math.hypot(state.player.x - actor.x * MAP_W, state.player.y - actor.y * MAP_H);
       return distance < 54 && (!closest || distance < closest.distance) ? { ...actor, distance } : closest;
     }, null);
+    const currentRoute = state.target?.building || null;
+    showJourney(currentRoute);
     const prompt = els('townPrompt');
-    prompt.hidden = (!state.near && !state.actorNear) || Boolean(state.panel) || state.sceneOpen || state.actorDialog ||
+    prompt.hidden = Boolean(currentRoute) || (!state.near && !state.actorNear) || Boolean(state.panel) || state.sceneOpen || state.actorDialog ||
       !els('townSettings').hidden || !els('townEmoteWheel').hidden || els('townDirectory').classList.contains('is-open');
     if (state.actorNear) {
       els('townPromptText').textContent = `按 F 與${state.actorNear.name}交談`;
@@ -797,8 +844,6 @@
     ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = '#1b1530';
     ctx.fillRect(0, 0, w, h);
-    const view = worldView ? worldFrame(w, h, s, now) : null;
-    if (view) worldView.drawBehind(ctx, view, now);
     if (mapImage.complete) {
       const origin = toScreen({ x: 0, y: 0 });
       ctx.save();
@@ -806,21 +851,45 @@
       ctx.drawImage(mapImage, origin.x, origin.y, MAP_W * s, MAP_H * s);
       ctx.restore();
     }
-    if(state.hovered && !reducedMotion && mapImage.complete && mapImage.naturalWidth){
-      const b=state.hovered,origin=toScreen({x:b.rect.x,y:b.rect.y}),bw=b.rect.w*s,bh=b.rect.h*s;
-      ctx.drawImage(mapImage,b.rect.x,b.rect.y,b.rect.w,b.rect.h,origin.x-bw*.015,origin.y-bh*.03,bw*1.03,bh*1.03);
-      const door=toScreen(b.door);ctx.save();ctx.fillStyle=getComputedStyle(doc.documentElement).getPropertyValue('--w-gold');ctx.globalAlpha=.5;
-      ctx.fillRect(Math.round(door.x-5*s),Math.round(door.y-20*s),10*s,18*s);ctx.restore();
-    }
-    const mid = view ? worldView.drawMid(ctx, view, now) : null;
     atmosphere?.draw(ctx, { buildings: BUILDINGS, speakingActorId: state.actorDialog?state.lastActorId:null, width: w, height: h, mapW: MAP_W, mapH: MAP_H,
       toScreen, scale: s, reducedMotion, hidden: doc.hidden }, now);
+    if (currentRoute) {
+      const start = toScreen(state.player);
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(start.x, start.y);
+      for (const next of state.target.points) {
+        const point = toScreen(next);
+        ctx.lineTo(point.x, point.y);
+      }
+      ctx.setLineDash([4, 7]);
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#382421a8';
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      ctx.strokeStyle = '#ffe5a0';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
+    const destination = state.target?.points.at(-1);
+    if (destination) {
+      const point = toScreen(destination);
+      ctx.beginPath();
+      ctx.ellipse(point.x, point.y, 10, 6, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = '#51351f';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.strokeStyle = '#ffe290';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
     // Friends who share their walk appear here (town_crowd.js, optional).
     root.NudgeTownCrowd?.draw(ctx, { toScreen, scale: s, mapW: MAP_W, mapH: MAP_H, reducedMotion, self: state.player });
     root.NudgeTownCrowd?.report({ x: state.player.x / MAP_W, y: state.player.y / MAP_H, facing: state.face, emote: state.emoteType });
     // #200 H3: festival decorations and town-goal fireworks (town_festival.js, optional).
     root.NudgeTownFestival?.draw(ctx, { toScreen, scale: s, width: w, height: h, mapW: MAP_W, mapH: MAP_H, reducedMotion }, now);
-    if (playerImage.complete && playerImage.naturalWidth) {
+    if (playerImage?.complete && playerImage.naturalWidth) {
       const p = toScreen(state.player);
       const pose = avatarCore.pose(state.faceIndex, state.face, state.moving, state.walking);
       const sideImage = pose.kind === 'side' ? walkImages[pose.frame] : null;
@@ -852,16 +921,33 @@
           ctx.fillText(icon, p.x, p.y - ph - 7 * s);
         }
       } else if (now >= state.emoteUntil) state.emoteType = null;
+    } else {
+      const p = toScreen(state.player);
+      ctx.fillStyle = '#ffd47b';
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y, 6 * s, 4 * s, 0, 0, Math.PI * 2);
+      ctx.fill();
     }
-    if (view) worldView.drawFront(ctx, view, mid, now);
     root.NudgeTownHud?.setPlayer(state.player, now);
-    for (const b of BUILDINGS) {
+    // Signs never pile up: the building nearest the player keeps its sign and
+    // any sign that would overlap one already placed is hidden this frame.
+    const placed = [];
+    const order = BUILDINGS.map(b => ({ b, d: Math.hypot(b.door.x - state.player.x, b.door.y - state.player.y) }))
+      .sort((a, c) => (a.b === state.near ? -1 : c.b === state.near ? 1 : a.d - c.d));
+    for (const { b } of order) {
       const p = toScreen(b.label);
       const el = labels.get(b.id);
-      el.style.left = `${p.x}px`;
-      el.style.top = `${Math.max(labelTop, p.y)}px`;
+      const x = p.x, y = Math.max(labelTop, p.y);
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
       el.classList.toggle('is-near', state.near === b);
-      el.classList.toggle('is-hovered', state.hovered === b);
+      el.classList.toggle('is-hovered', state.hovered === b || currentRoute === b);
+      const lw = el.offsetWidth || 80, lh = el.offsetHeight || 24;
+      const box = { l: x - lw / 2 - 4, r: x + lw / 2 + 4, t: y - lh - 2, b: y + 2 };
+      const off = box.r < 0 || box.l > w || box.b < 0 || box.t > h;
+      const clash = placed.some(o => box.l < o.r && box.r > o.l && box.t < o.b && box.b > o.t);
+      el.style.visibility = clash && state.near !== b ? 'hidden' : '';
+      if (!clash && !off) placed.push(box);
     }
     for (const actor of actors) {
       const p = toScreen({ x: actor.x * MAP_W, y: actor.y * MAP_H });
@@ -872,32 +958,7 @@
       button.hidden = Boolean(state.panel) || state.sceneOpen || state.actorDialog || state.tour >= 0 || !els('townGame').hidden;
     }
     if (state.toastUntil && now > state.toastUntil) { els('townToast').hidden = true; state.toastUntil = 0; }
-    root.requestAnimationFrame(frame);
-  }
-
-  // ---------- living world (#200 H1) ----------
-  // Clock-derived light is recomputed at most once a minute; the rest of the
-  // view is per frame.
-  let worldClock = null;
-  function worldFrame(w, h, s, now) {
-    if (!worldClock || now - worldClock.at > 60000 || now < worldClock.at) {
-      const date = new Date();
-      const phase = atmosphereCore?.phaseAt(date) || { name: 'day', from: 'day', blend: 1 };
-      const parts = atmosphereCore?.taipeiParts(date) || { hour: date.getHours(), minute: date.getMinutes() };
-      const startMinute = { dawn: 300, day: 420, dusk: 1020, night: 1140 }[phase.name] ?? 0;
-      const minuteOfDay = parts.hour * 60 + parts.minute;
-      worldClock = {
-        at: now,
-        light: worldCore.lighting(phase.name, phase.from, phase.blend),
-        phase: phase.name === 'dawn' ? 'morning' : phase.name,
-        minutesIntoPhase: (minuteOfDay - startMinute + 1440) % 1440,
-        hour: parts.hour,
-        dayKey: `${parts.year}-${parts.month}-${parts.day}`,
-        weather: atmosphere?.weather?.().kind || 'clear',
-      };
-    }
-    return { ...worldClock, toScreen, scale: s, width: w, height: h, camera: state.camera,
-      reducedMotion, buildings: BUILDINGS, player: state.player };
+    queueFrame();
   }
 
   // ---------- clock ----------
@@ -910,19 +971,11 @@
 
   // ---------- account data (read-only) ----------
   function applyUser(user, data, confirmed = false) {
+    state.authPending = false;
     state.uid = user?.uid || null;
     state.level = Math.max(1, Number(data?.avatarLevel) || 1);
-    const face = Number(data?.avatarProfile?.faceShapeIndex);
-    const faceIndex = Number.isInteger(face) && face >= 0 ? face : 0;
-    const sprite = `assets/avatar/characters/character_${faceIndex}.png`;
-    if (!playerImage.src.endsWith(sprite) && !playerImage.src.endsWith(imageLoader.preferred(sprite)))
-      imageLoader.load(playerImage, sprite);
-    if (state.faceIndex !== faceIndex) {
-      state.faceIndex = faceIndex;
-      loadWalkImages(faceIndex);
-    }
-    if (!els('townAvatar').src.endsWith(sprite) && !els('townAvatar').src.endsWith(imageLoader.preferred(sprite)))
-      imageLoader.load(els('townAvatar'), sprite);
+    const face = data?.avatarProfile?.faceShapeIndex;
+    setAppearance(!user ? 0 : Number.isInteger(face) && face >= 0 ? face : null);
     els('townName').textContent = user ? (data?.nickname || '自律夥伴') : '訪客';
     // Guests see no level, XP or sync status: there is no account data to show.
     els('townLevel').textContent = user ? (data ? `Lv ${state.level}` : '雲端同步中') : '自由探索中';
@@ -930,28 +983,44 @@
     refreshLabels();
     refreshTicket();
   }
+  let connected = false;
   function connect() {
     const fb = root.firebase;
-    if (!fb?.apps?.length) return;
+    if (connected) return;
+    if (!fb?.apps?.length) {
+      state.authPending = false;
+      els('townName').textContent = '自由探索';
+      els('townLevel').textContent = '登入服務暫未連線';
+      els('townQuestStatus').textContent = '登入服務暫未連線';
+      refreshLabels();
+      return;
+    }
+    connected = true;
     let unsubUser = null;
     let unsubReceipts = null;
-    fb.auth().onAuthStateChanged(user => {
+    let generation = 0;
+    fb.auth().onAuthStateChanged(account => {
+      const user = account?.isAnonymous ? null : account;
+      const ownGeneration = ++generation;
       unsubUser?.();
       unsubReceipts?.();
-      let confirmedData = null;
+      let serverSeen = false;
       state.receipts = [];
       applyUser(user, null);
       if (!user) return;
       unsubUser = fb.firestore().collection('users').doc(user.uid)
         .onSnapshot({ includeMetadataChanges: true }, snap => {
-          if (!snap.metadata.fromCache && !snap.metadata.hasPendingWrites)
-            confirmedData = snap.exists ? snap.data() : null;
-          applyUser(user, confirmedData, Boolean(confirmedData));
-        }, () => {});
+          if (ownGeneration !== generation || snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
+          serverSeen = true;
+          const data = snap.exists ? snap.data() : null;
+          applyUser(user, data, Boolean(data));
+        }, () => {
+          if (ownGeneration === generation && !serverSeen) els('townLevel').textContent = '角色資料暫時無法同步';
+        });
       unsubReceipts = fb.firestore().collection('activity_receipts')
         .where('actorUserId', '==', user.uid).orderBy('verifiedAt', 'desc').limit(90)
         .onSnapshot({ includeMetadataChanges: true }, snap => {
-          if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
+          if (ownGeneration !== generation || snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
           const receipts = snap.docs.map(d => ({ receiptId: d.id, ...d.data() }));
           state.receipts = receipts.slice(0, 10)
             .filter(d => root.NudgeConfirmedActivityFeedback?.parse(d.receiptId, d, user.uid));
@@ -975,6 +1044,9 @@
   });
 
   root.addEventListener('resize', resize);
+  // Phone toolbars that slide away change the canvas size without a window
+  // resize; redraw at the new size so nothing is stretched.
+  if (root.ResizeObserver) new root.ResizeObserver(() => resize()).observe(canvas);
   doc.addEventListener('firebase-ready', connect);
   if (!ctx) enterStatic('這個瀏覽器無法顯示小鎮地圖');
   resize();
@@ -984,8 +1056,9 @@
   root.setInterval(tickClock, 15000);
   root.setInterval(refreshTicket, 60000);
   // Coming back from a page (?at=…) lands at that door without replaying the tour.
-  if (!arrival && store.get('nudge_town_tour_done') !== '1') startTour();
+  if (new URLSearchParams(root.location?.search).get('tour') === '1' ||
+      (!arrival && store.get('nudge_town_tour_done') !== '1')) startTour();
   else els('townDialog').hidden = true;
   if (arrival) toast(`回到${arrival.name}門口。`, 2200);
-  if (ctx) root.requestAnimationFrame(frame);
+  if (ctx) queueFrame();
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -135,18 +135,10 @@ test('the world keeps moving over time and freezes on one complete frame with re
   assert.ok(still1.length > 200, 'and that frame is not blank');
 });
 
-test('town.html loads the living world before the town script', () => {
+test('town.html uses one map and still loads the weather and fountain layer', () => {
   const html = fs.readFileSync('web_dashboard/town.html', 'utf8');
-  const core = html.indexOf('assets/town_world_core.js');
-  const view = html.indexOf('assets/town_world.js');
-  const town = html.indexOf('assets/town.js');
-  assert.ok(core > 0 && core < view && view < town);
-  const source = fs.readFileSync('web_dashboard/assets/town.js', 'utf8');
-  assert.match(source, /worldView\.drawBehind/);
-  assert.match(source, /worldView\.drawMid/);
-  assert.match(source, /worldView\.drawFront/);
-  assert.match(source, /concat\(WORLD_BLOCKERS\)/);
-  assert.match(source, /doc\.body\.dataset\.townLayout = layout\.name/);
+  assert.doesNotMatch(html, /assets\/town_world(?:_core)?\.js/);
+  assert.match(html, /assets\/town_atmosphere\.js/);
   assert.match(fs.readFileSync('web_dashboard/assets/town.css', 'utf8'), /body\[data-town-layout="tall"\]/);
 });
 

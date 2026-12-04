@@ -17,6 +17,8 @@
         board: [0.57, 0.62, 0.07, 0.13], pick_owl: [0.23, 0.62, 0.045, 0.08], pick_fox: [0.3, 0.68, 0.045, 0.08],
         pick_slime: [0.37, 0.62, 0.045, 0.08],
       },
+      // Stand clear below each pet so you can still see it.
+      spots: { pick_owl: [0.2525, 0.83], pick_fox: [0.3225, 0.89], pick_slime: [0.3925, 0.83] },
       skyRect: [0, 0, 1, 0.1], floor: [0.62, 0.92], start: [0.45, 0.86],
       near: { fall: 'petals', count: 16, plants: [{ x: 0.02, size: 0.22, kind: 'flowers' }, { x: 0.98, size: 0.2, kind: 'fern' }] },
     },
@@ -27,15 +29,21 @@
         board: [0.44, 0.6, 0.14, 0.09], pick_owl: [0.1, 0.69, 0.1, 0.06], pick_fox: [0.23, 0.73, 0.1, 0.06],
         pick_slime: [0.35, 0.68, 0.1, 0.06],
       },
+      spots: { pick_owl: [0.15, 0.85], pick_fox: [0.28, 0.89], pick_slime: [0.4, 0.84] },
       skyRect: [0, 0, 1, 0.07], floor: [0.62, 0.95], start: [0.5, 0.9],
       near: { fall: 'petals', count: 12, plants: [{ x: 0.03, size: 0.14, kind: 'flowers' }, { x: 0.97, size: 0.12, kind: 'fern' }] },
     },
   };
 
   let overlay = null;
+  let scrollBack = 0;
 
   function open() {
     if (overlay) return;
+    // The room sizes itself from its distance to the top of the page; this
+    // overlay is fixed, so open it with the page at the top (and go back).
+    scrollBack = root.scrollY || 0;
+    root.scrollTo?.(0, 0);
     overlay = doc.createElement('div');
     overlay.className = 'ph-overlay';
     overlay.setAttribute('role', 'dialog');
@@ -94,6 +102,8 @@
         pick_owl: { face: 'up', anim: 'wave' }, pick_fox: { face: 'up', anim: 'wave' }, pick_slime: { face: 'up', anim: 'wave' },
       },
       pet: false,
+      // The house, bowl, cushion, board and pets are props over the art.
+      pieceNode: id => props[id] || (id === 'board' ? boardNode : pets[id.replace(/^pick_/, '')]?.node) || null,
     });
 
     // Props and pets drawn on the art.
@@ -162,7 +172,6 @@
     }
     function choose(species) {
       choice = Pets.saveChoice(species);
-      root.NudgeSfx?.play('heart');
       const p = pets[species];
       p.player.play('happy', { onEnd: () => p.player.play('idle') });
       life?.emote(p.node, 'heart');
@@ -184,7 +193,6 @@
       const p = pets[choice.species];
       p.player.play('cuddle');
       life?.emote(p.node, 'heart');
-      root.NudgeSfx?.play('heart');
       root.setTimeout(() => p.player.play('sleep'), 3200);
     }
     for (const [id, p] of Object.entries(pets)) {
@@ -235,6 +243,7 @@
     overlay.remove();
     overlay = null;
     doc.body.classList.remove('ph-open');
+    root.scrollTo?.(0, scrollBack);
     if (root.location.hash === '#pets') root.history.replaceState(null, '', root.location.pathname);
     doc.getElementById('petHouseOpen')?.focus();
   }

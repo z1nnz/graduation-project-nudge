@@ -4,7 +4,7 @@
   position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; image-rendering: pixelated;
 }
 .cl-sky { z-index: 0; }
-.cl-on .cabin-layers { position: relative; z-index: 2; }
+.cl-on .cabin-layers { position: absolute; z-index: 2; }
 .cl-futon, .cl-blanket, .cl-clock, .cl-drape { position: absolute; pointer-events: none; image-rendering: pixelated; }
 .cl-futon { z-index: 3; object-fit: fill; }
 .cl-actors { z-index: 6; }
@@ -18,7 +18,7 @@
 }
 .cl-drape-l { left: 0; }
 .cl-drape-r { right: 0; }
-.cl-curtain-closed .cl-drape i { width: 50%; }
+.cl-curtain-closed .cl-drape i { width: 22%; } /* half-drawn: the night sky stays in view */
 .cl-clock { z-index: 3; }
 .cl-light {
   z-index: 8;
@@ -28,18 +28,22 @@
 }
 .cl-light.is-lamp {
   background:
-    radial-gradient(circle at var(--cl-lamp-x, 60%) var(--cl-lamp-y, 50%), rgb(255 220 150 / 0.55) 0 10%, rgb(255 220 150 / 0.25) 10% 22%, transparent 22%),
+    radial-gradient(circle at var(--cl-lamp-x, 60%) var(--cl-lamp-y, 50%), rgb(255 220 150 / 0.32) 0 6%, rgb(255 220 150 / 0.14) 6% 13%, transparent 13%),
     rgb(36 20 72 / var(--cl-dark, 0));
   mix-blend-mode: hard-light;
 }
 .cl-near { z-index: 8; }
-.cl-avatar-on .cabin-companion img { visibility: hidden; }
-.cl-avatar { position: absolute; left: 50%; bottom: 0; transform: translate(-50%, calc(3 / 56 * 100%)); pointer-events: none; }
-.cabin-stage[data-bed="asleep"] .cl-avatar { transform: translate(-50%, 18%); }
+.cabin-companion[data-routine="stretch"] img { animation: cl-stretch 1.8s steps(6) infinite; transform-origin: 50% 100%; }
+.cabin-companion[data-routine="snack"] img, .cabin-companion[data-routine="sit"] img { animation: cl-bob 1s steps(2) infinite; }
+.cabin-companion[data-routine="look"] img { animation: cl-look 2.6s steps(6) infinite; transform-origin: 50% 100%; }
+.cabin-companion[data-routine="snack"]::after { content: "●"; position: absolute; left: 60%; top: 45%; color: #c4844a; font-size: 12px; text-shadow: 1px 1px 0 #2a1a14; pointer-events: none; }
+@keyframes cl-stretch { 0%, 100% { scale: 1 1; } 50% { scale: 0.96 1.08; } }
+@keyframes cl-bob { 50% { translate: 0 -2%; } }
+@keyframes cl-look { 0%, 100% { rotate: 0deg; } 30% { rotate: -3deg; } 70% { rotate: 3deg; } }
 .cabin-layer.cl-pull { animation: cl-pull 0.8s steps(6) both; }
 @keyframes cl-pull { 0% { transform: none; } 40% { transform: translate(6%, -6%) rotate(-3deg); } 100% { transform: none; } }
 .cl-actors .pet-follower { position: absolute; }
 @media (prefers-reduced-motion: reduce) {
   .cl-drape i, .cl-light { transition: none; }
-  .cabin-layer.cl-pull { animation: none; }
+  .cabin-layer.cl-pull, .cabin-companion[data-routine] img { animation: none; }
 }

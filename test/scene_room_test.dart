@@ -16,6 +16,43 @@ Widget _app(Widget child, {bool reduced = true, double scale = 1}) =>
     );
 
 void main() {
+  testWidgets('on a tall phone the art covers the screen below the title bar', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      _app(
+        SceneRoom(
+          art: 'assets/scenes/store/store.webp',
+          title: '小鎮雜貨店',
+          objects: [
+            SceneObject(
+              id: 'clothes',
+              label: '衣服架',
+              rect: const Rect.fromLTWH(0.03, 0.235, 0.3, 0.225),
+              onTap: (_, _) {},
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pump();
+    final art = tester.getRect(
+      find.byWidgetPredicate((w) => w is Image && w.fit == BoxFit.fill),
+    );
+    expect(art.top, lessThanOrEqualTo(64.5));
+    expect(art.bottom, greaterThanOrEqualTo(843.5));
+    // Only a little of each side is cropped, so edge objects stay reachable.
+    expect(art.width, lessThanOrEqualTo(390 * 1.36 + 1));
+    final clothes = tester.getRect(
+      find.byKey(const ValueKey('scene-object-clothes')),
+    );
+    expect(clothes.left, greaterThanOrEqualTo(0));
+  });
+
   testWidgets(
     'objects are labelled buttons that run their action at 360px and 1.15 text',
     (tester) async {
@@ -61,7 +98,9 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('scene-object-cat')));
       expect(tapped, ['clothes', 'cat']);
 
-      final hit = tester.getSize(find.byKey(const ValueKey('scene-object-cat')));
+      final hit = tester.getSize(
+        find.byKey(const ValueKey('scene-object-cat')),
+      );
       expect(hit.width, greaterThanOrEqualTo(44));
       expect(hit.height, greaterThanOrEqualTo(44));
       expect(tester.takeException(), isNull);
@@ -69,7 +108,9 @@ void main() {
     },
   );
 
-  testWidgets('the shopkeeper talks: greeting first, then a tip', (tester) async {
+  testWidgets('the shopkeeper talks: greeting first, then a tip', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       _app(
         SceneRoom(

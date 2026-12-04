@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Nudge 營運後台 - 管理總覽</title>
     <link rel="stylesheet" href="assets/styles.css?v=17" />
+    <link rel="stylesheet" href="assets/section_pages.css?v=10" />
 
     <style>
       /* Admin Specific Styles */
@@ -208,27 +209,40 @@
 
 
 
-    <link rel="stylesheet" href="assets/town.css?v=7"><link rel="stylesheet" href="assets/town_workbench.css?v=1"><script defer src="assets/town_routes.js?v=7"></script><script defer src="assets/town_return.js?v=2"></script></head>
+    <link rel="stylesheet" href="assets/town.css?v=8"><link rel="stylesheet" href="assets/world_ui.css?v=3&amp;rev=2&amp;flow=6"><link rel="stylesheet" href="assets/town_workbench.css?v=8"><script defer src="assets/town_routes.js?v=7"></script><script defer src="assets/town_return.js?v=2"></script></head>
   <body data-page="operations" data-town-tool="admin">
 <a class="workbench-skip" href="#workbenchMain">跳至後台內容</a>
     <div class="workbench-frame">
-      <header class="workbench-navigation" style="border-right: 1px solid var(--c-primary-alpha);">
-        <a data-town-return href="town.html">← 回小鎮</a>
-<a class="brand" href="admin_dashboard.html">
-          <span class="brand-mark">N</span>
-          <span><strong>Admin</strong><small>營運總覽中心</small></span>
+      <header class="workbench-navigation">
+        <a class="workbench-home" data-town-return href="town.html">← 小鎮</a>
+        <a class="workbench-identity" href="admin_dashboard.html">
+          <img class="workbench-brand-icon" src="assets/landing/nudge_icon_192.png" width="40" height="40" alt="">
+          <strong>營運工作台</strong>
         </a>
-        <nav class="nav">
-          <a href="#" onclick="switchTab('planet-section', this); return false;">行星控制</a>
-          <a href="#" onclick="switchTab('data-section', this); return false;">各項數據分析</a>
-          <a class="active" href="#" onclick="switchTab('shop-section', this); return false;">商城上架</a>
-          <a href="#" onclick="switchTab('device-section', this); return false;">實體裝置</a>
-          <a href="#" onclick="switchTab('audit-section', this); return false;">Cloud 稽核紀錄</a>
-        </nav>
       </header>
-
-      <main id="workbenchMain" tabindex="-1" class="workbench-main" style="position: relative;">
-<h1>營運工作台</h1><p id="adminSessionStatus" class="workbench-status" role="status">正在確認後台權限；尚未顯示正式資料。</p><div id="adminWorkbench" hidden>
+      <main id="workbenchMain" tabindex="-1" class="workbench-main">
+        <a id="adminBack" href="admin_dashboard.html" hidden>← 工作台</a>
+        <h1 id="adminTitle">選擇工作項目</h1>
+        <p id="adminSessionStatus" class="workbench-status" role="status">正在確認權限…</p>
+        <nav class="workbench-menu" aria-label="工作項目">
+          <a href="admin_dashboard.html?view=shop-section" data-admin-view="shop-section">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/town_icons.svg?v=3#shopping-bag"></use></svg>
+            <strong>商城上架</strong><span aria-hidden="true">›</span>
+          </a>
+          <a href="admin_dashboard.html?view=device-section" data-admin-view="device-section">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/town_icons.svg?v=3#settings"></use></svg>
+            <strong>實體裝置</strong><span aria-hidden="true">›</span>
+          </a>
+          <a href="admin_dashboard.html?view=audit-section" data-admin-view="audit-section">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/town_icons.svg?v=3#clipboard-list"></use></svg>
+            <strong>稽核與資料申請</strong><span aria-hidden="true">›</span>
+          </a>
+          <a href="admin_dashboard.html?view=planet-section" data-admin-view="planet-section">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/town_icons.svg?v=3#sparkles"></use></svg>
+            <strong>行星成果</strong><span aria-hidden="true">›</span>
+          </a>
+        </nav>
+        <div id="adminWorkbench" hidden>
         <!-- Planet Management Section (Tab) -->
         <section id="planet-section" class="tab-content"><h2>星球外觀與正式成果</h2><p>本機顏色試作不會同步成正式星球成果。請由小鎮天文台查看已確認資料。</p><a href="planet.html">前往天文台</a></section>
 
@@ -236,31 +250,30 @@
         <section id="data-section" class="tab-content"><h2>全站統計尚未提供</h2><p class="workbench-empty" role="status">沒有正式授權的全站統計來源；不顯示固定活躍人數或樣本圖表。正式稽核紀錄在 Cloud 稽核頁籤。</p></section>
 
         <!-- Shop Management Section (Tab) -->
-        <div id="shop-section" class="tab-content active">
-          <header class="workbench-heading" style="margin-bottom: 2rem; padding: 1.5rem; background: var(--c-panel-bg); border-radius: 16px; border: 1px solid var(--c-border);">
-            <div>
-              <span class="eyebrow" style="color: #f59e0b;">Shop Management</span>
-              <h2 style="margin: 0; font-size: 1.5rem;">商城上架</h2>
-              <p style="margin-top: 0.5rem; color: var(--c-text-muted);">管理現有商品、設定專屬折扣活動以及發佈新商品。</p>
-            </div>
-          </header>
+        <div id="shop-section" class="tab-content">
           <div class="admin-grid">
             <!-- Shop Form -->
             <div class="admin-panel">
-              <h2>商城上架商品功能 (與後端同步)</h2>
+              <h2>新增商品</h2>
               <div class="admin-auth-banner" id="adminAuthBanner">後台需要開發者或營運者權限，請使用已授權的 Firebase 帳號登入。</div>
               <form onsubmit="handleShopUpload(event)">
                 <div class="admin-form-group">
                   <label>商品 / 角色系列名稱</label>
                   <input type="text" id="shopItemName" placeholder="例如：夜影學院" required />
                 </div>
-                <div class="admin-form-group">
+                <div class="shop-price-type">
+                  <div class="admin-form-group">
                   <label>商品類型</label>
                   <select id="shopItemType" onchange="toggleAdminDays()">
                     <option value="permanent">常駐商品</option>
                     <option value="limited">限時商品</option>
                     <option value="avatar_series">完整進化鏈角色</option>
                   </select>
+                </div>
+                  <div class="admin-form-group">
+                  <label>價格 (自律幣)</label>
+                  <input type="number" id="shopItemPrice" placeholder="120" required />
+                </div>
                 </div>
                 <div id="adminTimeGroup" style="display: none; gap: 1rem; margin-bottom: 1rem;">
                   <div class="admin-form-group" style="flex: 1; margin-bottom: 0;">
@@ -276,10 +289,7 @@
                   <label>商品描述</label>
                   <textarea rows="3" id="shopItemDesc" placeholder="輸入商品特色與屬性加成..." required></textarea>
                 </div>
-                <div class="admin-form-group">
-                  <label>價格 (自律幣)</label>
-                  <input type="number" id="shopItemPrice" placeholder="120" required />
-                </div>
+
                 <div class="admin-form-group" id="singleImageGroup">
                   <label>上傳商品圖片 (本地上傳)</label>
                   <input type="file" accept="image/*" id="shopItemImage" onchange="previewImage(event)" />
@@ -390,9 +400,10 @@
             </div>
 
             <!-- Active Products Table -->
-            <div class="admin-panel">
+            <details class="admin-panel workbench-disclosure">
+              <summary>已發布商品</summary>
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-                <h2 style="margin: 0; border: none; padding: 0;">已發布商品（含排程與過期）</h2>
+
                 <button class="admin-btn" style="padding: 0.5rem 1rem; font-size: 0.8rem;" type="button" onclick="fetchAdminActiveItems()">重新整理</button>
               </div>
               <div style="overflow-x: auto;">
@@ -412,7 +423,7 @@
                   </tbody>
                 </table>
               </div>
-          </div>
+            </details>
 
         </div>
 
@@ -561,16 +572,15 @@
     <script src="assets/admin_catalog.js?v=2"></script>
     <script src="assets/admin_device_assignments.js?v=1"></script>
     <script>
-      // Tab Switching Logic
-      function switchTab(tabId, element) {
-        // Update sidebar active state
-        document.querySelectorAll('.workbench-navigation .nav a').forEach(a => a.classList.remove('active'));
-        element.classList.add('active');
-
-        // Hide all tabs, show selected tab
-        document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
-        const section=document.getElementById(tabId);section.classList.add('active');section.tabIndex=-1;section.focus();
-        for(const a of document.querySelectorAll('.workbench-navigation .nav a'))a.removeAttribute('aria-current');element.setAttribute('aria-current','page');
+      const adminLinks = new Map([...document.querySelectorAll('[data-admin-view]')]
+        .map(link => [link.dataset.adminView, link]));
+      const requestedAdminView = new URLSearchParams(location.search).get('view') || location.hash.slice(1);
+      const activeAdminView = adminLinks.has(requestedAdminView) ? requestedAdminView : null;
+      if (activeAdminView) {
+        document.getElementById(activeAdminView).classList.add('active');
+        document.getElementById('adminBack').hidden = false;
+        document.getElementById('adminTitle').textContent = adminLinks.get(activeAdminView).querySelector('strong').textContent;
+        document.querySelector('.workbench-menu').hidden = true;
       }
 
       // The targeted color logic handles the initialization below.
@@ -1161,7 +1171,7 @@
     </script>
 
 
-    <script src="assets/app.js?v=32&amp;surface=town-tools-1"></script>
+    <script src="assets/app.js?v=35&amp;surface=town-tools-1"></script>
     <script>
       let adminAccessGeneration = 0;
       let adminAuditUnsubscribe = null;
@@ -1424,7 +1434,7 @@
         const epoch=clearAdminWorkbench('正在確認後台權限。');
         if(typeof firebase==='undefined'||!firebase.auth||!db)return;
         const user=firebase.auth().currentUser;
-        if(!user||user.isAnonymous){document.getElementById('adminSessionStatus').textContent='請使用已授權帳號登入；一般帳號不會顯示後台資料。';return;}
+        if(!user||user.isAnonymous){document.getElementById('adminSessionStatus').textContent='請使用有後台權限的帳號登入';return;}
         try {
           const snapshot=await db.collection('users').doc(user.uid).get({source:'server'});
           if(epoch!==adminAccessGeneration||firebase.auth().currentUser?.uid!==user.uid)return;
@@ -1432,10 +1442,14 @@
           if(data.developerAccess!==true&&!['developer','operator','admin'].includes(data.staffRole)){
             document.getElementById('adminSessionStatus').textContent='這個帳號沒有後台權限，請聯絡專案管理者。';return;
           }
-          document.getElementById('adminWorkbench').hidden=false;
-          document.getElementById('adminSessionStatus').textContent='已確認本人後台權限；所有正式操作仍由 Cloud 驗證。';
+          document.getElementById('adminWorkbench').hidden=!activeAdminView;
+          document.getElementById('adminSessionStatus').textContent='已驗證管理權限';
           document.getElementById('adminAuthBanner').style.display='none';
-          startAdminAuditLog();startAdminPrivacyRequestQueue();fetchAdminActiveItems();
+          if (activeAdminView === 'audit-section') {
+            startAdminAuditLog();
+            startAdminPrivacyRequestQueue();
+          }
+          if (activeAdminView === 'shop-section') fetchAdminActiveItems();
         } catch(error) {if(epoch===adminAccessGeneration)clearAdminWorkbench('無法確認後台權限，請連線後重試。');}
       }
     </script>

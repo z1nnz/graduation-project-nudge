@@ -74,26 +74,28 @@
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   })[ch]);
   const say = message => (typeof toast === "function" ? toast(message) : console.info(message));
+  const params = new URLSearchParams(location.search);
+  const currentLetter = params.get("letter");
   const subs = [];
-  const state = { userId: null, letters: [], requestStatus: {}, pending: new Set(), offline: !navigator.onLine, error: "" };
+  const state = { userId: null, letters: [], requestStatus: {}, pending: new Set(), offline: !navigator.onLine, error: "", ready: false };
 
   function stopAll() {
     while (subs.length) { try { subs.pop()(); } catch (_) { /* stopped */ } }
     state.userId = null;
     state.letters = [];
+    state.ready = false;
     state.requestStatus = {};
     render();
   }
 
   function render() {
     const list = $("[data-mailbox-letters]");
-    const badge = $("[data-mailbox-unread]");
     const note = $("[data-mailbox-status]");
     const drawer = $("[data-mailbox-drawer]");
-    if (!list || !drawer) return;
-    const openIds = new Set([...document.querySelectorAll("details[data-letter-id][open]")].map(item => item.dataset.letterId));
+    const detail = $("[data-mailbox-letter]");
+    const heading = $("[data-section-view='letter'] .section-page-header h2");
+    if (!list || !drawer || !detail) return;
     const unread = api.unreadCount(state.letters);
-    if (badge) badge.textContent = String(unread);
     if (note) {
       note.textContent = state.offline
         ? "目前離線：顯示的是最後同步的信件，標示已讀會在連線後再試。"
@@ -101,16 +103,17 @@
     }
     if (!state.userId) {
       list.innerHTML = `<li class="visit-empty">登入後打開你的信箱。</li>`;
-      drawer.replaceChildren();
+      drawer.innerHTML = '<li class="visit-empty">登入後打開你的信箱。</li>';
+      detail.innerHTML = '<p>登入後就能閱讀這封信。</p>';
+      if (heading) {
+        heading.textContent = "閱讀信件";
+        document.title = "閱讀信件｜Nudge";
+      }
       return;
     }
-    function present(raw) {
-      const letter = api.presentLetter(raw, state.requestStatus[raw.id]);
+    function present(letter) {
       const busy = state.pending.has(letter.id) || state.offline ? "disabled" : "";
-      return `<li class="mailbox-letter${letter.unread ? " is-unread" : ""}">
-        <details class="mailbox-envelope${letter.unread ? " is-unread" : ""}" data-letter-id="${esc(letter.id)}" data-kind="${esc(raw.kind)}" ${openIds.has(letter.id) ? "open" : ""}>
-        <summary>${raw.kind === "friend_cabin_letter" ? "📦" : "✉"} ${esc(letter.title)}</summary>
-        <div>
+      return `${heading ? "" : `<h3>${esc(letter.title)}</h3>`}
         <div class="mailbox-letter-head">
           <span class="social-badge${letter.unread ? "" : " is-muted"}">${letter.unread ? "未讀" : "已讀"}</span>
           ${letter.requestStatusLabel ? `<span class="social-badge is-muted">${esc(letter.requestStatusLabel)}</span>` : ""}
@@ -120,16 +123,28 @@
         <div class="social-actions">
           ${letter.unread ? `<button type="button" data-mailbox-read="${esc(letter.id)}" ${busy}>標示已讀</button>` : ""}
           ${letter.href ? `<a class="secondary-btn" href="${esc(letter.href)}">${esc(letter.actionLabel)}</a>` : ""}
-        </div>
-        </div>
-        </details>
-      </li>`;
+        </div>`;
+    }
+    function row(raw, view) {
+      const letter = api.presentLetter(raw, state.requestStatus[raw.id]);
+      const href = "mailbox.html?" + new URLSearchParams({ view: "letter", letter: letter.id, from: view });
+      return '<li class="mailbox-letter"><a href="' + esc(href) + '">' + esc(letter.title) + '</a></li>';
     }
     const letters = state.letters.slice(0, 50);
-    list.innerHTML = letters.filter(letter => letter.status === "unread").map(present).join("") ||
+    list.innerHTML = letters.filter(letter => letter.status === "unread").map(letter => row(letter, "counter")).join("") ||
       '<li class="visit-empty">沒有未讀信件。</li>';
-    drawer.innerHTML = letters.filter(letter => letter.status === "read").map(present).join("") ||
-      '<li class="visit-empty">抽屜裡還沒有信件。</li>';
+    drawer.innerHTML = letters.filter(letter => letter.status === "read").map(letter => row(letter, "cubbies")).join("") ||
+      '<li class="visit-empty">還沒有已讀信件。</li>';
+    if (currentLetter) {
+      const raw = state.letters.find(letter => letter.id === currentLetter);
+      const letter = raw ? api.presentLetter(raw, state.requestStatus[raw.id]) : null;
+      const title = letter?.title || "閱讀信件";
+      if (heading) {
+        heading.textContent = title;
+        document.title = title + "｜Nudge";
+      }
+      detail.innerHTML = letter ? present(letter) : '<p>' + esc(state.error || (state.ready ? '找不到這封信。' : '正在打開信件…')) + '</p>';
+    }
   }
 
   async function markRead(id) {
@@ -170,6 +185,7 @@
       .limit(100)
       .onSnapshot(snapshot => {
         state.error = "";
+        state.ready = true;
         state.letters = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id }));
         state.letters.forEach(watchRequest);
         render();
