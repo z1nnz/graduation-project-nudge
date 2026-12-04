@@ -769,7 +769,7 @@ body[data-social-facility] :is(.scene-panel,.tool-panel) .eyebrow{color:#f0bd6c}
 body[data-social-facility] .permission-grid .mini-card strong,body[data-social-facility] .chart-card strong{color:#fff0d8}
 body[data-social-facility] .permission-grid .mini-card p,body[data-social-facility] .chart-card :is(p,small,span:not(.eyebrow)){color:#e8d6b8}
 body.world-page .planet-ledger #planetNote{color:#5b3a24}
-body.world-page .stage-hud #hudDesc{font-size:13px}
+body.world-page .stage-hud #hudDesc{font-size:13px!important}
 .growth-nav a{color:#fff0d8;background:#54321f}
 .museum-view a:not(.w-btn){color:#7a3d12;font-weight:700;text-decoration:underline}
 body[data-living-room="guardian-report"] .metric-grid{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}

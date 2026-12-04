@@ -119,3 +119,5 @@ body[data-growth-museum="home"] .facility-status {
   #libraryDirectory > .section-page-links { grid-column: 2; margin-block-end: 8px; }
   #libraryDirectory .section-page-links ul { grid-template-columns: minmax(0, 1fr); }
 }
+/* The low banner has no room for a name tag; the button keeps its label. */
+#libraryDirectory .facility-npc .facility-name { display: none; }
