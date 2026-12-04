@@ -38,6 +38,11 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import 'support/studio_test_fixture.dart';
 
+class _InGroup extends StudioTestState {
+  @override
+  bool get hasActiveGroupMembership => true;
+}
+
 void main() {
   final pages = <String, Widget>{
     'add_friend_page': const AddFriendPage(),
@@ -89,7 +94,7 @@ void main() {
   testWidgets('family and group sections open and return on their own routes', (
     tester,
   ) async {
-    final state = StudioTestState();
+    final state = _InGroup();
     for (final (root, label) in [
       (const GuardianCenterPage(), '家庭連結與分享'),
       (const GroupManagementPage(), '團體挑戰'),

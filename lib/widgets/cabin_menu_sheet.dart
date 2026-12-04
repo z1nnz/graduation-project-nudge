@@ -18,6 +18,8 @@ const cabinMenuItems = [
   CabinMenuItem('planets', '自律星球', Icons.public_outlined),
   CabinMenuItem('pets', '寵物', Icons.pets_outlined),
   CabinMenuItem('park', '遊樂園', Icons.attractions_outlined),
+  CabinMenuItem('family', '家人', Icons.family_restroom_rounded),
+  CabinMenuItem('group', '團體', Icons.groups_2_outlined),
   CabinMenuItem('collection', '圖鑑', Icons.auto_stories_outlined),
   CabinMenuItem('wallet', '錢包', Icons.account_balance_wallet_outlined),
   CabinMenuItem('letter', '時光信', Icons.mail_outline_rounded),
