@@ -521,6 +521,8 @@ function drawDonut(canvas, values, colors) {
   ctx.fillText("總樣本", cx, cy + 20);
 }
 
+const FIREBASE_UNAVAILABLE_MESSAGE = "連線服務暫時無法載入，帳號資料不會更新。請檢查網路後重新整理頁面。";
+
 function toast(message) {
   let node = $(".toast");
   if (!node) {
@@ -4916,6 +4918,7 @@ function initializeFirebaseWeb() {
             });
         } catch (e) {
           console.warn("Firebase initialization failed, falling back to mock data: ", e);
+          toast(FIREBASE_UNAVAILABLE_MESSAGE);
           startListeningToFirestoreData();
           document.dispatchEvent(new Event('firebase-ready'));
         }
@@ -4927,6 +4930,7 @@ function initializeFirebaseWeb() {
     })
     .catch(error => {
       console.warn("Firebase SDK loading failed:", error);
+      toast(FIREBASE_UNAVAILABLE_MESSAGE);
       document.dispatchEvent(new Event('firebase-ready'));
     });
 }
