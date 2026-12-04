@@ -260,8 +260,9 @@ class _BadgesPageState extends State<BadgesPage> {
       switch (_sortType) {
         case _BadgeSortType.recommended:
           if (a.isUnlocked != b.isUnlocked) return a.isUnlocked ? -1 : 1;
-          final groupCompare = _groupForBadge(a.badgeKey)
-              .compareTo(_groupForBadge(b.badgeKey));
+          final groupCompare = _groupForBadge(
+            a.badgeKey,
+          ).compareTo(_groupForBadge(b.badgeKey));
           if (groupCompare != 0) return groupCompare;
           return b.progressRatio.compareTo(a.progressRatio);
         case _BadgeSortType.progress:
@@ -953,7 +954,11 @@ class _BadgeCard extends StatelessWidget {
                                   : GamePalette.inkLight),
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      child: Icon(icon, color: iconColor, size: 24),
+                      child: Icon(
+                        badge.isUnlocked ? icon : Icons.lock_outline_rounded,
+                        color: iconColor,
+                        size: 24,
+                      ),
                     ),
                     const Spacer(),
                     Container(

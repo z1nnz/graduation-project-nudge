@@ -67,6 +67,6 @@ void main() {
     );
 
     expect(find.textContaining('不是性格診斷'), findsOneWidget);
-    expect(find.textContaining('由 canonical Activity Ledger'), findsOneWidget);
+    expect(find.textContaining('已同步的活動紀錄'), findsOneWidget);
   });
 }

@@ -30,7 +30,6 @@
     [0.237, 0.754],
     [0.181, 0.754],
   ];
-  const owl = { id: "owl", name: "貓頭鷹館長・歐莉", x: 0.505, y: 0.615 };
   const hashUnit = (s) => core.hash(s) / 4294967295;
   function palette() {
     const css = root.getComputedStyle(doc.documentElement);
@@ -88,10 +87,10 @@
     }
     return [
       ...core.NPCS.map((npc) => {
-        const position = core.npcPosition(npc, reducedMotion ? 0 : Math.floor(now / 125) / 8);
+        const position = core.npcPosition(npc, reducedMotion ? 0 : now / 1000);
         return { ...npc, ...(world ? world.scheduledPosition(npc, position, routineHour) : position) };
       }),
-      owl,
+      core.OWL,
     ];
   }
   function drawActors(ctx, view, now, p) {
@@ -110,7 +109,7 @@
             ? 0
             : view.speakingActorId === actor.id
               ? 1
-              : { south: 2, west: 3, east: 4, north: 5 }[actor.facing] || 0,
+              : actor.moving ? { south: 2, west: 3, east: 4, north: 5 }[actor.facing] || 0 : 0,
           frame = view.reducedMotion ? 0 : Math.floor(now / 125) % 4;
         ctx.drawImage(
           image,
@@ -137,14 +136,15 @@
 
   // Plaza fountain: the painted plume gets flowing highlight streaks, a crown
   // of droplets arcs out of its top and splashes into the basin, and ripple
-  // rings spread as broken pixel ellipses. Snapped to the pixel grid, 10 fps.
+  // rings spread as broken pixel ellipses, snapped to the pixel grid.
   const SPRAY = ['#f2fbff', '#bfe4ff', '#8cc8f0'];
   function drawFountain(ctx, view, now) {
     const s = view.scale;
     const u = Math.max(2, Math.round(1.5 * s));
     const f = { x: Math.round(.48 * view.mapW), y: Math.round(.52 * view.mapH) };
     const base = view.toScreen({ x: f.x - 5, y: f.y + 18 }); // where the painted plume meets the water
-    const step = view.reducedMotion ? 4 : Math.floor(now / 100);
+    const time = view.reducedMotion ? 4 : now / 100;
+    const step = Math.floor(time);
     const H = 44, W = 9; // painted plume: 44 map px tall, about 18 wide
     const topY = base.y - H * s;
     // streaks run down the plume
@@ -163,7 +163,7 @@
     for (let d = 0; d < 10; d++) {
       const side = d % 2 ? 1 : -1;
       const reach = 14 + (d % 5) * 4;
-      const life = ((step + d * 5) % 14) / 14; // 5 and 14 share no factor: every droplet has its own moment
+      const life = ((time + d * 5) % 14) / 14;
       const x = base.x + side * reach * s * life;
       const y = topY + (-8 * life + (H + 8) * life * life) * s;
       if (y >= base.y) {
@@ -177,7 +177,7 @@
     ctx.globalAlpha = 1;
     // ripples: dashed pixel ellipses that grow and fade
     for (let r = 0; r < 2; r++) {
-      const grow = ((step + r * 9) % 18) / 18;
+      const grow = ((time + r * 9) % 18) / 18;
       const rx = (10 + grow * 30) * s, ry = rx * 0.32;
       ctx.globalAlpha = 0.5 * (1 - grow);
       for (let a = 0; a < 28; a++) {
@@ -329,13 +329,15 @@
           );
         if (["night", "dusk"].includes(phase.name)) {
           const amount = phase.name === "night" ? 0.6 : 0.3;
-          for (const [x, y] of lamps) {
+          for (const [i, [x, y]] of lamps.entries()) {
             const q = point(x, y);
-            glow(ctx, q.x, q.y, 12, p, amount);
+            const pulse = view.reducedMotion ? 1 : 0.92 + Math.sin(now / 720 + i) * 0.08;
+            glow(ctx, q.x, q.y, 12, p, amount * pulse);
           }
-          for (const [x, y] of windows) {
+          for (const [i, [x, y]] of windows.entries()) {
             const q = point(x, y);
-            glow(ctx, q.x, q.y, 8, p, amount);
+            const pulse = view.reducedMotion ? 1 : 0.92 + Math.sin(now / 1100 + i) * 0.08;
+            glow(ctx, q.x, q.y, 8, p, amount * pulse);
           }
           paint(ctx, p.gold, 0.7, () => {
             for (let i = 0; i < 25; i++) {

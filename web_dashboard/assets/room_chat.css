@@ -74,3 +74,27 @@ body[data-page="room-chat"] .room-chat-hero.hero.w-panel {
 }
 body[data-page="room-chat"] .room-chat-hero h2 { font: 400 clamp(27px, 4.5vw, 52px)/1.18 var(--w-pixel); }
 body[data-page="room-chat"] .room-chat-hero .room-chat-back { border: 0; border-radius: 0; box-shadow: none; background: transparent; padding-inline: 0; color: #ffdaaa; }
+
+[data-page="room-chat"] .room-chat-tools > summary { cursor: pointer; }
+[data-page="room-chat"] .room-message-composer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+[data-page="room-chat"] .room-message-composer > * { min-width: 0; }
+[data-page="room-chat"] .room-message-composer input { font-size: 16px; }
+body[data-page="room-chat"] .room-chat-hero.hero.w-panel { --page-gutter: clamp(16px, 4vw, 42px); }
+@media (max-width: 850px) {
+  body[data-page="room-chat"] .room-chat-hero.hero.w-panel {
+    min-height: 0;
+    margin-bottom: 12px;
+    padding-block: 10px 14px !important;
+  }
+  [data-page="room-chat"] .room-chat-hero h2 { margin-block: 0 5px; }
+  [data-page="room-chat"] .room-chat-hero p { margin-block: 0; }
+  [data-page="room-chat"] .room-chat-conversation { grid-row: 1; }
+  [data-page="room-chat"] .room-chat-conversation .room-message-list {
+    height: clamp(132px, calc(100svh - 330px), 40svh);
+    min-height: 132px;
+  }
+}

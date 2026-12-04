@@ -1,6 +1,8 @@
 /* Starlight garden 2.0: world_ui.css tokens only (--w-*). */
 .g-level { font-family: var(--w-pixel); }
 .g-main { padding-top: 12px; }
+#gardenLocked { min-width: 0; max-width: 100%; }
+#gardenLocked .w-btn { display: inline-flex; width: auto; min-width: 0; max-width: 100%; white-space: normal; }
 .g-status { margin: 0 0 12px; color: var(--w-parchment); }
 .g-scene { display: grid; gap: 12px; }
 .g-scene[hidden], [hidden] { display: none !important; }

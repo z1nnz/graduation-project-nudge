@@ -37,7 +37,7 @@ body[data-observatory-scene] .facility-content .mission-log-panel:not(.active){d
 body[data-observatory-scene] .facility-content .mission-log-panel.active{display:block}
 body[data-observatory-scene] .facility-content .mission-log-header{color:var(--w-ink-dark);text-shadow:none;border-color:var(--w-frame);font:18px var(--w-pixel)}
 
-body[data-observatory-scene] .facility-content #missionOrbBtn{inset:auto!important;transform:none!important;width:auto!important;height:auto!important;min-width:120px;min-height:44px;float:none;display:block}
+body[data-page="planet"] #missionOrbBtn{position:relative;inset:auto!important;transform:none!important;width:max-content!important;max-width:calc(100% - 24px);height:auto!important;min-height:44px;margin:12px;float:none;display:inline-flex;white-space:nowrap;writing-mode:horizontal-tb;word-break:keep-all;z-index:1}
 body[data-observatory-scene] .facility-content #missionLogPanel :is(p,span,small,button,label){color:var(--w-ink-dark)!important;font-size:14px!important;text-shadow:none!important}
 body[data-observatory-scene] .facility-content #missionLogPanel button{min-width:44px;min-height:44px;border:2px solid var(--w-frame)!important;background:var(--w-parchment-hi)!important;padding:6px!important;font-family:var(--w-pixel)}
 body[data-observatory-scene] .facility-content .mission-actions{display:flex;flex-wrap:wrap;gap:8px}

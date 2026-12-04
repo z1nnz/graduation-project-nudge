@@ -59,7 +59,7 @@ class _DisciplineIdentityPageState extends State<DisciplineIdentityPage> {
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
     final snapshot = appState.disciplineIdentitySnapshot;
-    return GameFacilityScene(
+    final scene = GameFacilityScene(
       title: '冒險者證書室',
       objectLabel: '查看冒險者證書',
       background: 'assets/scenes/library/library_room.webp',
@@ -138,6 +138,10 @@ class _DisciplineIdentityPageState extends State<DisciplineIdentityPage> {
           ],
         ],
       ),
+    );
+    return Scaffold(
+      appBar: AppBar(title: const Text('自律人格')),
+      body: scene,
     );
   }
 }
@@ -244,7 +248,7 @@ class DisciplineIdentityCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    '這不是性格診斷；快照由 canonical Activity Ledger 更新，會隨你的新行動改變。',
+                    '這不是性格診斷。這份回顧會隨已同步的活動紀錄更新。',
                     style: TextStyle(
                       color: secondary,
                       fontSize: 14,

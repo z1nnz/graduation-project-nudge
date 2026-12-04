@@ -613,6 +613,7 @@ mixin PlayerWalkMixin<T extends StatefulWidget> on State<T> {
   Offset playerAt = const Offset(0.5, 0.88);
   PlayerAnimation playerAnim = PlayerAnimation.idle;
   Duration _walkTime = Duration.zero;
+  bool _walking = false;
   PlayerLook playerLook = PlayerLook.standard;
 
   bool get worldStill => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
@@ -626,12 +627,14 @@ mixin PlayerWalkMixin<T extends StatefulWidget> on State<T> {
     return s.width >= 840 && s.width / math.max(1, s.height) >= 1.05;
   }
 
-  /// Walks to just below [rect] (art fractions); resolves on arrival.
-  Future<void> walkBelow(
+  /// Walks to just below [rect] and returns false when another action owns the walk.
+  Future<bool> walkBelow(
     Rect rect, {
     double floorTop = 0.64,
     double floorBottom = 0.94,
   }) async {
+    if (_walking) return false;
+    _walking = true;
     final target = Offset(
       rect.center.dx.clamp(0.06, 0.94),
       (rect.bottom + 0.05).clamp(floorTop, floorBottom),
@@ -651,7 +654,10 @@ mixin PlayerWalkMixin<T extends StatefulWidget> on State<T> {
       playerAt = target;
     });
     if (ms > 0) await Future<void>.delayed(Duration(milliseconds: ms));
-    if (mounted) setState(() => playerAnim = PlayerAnimation.idle);
+    _walking = false;
+    if (!mounted) return false;
+    setState(() => playerAnim = PlayerAnimation.idle);
+    return ModalRoute.of(context)?.isCurrent ?? true;
   }
 
   void act(PlayerAnimation a) => setState(() => playerAnim = a);

@@ -85,19 +85,27 @@
       : "";
   }
 
+  function senderName(state, message) {
+    const stored = message.senderName;
+    if (message.senderId === state.userId && (!stored || stored === "自律房成員")) {
+      return state.nickname?.()?.trim() || stored || "自律夥伴";
+    }
+    return stored || "自律夥伴";
+  }
+
   function messageBox(state, message, byId) {
     const article = make("article");
     article.className = "room-message";
     article.dataset.chatMessage = message.id;
     if (message.senderId === state.userId) article.classList.add("mine");
-    article.append(make("strong", message.senderName || "自律夥伴"));
+    article.append(make("strong", senderName(state, message)));
     if (message.replyTo) {
       const quoted = byId.get(message.replyTo);
       const quote = make("blockquote", "引用的訊息已無法顯示");
       article.append(quote);
       const apply = source => {
         if (session === state && source && !state.hidden.has(source.id)) {
-          quote.textContent = source.senderName + "：" + messageText(source);
+          quote.textContent = senderName(state, source) + "：" + messageText(source);
         }
       };
       if (quoted) apply(quoted);

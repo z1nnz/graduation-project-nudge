@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../models/task_model.dart';
 import '../state/app_state.dart';
+import '../services/task_activity_ledger.dart';
 import '../theme/app_ui.dart';
 import 'focus_page.dart';
 import 'health_page.dart';
@@ -34,9 +35,11 @@ class TodayAdvicePage extends StatelessWidget {
     final parsed = _parseDate(dueDate);
     if (parsed == null) return null;
 
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final target = DateTime(parsed.year, parsed.month, parsed.day);
+    final currentDay = TaskActivityEvidenceFactory.activityDateKeyFor(
+      DateTime.now(),
+    );
+    final today = DateTime.parse('${currentDay}T00:00:00Z');
+    final target = DateTime.utc(parsed.year, parsed.month, parsed.day);
     return target.difference(today).inDays;
   }
 

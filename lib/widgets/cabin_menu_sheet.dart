@@ -15,6 +15,7 @@ const cabinMenuItems = [
   CabinMenuItem('stats', '分析', Icons.insights_outlined),
   CabinMenuItem('health', '健康', Icons.favorite_border_rounded),
   CabinMenuItem('garden', '花園', Icons.local_florist_outlined),
+  CabinMenuItem('planets', '自律星球', Icons.public_outlined),
   CabinMenuItem('pets', '寵物', Icons.pets_outlined),
   CabinMenuItem('park', '遊樂園', Icons.attractions_outlined),
   CabinMenuItem('collection', '圖鑑', Icons.auto_stories_outlined),

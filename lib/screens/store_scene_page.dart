@@ -78,24 +78,27 @@ class _StoreScenePageState extends State<StoreScenePage>
 
   /// Walk to the object, Chestnut shows it, then the feature opens; when
   /// the customer comes back, Chestnut waves.
-  Future<void> _go(BuildContext c, String id, [Widget? page]) async {
-    await walkBelow((isWideRoom(c) ? _wide : _tall)[id]!, floorTop: 0.68);
-    if (!c.mounted) return;
+  Future<bool> _go(BuildContext c, String id, [Widget? page]) async {
+    final arrived = await walkBelow(
+      (isWideRoom(c) ? _wide : _tall)[id]!,
+      floorTop: 0.68,
+    );
+    if (!arrived || !c.mounted) return false;
     setState(() => _npcEmote = WorldEmoteKind.surprise);
-    if (page == null) return;
+    if (page == null) return true;
     await Navigator.of(c).push(MaterialPageRoute<void>(builder: (_) => page));
-    if (!mounted) return;
+    if (!mounted) return false;
     setState(() {
       _npcEmote = WorldEmoteKind.heart;
       _catAwake = true;
       playerAnim = PlayerAnimation.happy;
     });
     _clearEmoteLater();
+    return true;
   }
 
   Future<void> _tryOn(BuildContext c) async {
-    await _go(c, 'mirror');
-    if (!c.mounted) return;
+    if (!await _go(c, 'mirror') || !c.mounted) return;
     var look = playerLook;
     await showDialog<void>(
       context: c,
@@ -239,8 +242,9 @@ class _StoreScenePageState extends State<StoreScenePage>
             hint: '小屋家具',
             rect: const Rect.fromLTWH(0.35, 0.235, 0.265, 0.23),
             onTap: (c, _) async {
-              await _go(c, 'furniture');
-              if (c.mounted) await showHomeDecorSheet(c);
+              if (await _go(c, 'furniture') && c.mounted) {
+                await showHomeDecorSheet(c);
+              }
             },
           ),
           SceneObject(
@@ -256,8 +260,7 @@ class _StoreScenePageState extends State<StoreScenePage>
             hint: '自律幣錢包',
             rect: const Rect.fromLTWH(0.06, 0.49, 0.15, 0.085),
             onTap: (c, room) async {
-              await _go(c, 'cashbox');
-              if (!c.mounted) return;
+              if (!await _go(c, 'cashbox') || !c.mounted) return;
               room.burst(BurstKind.coin, from: 'cashbox', count: 5);
               _push(
                 c,
@@ -271,7 +274,7 @@ class _StoreScenePageState extends State<StoreScenePage>
             hint: '摸摸貓',
             rect: const Rect.fromLTWH(0.29, 0.51, 0.25, 0.065),
             onTap: (c, room) async {
-              await _go(c, 'cat');
+              if (!await _go(c, 'cat') || !c.mounted) return;
               setState(() {
                 _catPets++;
                 _catAwake = true;

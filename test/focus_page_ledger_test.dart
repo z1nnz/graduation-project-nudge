@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -53,7 +54,59 @@ class _RejectingSecondFocusOutbox extends ActivityLedgerOutbox {
   }
 }
 
+class _DelayedStartOutbox extends _RejectingSecondFocusOutbox {
+  final start = Completer<void>();
+
+  @override
+  Future<void> enqueue(ActivityEvidence evidence) {
+    if (evidence.eventType == ActivityEventType.started) {
+      enqueueAttempts++;
+      return start.future;
+    }
+    return Future.value();
+  }
+}
+
 void main() {
+  testWidgets(
+    'rapid focus taps enqueue only one start while storage is pending',
+    (tester) async {
+      final now = DateTime.now();
+      final user = UserModel(
+        id: 'rapid-focus-test',
+        username: 'rapid-focus-test',
+        nickname: '專注測試者',
+        signature: '',
+        createdAt: now,
+        updatedAt: now,
+      );
+      SharedPreferences.setMockInitialValues({
+        'current_user_setting': jsonEncode(user.toJson()),
+      });
+      final outbox = _DelayedStartOutbox();
+      final app = AppState(activityLedgerOutbox: outbox);
+      await app.loadAllLocalData();
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AppState>.value(
+          value: app,
+          child: const MaterialApp(home: FocusPage()),
+        ),
+      );
+      final start = find.text('開始專注');
+      await tester.scrollUntilVisible(
+        start,
+        360,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(start);
+      await tester.tap(start);
+      expect(outbox.enqueueAttempts, 1);
+      outbox.start.complete();
+      await tester.pump();
+      await tester.pumpWidget(const SizedBox.shrink());
+      app.dispose();
+    },
+  );
   testWidgets(
     'focus timer does not start when its Ledger event cannot be saved',
     (tester) async {

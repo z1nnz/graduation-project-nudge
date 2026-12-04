@@ -2,8 +2,11 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../services/task_activity_ledger.dart';
+import '../state/app_state.dart';
 import '../theme/game_ui.dart';
 import '../widgets/player_avatar.dart';
 import '../widgets/world_life.dart';
@@ -90,23 +93,24 @@ class Firefly {
 /// Free plays a day, kept on this device.
 abstract final class AppArcadePlays {
   static const perDay = 3;
-  static String dayKey(DateTime now) {
-    final d = now.subtract(const Duration(hours: 5));
-    return 'nudge.arcade.app.plays.${d.year}-${d.month}-${d.day}';
-  }
+  static String dayKey(DateTime now, {String? userId}) =>
+      'nudge.arcade.app.plays.${Uri.encodeComponent(userId ?? 'guest')}.${TaskActivityEvidenceFactory.activityDateKeyFor(now)}';
 
-  static Future<int> left(DateTime now) async {
+  static Future<int> left(DateTime now, {String? userId}) async {
     try {
       final p = await SharedPreferences.getInstance();
-      return math.max(0, perDay - (p.getInt(dayKey(now)) ?? 0));
+      return math.max(0, perDay - (p.getInt(dayKey(now, userId: userId)) ?? 0));
     } catch (_) {
       return perDay;
     }
   }
 
-  static Future<void> spend(DateTime now) async {
+  static Future<int?> spend(DateTime now, {String? userId}) async {
     final p = await SharedPreferences.getInstance();
-    await p.setInt(dayKey(now), (p.getInt(dayKey(now)) ?? 0) + 1);
+    final key = dayKey(now, userId: userId);
+    final used = p.getInt(key) ?? 0;
+    if (used >= perDay || !await p.setInt(key, used + 1)) return null;
+    return perDay - used - 1;
   }
 }
 
@@ -129,6 +133,8 @@ class _FireflyGamePageState extends State<FireflyGamePage>
   PlayerAnimation _anim = PlayerAnimation.idle;
   String _say = '等螢火蟲亮起來再點牠！';
   bool _over = false;
+  bool _starting = false;
+  String? get _account => context.read<AppState?>()?.currentUser?.id;
 
   DateTime get _now => widget.now ?? DateTime.now();
 
@@ -138,6 +144,7 @@ class _FireflyGamePageState extends State<FireflyGamePage>
     _ticker = createTicker(_tick);
     AppArcadePlays.left(
       _now,
+      userId: _account,
     ).then((v) => mounted ? setState(() => _left = v) : null);
   }
 
@@ -148,10 +155,20 @@ class _FireflyGamePageState extends State<FireflyGamePage>
   }
 
   Future<void> _start() async {
-    if ((_left ?? 0) <= 0) return;
-    await AppArcadePlays.spend(_now);
+    if ((_left ?? 0) <= 0 || _starting) return;
+    _starting = true;
+    final account = _account;
+    final remaining = await AppArcadePlays.spend(
+      _now,
+      userId: account,
+    ).whenComplete(() => _starting = false);
+    if (!mounted || _account != account) return;
+    if (remaining == null) {
+      setState(() => _left = 0);
+      return;
+    }
     setState(() {
-      _left = (_left ?? 1) - 1;
+      _left = remaining;
       _game = FireflyGame(
         widget.seed ?? DateTime.now().millisecondsSinceEpoch % 100000,
       );

@@ -22,9 +22,10 @@ export function gardenStages(sessions, consent) {
   const stages = { sunflower: 0, sapling: 0, moonflower: 0 };
   for (const session of sessions) {
     if (session.status !== "completed" || !(session.metricValue > 0)) continue;
-    if (session.activityKind === "focus" && consent.summary === true) stages.sunflower++;
-    if (session.activityKind === "exercise" && consent.healthTrends === true) stages.sapling++;
-    if (session.activityKind === "sleep" && consent.healthTrends === true) {
+    const activity = session.activityType ?? session.activityKind;
+    if (activity === "focus" && consent.summary === true) stages.sunflower++;
+    if (activity === "exercise" && consent.healthTrends === true) stages.sapling++;
+    if (activity === "sleep" && consent.healthTrends === true) {
       const began = Date.parse(session.startedAt);
       const ended = Date.parse(session.endedAt);
       const hour = new Date(began + offset).getUTCHours();

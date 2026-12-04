@@ -54,7 +54,7 @@ body[data-growth-museum="onboarding"] .w-main { padding-bottom: 160px; }
 
 /* the card is a parchment notice on the gate */
 .onboarding-card { background: linear-gradient(180deg, #fff6e3, #f0dcb6); color: #3a1d0c; border: 4px solid #6b3f22; box-shadow: 0 8px 0 #2a1600; }
-.onboarding-card h2 { font-family: var(--w-pixel); color: #3a1d0c; }
+.onboarding-card h2 { font-family: var(--w-pixel); }
 
 /* starters line up on pedestals; the chosen one gets a spotlight */
 .onboarding-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: end; margin-top: 64px; }
@@ -86,12 +86,12 @@ body[data-growth-museum="onboarding"] .w-main { padding-bottom: 160px; }
 /* the first habit is the first commission pinned to the board */
 .onboarding-habits { border: 0; padding: 0; }
 .onboarding-habits label {
-  padding: 8px 14px; background: #fff8e6; border: 2px solid #8a5a34; box-shadow: 0 3px 0 rgb(0 0 0 / 0.25);
+  padding: 8px 14px; background: #fff8e6; color: #3a1d0c; border: 2px solid #8a5a34; box-shadow: 0 3px 0 rgb(0 0 0 / 0.25);
   font-family: var(--w-pixel); cursor: pointer; rotate: -1.5deg;
 }
 .onboarding-habits label:nth-of-type(even) { rotate: 1.5deg; }
 .onboarding-habits label:has(input:checked) { background: #ffe3a4; border-color: #c4710b; }
-.onboarding-field textarea { background: #fffaf0; border: 2px dashed #8a5a34; font-size: 18px; }
+.onboarding-field textarea { color: #3a1d0c; background: #fffaf0; border: 2px dashed #8a5a34; font-size: 18px; }
 
 @media (max-width: 860px) {
   .onboarding-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -103,4 +103,15 @@ body[data-growth-museum="onboarding"] .w-main { padding-bottom: 160px; }
   .ob-open .ob-runner, .onboarding-steps [aria-current="step"]::before, .ob-bubble, .ob-plate.is-carving input,
   .onboarding-character[aria-pressed="true"] .onboarding-pedestal img { animation: none; }
   .ob-open .w-main { transition: none; }
+}
+
+/* The onboarding content sits over the dusk scene. The prompts and names
+   read against the scene, while habit choices keep their parchment surface. */
+body[data-growth-museum="onboarding"] #onboardingContent {
+  background: #302028;
+  color: #fff1d4;
+}
+#onboardingContent :is(h2, .onboarding-character) { color: #fff1d4; }
+#onboardingContent .onboarding-character[aria-pressed="true"] :is(strong, small) {
+  text-shadow: 0 1px 4px #2a1600;
 }

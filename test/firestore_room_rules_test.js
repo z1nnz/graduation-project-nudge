@@ -115,6 +115,12 @@ function deleteWrite(path) {
   };
 }
 
+function removalWrite(roomPath, userId) {
+  const write = createWrite(`${roomPath}/removed/${userId}`, { userId });
+  write.updateTransforms = [{ fieldPath: "removedAt", setToServerValue: "REQUEST_TIME" }];
+  return write;
+}
+
 function room(roomId, ownerId, now) {
   return {
     schemaVersion: 2,
@@ -734,9 +740,11 @@ async function run() {
     [
       updateWrite(roomPath, {
         memberIds: [owner.localId],
+        lastRemovedMemberId: stranger.localId,
         updatedAt: "2026-07-27T09:13:00.000Z",
       }),
       deleteWrite(strangerMemberPath),
+      removalWrite(roomPath, stranger.localId),
     ],
     owner.idToken,
   );
@@ -745,6 +753,28 @@ async function run() {
     200,
     "A room owner can remove a member atomically",
   );
+
+  const rejoin = [
+    updateWrite(roomPath, { memberIds: [owner.localId, stranger.localId], updatedAt: now }),
+    createWrite(strangerMemberPath, member(roomId, stranger.localId, now)),
+  ];
+  response = await commit(rejoin, stranger.idToken);
+  assert.equal(response.status, 403, "A removed member cannot immediately rejoin");
+  response = await commit([deleteWrite(`${roomPath}/removed/${stranger.localId}`)], stranger.idToken);
+  assert.equal(response.status, 403, "A member cannot clear their own cooldown");
+  response = await request(`${roomPath}/removed/${stranger.localId}`, "owner", {
+    method: "PATCH", body: JSON.stringify({ fields: {
+      userId: { stringValue: stranger.localId }, removedAt: { timestampValue: "2020-01-01T00:00:00Z" },
+    } }),
+  });
+  assert.equal(response.status, 200, await response.clone().text());
+  response = await commit(rejoin, stranger.idToken);
+  assert.equal(response.status, 200, "A member can rejoin after the cooldown");
+  response = await commit([
+    updateWrite(roomPath, { memberIds: [owner.localId], updatedAt: now }),
+    deleteWrite(strangerMemberPath),
+  ], stranger.idToken);
+  assert.equal(response.status, 200, "Voluntary departure remains available");
 
   response = await commit(
     [
@@ -823,9 +853,11 @@ async function run() {
     [
       updateWrite(roomPath, {
         memberIds: [bob.localId],
+        lastRemovedMemberId: owner.localId,
         updatedAt: "2026-07-27T09:16:30.000Z",
       }),
       deleteWrite(ownerMemberPath),
+      removalWrite(roomPath, owner.localId),
     ],
     bob.idToken,
   );

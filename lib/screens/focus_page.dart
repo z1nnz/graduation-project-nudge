@@ -49,9 +49,13 @@ class _FocusPageState extends State<FocusPage> {
 
   Timer? timer;
   bool isRunning = false;
+  bool _starting = false;
+  bool _finishing = false;
   int completedPomodoros = 0;
   FocusActivityLedgerController? _ledgerController;
   AppState? _ledgerAppState;
+  String? _focusAccountId;
+  bool get _sameAccount => _ledgerAppState?.currentUser?.id == _focusAccountId;
   FocusSoundController? _sound;
 
   /// When the last focus round finished: the companion cheers and rewards
@@ -104,7 +108,11 @@ class _FocusPageState extends State<FocusPage> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _ledgerAppState ??= context.read<AppState>();
+    if (_ledgerAppState == null) {
+      _ledgerAppState = context.read<AppState>();
+      _focusAccountId = _ledgerAppState!.currentUser?.id;
+      _ledgerAppState!.registerPersonalFocusPage(this);
+    }
     _ledgerController ??= FocusActivityLedgerController(
       eventSink:
           ({
@@ -113,6 +121,7 @@ class _FocusPageState extends State<FocusPage> {
             required elapsedSeconds,
             required occurredAt,
           }) {
+            if (!_sameAccount) return Future<void>.error(StateError('帳號已切換'));
             return _ledgerAppState!.queuePersonalFocusLedgerEvent(
               sessionId: sessionId,
               eventType: eventType,
@@ -194,20 +203,22 @@ class _FocusPageState extends State<FocusPage> {
   }
 
   Future<void> startTimer() async {
-    if (isRunning) return;
-    unawaited(_sound?.resume());
-    if (isFocusPhase) {
-      try {
-        await _ledgerController?.startOrResume(elapsedSeconds: elapsedSeconds);
-      } catch (_) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('專注事件尚未安全保存，請稍後重試')));
-        return;
-      }
+    if (isRunning || _starting || _finishing || !mounted || !_sameAccount) {
+      return;
     }
-
+    _starting = true;
+    try {
+      if (isFocusPhase) {
+        await _ledgerController?.startOrResume(elapsedSeconds: elapsedSeconds);
+      }
+    } catch (_) {
+      if (mounted) _showLedgerFailure('專注事件尚未安全保存，請稍後重試');
+      return;
+    } finally {
+      _starting = false;
+    }
+    if (!mounted || !_sameAccount) return;
+    unawaited(_sound?.resume());
     setState(() {
       if (remainingSeconds <= 0) {
         remainingSeconds = phaseTotalSeconds;
@@ -216,8 +227,9 @@ class _FocusPageState extends State<FocusPage> {
     });
 
     timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!mounted) {
+      if (!mounted || !_sameAccount) {
         timer.cancel();
+        if (mounted) setState(() => isRunning = false);
         return;
       }
 
@@ -233,6 +245,16 @@ class _FocusPageState extends State<FocusPage> {
   }
 
   Future<void> completeCurrentPhase() async {
+    if (_finishing) return;
+    _finishing = true;
+    try {
+      await _finishCurrentPhase();
+    } finally {
+      _finishing = false;
+    }
+  }
+
+  Future<void> _finishCurrentPhase() async {
     final finishedPhase = currentPhase;
     final finishedFocusMinutes = selectedFocusMinutes;
     final finishedRestMinutes = selectedRestMinutes;
@@ -249,7 +271,7 @@ class _FocusPageState extends State<FocusPage> {
         _showLedgerFailure('完成事件尚未安全保存，專注進度未變更');
         return;
       }
-      if (!mounted) return;
+      if (!mounted || !_sameAccount) return;
       context.read<AppState>().addFocusSeconds(focusSeconds);
     }
 
@@ -293,6 +315,7 @@ class _FocusPageState extends State<FocusPage> {
       );
       if (!mounted) return;
       if (startRest == true) {
+        _finishing = false;
         unawaited(startTimer());
       } else {
         unawaited(Navigator.of(context).maybePop());
@@ -481,7 +504,7 @@ class _FocusPageState extends State<FocusPage> {
       if (wasRunning && mounted) unawaited(startTimer());
       return;
     }
-    if (!mounted) return;
+    if (!mounted || !_sameAccount) return;
     appState.addFocusSeconds(savedSeconds);
 
     setState(() {
@@ -508,8 +531,9 @@ class _FocusPageState extends State<FocusPage> {
   @override
   void dispose() {
     timer?.cancel();
+    _ledgerAppState?.unregisterPersonalFocusPage(this);
     _sound?.dispose();
-    if (isFocusPhase) {
+    if (isFocusPhase && _sameAccount) {
       final pendingDiscard = _ledgerController?.discard(
         elapsedSeconds: elapsedSeconds,
       );

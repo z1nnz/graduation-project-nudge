@@ -316,26 +316,27 @@ async function run() {
   assert.equal(response.status, 200, await response.clone().text());
 
   for (const account of [member, candidate]) {
+    const requestId = `${groupId}-invite-${account.localId}`;
+    const invitePath = `group_requests/${requestId}`;
+    const members = [manager.localId, ...(account === candidate ? [member.localId] : []), account.localId];
+    const membership = createWrite(`relationship_memberships/group--${groupId}--${account.localId}`,
+      relationshipMembership({ scopeId: groupId, scopeName: groupName, userId: account.localId, role: "member", now }));
+    response = await commit([updateWrite(`groups/${groupId}`, { memberIds: members, updatedAt: now }), membership], account.idToken);
+    assert.equal(response.status, 403, "A group ID alone cannot grant membership");
+    response = await createDoc(invitePath, {
+      senderId: manager.localId, receiverId: account.localId, groupId, groupName,
+      status: "pending", createdAt: now,
+    }, manager.idToken);
+    assert.equal(response.status, 200, await response.clone().text());
+    const join = updateWrite(`groups/${groupId}`, {
+      memberIds: members, updatedAt: now,
+      lastMembershipChange: { type: "member_joined", memberId: account.localId, by: account.localId, at: now, requestId },
+    });
+    response = await commit([join, membership], account.idToken);
+    assert.equal(response.status, 403, "An invitation must be consumed in the membership transaction");
     response = await commit(
       [
-        updateWrite(`groups/${groupId}`, {
-          memberIds: [
-            manager.localId,
-            ...(account === candidate ? [member.localId] : []),
-            account.localId,
-          ],
-          updatedAt: now,
-        }),
-        createWrite(
-          `relationship_memberships/group--${groupId}--${account.localId}`,
-          relationshipMembership({
-            scopeId: groupId,
-            scopeName: groupName,
-            userId: account.localId,
-            role: "member",
-            now,
-          }),
-        ),
+        join, membership, updateWrite(invitePath, { status: "accepted", updatedAt: now }),
       ],
       account.idToken,
     );

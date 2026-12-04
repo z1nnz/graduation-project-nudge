@@ -728,7 +728,7 @@
         setSaveStatus('另一台裝置更新了擺設。按「離開布置」放棄變更，就會看到雲端的擺設。');
       }
     }
-    const coins = Number(state.data.disciplineCoins);
+    const coins = Number(state.data.disciplineCoins ?? 0);
     const chip = els('cabinCoins');
     chip.textContent = Number.isSafeInteger(coins) ? `自律幣 ${coins}` : '自律幣 —';
     chip.className = 'w-chip is-ok';
@@ -752,6 +752,7 @@
         });
         setLocked(false);
         els('cabinScene').hidden = true;
+        els('cabinCoins').textContent = user ? '讀取餘額中' : '登入後顯示';
         if (!user) {
           setStatus('請先登入，小屋只顯示你自己的夥伴和家具。');
           return;

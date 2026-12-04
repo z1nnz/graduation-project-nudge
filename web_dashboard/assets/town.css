@@ -113,9 +113,10 @@ body { overflow: hidden; font-size: calc(16px * var(--town-text-scale, 1)); }
 .town-emote-wheel button { min-height: 44px; border-radius: 9px; border: 1px solid var(--town-border);
   color: var(--town-ink); background: #624143; cursor: pointer; }
 .town-hotbar { display: none; }
-.town-hud-clock { left: max(14px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom));
+.town-hud-clock { left: max(14px, env(safe-area-inset-left)); bottom: calc(80px + env(safe-area-inset-bottom));
+  pointer-events: none;
   padding: 4px 14px; font-size: 26px; font-weight: 800; letter-spacing: 1px; border-radius: 14px; }
-.town-hud-ticket { left: max(14px, env(safe-area-inset-left)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 56px);
+.town-hud-ticket { left: max(14px, env(safe-area-inset-left)); bottom: calc(130px + env(safe-area-inset-bottom));
   padding: 6px 12px; font-size: 13px; font-weight: 800; color: #2a1600;
   background: linear-gradient(180deg, #d6c8ff, var(--town-violet)); border-color: #4b2fa8; }
 .town-hud-zoom { right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom));
@@ -235,9 +236,6 @@ body[style*="--town-text-scale"] :is(.town-panel, .town-directory, .town-dialog,
   .town-label span { display: none; }
   .town-prompt { max-width: calc(100vw - 24px); }
   .town-prompt button { white-space: nowrap; }
-}
-@media (max-width: 400px) {
-  .town-hud-clock { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 .town-reduced-motion * { transition: none !important; animation: none !important; }
@@ -419,4 +417,15 @@ body[data-town-layout="tall"] .town-prompt button { min-height: 52px; font-size:
   .town-hotbar { bottom: max(12px, env(safe-area-inset-bottom)); }
   .town-hotbar button { flex-direction: column; gap: 3px; min-height: 50px; }
   .town-hotbar button span { font-size: .74rem; }
+}
+
+.town-map-loading {
+  position: absolute; inset: 50% auto auto 50%; transform: translate(-50%, -50%);
+  z-index: 7; margin: 0; padding: 12px 18px; white-space: nowrap;
+  background: var(--town-panel); color: var(--town-ink);
+  border: 1px solid var(--town-gold); border-radius: 12px; pointer-events: none;
+}
+.town-map-loading[hidden] { display: none; }
+@media (max-width: 680px) {
+  .town:has(#townJourney:not([hidden])) .town-hud-clock { visibility: hidden; }
 }

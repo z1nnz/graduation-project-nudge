@@ -752,6 +752,7 @@ export function createDeliverPushJobHandler({
       const responses = Array(installations.length);
       const settings = {
         notificationId: normalizedString(job.notificationId),
+        recipientUserId,
         category: normalizedString(job.category),
         kind: normalizedString(job.kind),
         route: normalizedString(job.route),

@@ -56,6 +56,7 @@
 | `town.html` | 夥伴小鎮 | 公開；訪客只看導覽 | cloud：本人 `users/{uid}`、`activity_receipts`（唯讀） | — | — | #82 |
 | `personal-focus.html` | 書桌專注計時 | 登入 | cloud：`queueWebStandaloneFocusLedgerEvent` → Activity Ledger outbox → `recordActivity`。目前計時狀態只在記憶體，重新整理會中斷（切片 2 修正） | 你的小屋 | `town.html?at=cabin` | #82 |
 | `profile.html` | 我的名片、角色與徽章 | 登入 | cloud：本人 `users`、`public_profiles` | 你的小屋 | `town.html?at=cabin` | #82 |
+| `shared-post.html` | 讀取作者選擇分享的貼文文字 | 公開；需要分享連結 | static：連結片段中的文字 | 由分享連結開啟 | `town.html?at=plaza` | core |
 | `cabin.html` | 小屋擺設：正式角色與已擁有家具 | 登入 | cloud：本人 `users`（`unlockedAvatarItems`、`homeDecor`、`avatarProfile`）；保存只走 `arrangeHomeDecor` callable，Cloud 再檢查擁有權；圖與目錄是 `assets/home/` 的同檔複本（測試檢查與 App 一致） | 你的小屋 | `town.html?at=cabin` | #82 |
 | `dashboard.html` | 今日下一步、Web 功能介紹 | 公開；未登入顯示登入提示 | mixed：`daily_next_action.js` 讀本人任務與最新收據；其餘為介紹文字 | 委託告示板 | `town.html?at=board` | #82 |
 | `planet.html` | 任務清單與自律星球 | 登入 | mixed：任務讀寫本人 `users.tasks`，勾選經 `queueWebTaskLedgerEvent`；星球只讀登入者本人的 `unlockedPlanets`（切片 3 移除示範帳號 `an_nudge` 退回）。只有舊版 `planetCount` 時只顯示數量並標示「類型未記錄」，不再自動編出星球種類 | 告示板（任務）、天文台（星球） | `town.html?at=observatory` | #82 |

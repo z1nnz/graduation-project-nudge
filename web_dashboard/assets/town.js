@@ -42,8 +42,13 @@
   const SPEED = 150;
   const RADIUS = 10;
   const REACH = 46;
-  // The fountain is a tap target on the crossroads, so it stays walkable.
+  // The fountain is interactive, with an approach south of its basin.
   const blockers = BUILDINGS.filter(b => b.id !== 'plaza').map(b => b.rect);
+  blockers.push(r(.451, .488, .059, .069));
+  if (atmosphereCore?.OWL) {
+    const { x, y } = atmosphereCore.OWL;
+    blockers.push(r(x - .014, y - .029, .028, .053));
+  }
 
   const TOUR = [
     { at: null, text: '我是歐莉。點地面走路，點建築就能進去。右上角也有建築列表。' },
@@ -68,6 +73,7 @@
     player: { ...startAt },
     target: null,
     keys: new Set(),
+    pendingKeyDirection: null,
     camera: { ...startAt },
     panel: null,
     panelReturnFocus: null,
@@ -94,6 +100,7 @@
   };
 
   const mapImage = new Image();
+  const mapLoading = els("townMapLoading");
   imageLoader.load(mapImage, 'assets/town/town_map.jpg', () => enterStatic('小鎮地圖載入失敗'));
   let playerImage = null;
   const guideImage = doc.querySelector('.town-dialog-portrait');
@@ -232,6 +239,7 @@
   function enterStatic(reason) {
     if (state.static) return;
     state.static = true;
+    if (mapLoading) mapLoading.hidden = true;
     doc.body.classList.add('town-static');
     state.tour = -1;
     els('townDialog').hidden = true;
@@ -453,6 +461,7 @@
   canvas.addEventListener('pointerdown', event => {
     if (state.tour >= 0 || state.panel || state.sceneOpen || state.actorDialog ||
       !els('townSettings').hidden || !els('townEmoteWheel').hidden || !els('townGame').hidden) return;
+    canvas.focus({ preventScroll: true });
     const rect = canvas.getBoundingClientRect();
     const p = toMap(event.clientX - rect.left, event.clientY - rect.top);
     if (Math.hypot(p.x - state.player.x, p.y - state.player.y) < 26) {
@@ -473,7 +482,7 @@
 
   doc.addEventListener('keydown', event => {
     if (event.defaultPrevented) return;
-    if (event.target?.closest?.('input, textarea')) return;
+    if (event.target?.closest?.('input, textarea, select, [contenteditable]')) return;
     const key = event.key.toLowerCase();
     if (!els('townSettings').hidden || !els('townEmoteWheel').hidden) return;
     if (state.static && !state.panel) return;
@@ -512,6 +521,7 @@
       event.preventDefault();
       state.keys.add(key);
       state.target = null;
+      if (!event.repeat) state.pendingKeyDirection = keyboardDirection();
     }
     if (!els('townGame').hidden) return;
     const onMap = !event.target || event.target === doc.body || event.target === canvas;
@@ -519,7 +529,7 @@
     else if (state.near && (key === 'f' || (key === 'enter' && onMap))) enter(state.near);
   });
   doc.addEventListener('keyup', event => state.keys.delete(event.key.toLowerCase()));
-  root.addEventListener('blur', () => { state.keys.clear(); if (game.running) toggleGamePause(); });
+  root.addEventListener('blur', () => { state.keys.clear(); state.pendingKeyDirection = null; if (game.running) toggleGamePause(); });
   doc.addEventListener('visibilitychange', () => {
     if (doc.hidden && game.running) toggleGamePause();
     if (!doc.hidden && ctx && !state.static) { last = performance.now(); queueFrame(); }
@@ -595,6 +605,7 @@
     els('townDialog').hidden = true;
     doc.documentElement?.classList.add('town-tour-done');
     store.set('nudge_town_tour_done', '1');
+    canvas.focus({ preventScroll: true });
   }
   els('townDialogNext').addEventListener('click', nextTour);
   els('townDialogSkip').addEventListener('click', endTour);
@@ -745,13 +756,20 @@
   }
 
   // ---------- main loop ----------
-  function moveDirection() {
+  function keyboardDirection() {
     let x = 0; let y = 0;
     if (state.keys.has('a') || state.keys.has('arrowleft')) x -= 1;
     if (state.keys.has('d') || state.keys.has('arrowright')) x += 1;
     if (state.keys.has('w') || state.keys.has('arrowup')) y -= 1;
     if (state.keys.has('s') || state.keys.has('arrowdown')) y += 1;
     if (x || y) { const len = Math.hypot(x, y); return { x: x / len, y: y / len }; }
+    return null;
+  }
+
+  function moveDirection() {
+    const direction = keyboardDirection() || state.pendingKeyDirection;
+    state.pendingKeyDirection = null;
+    if (direction) return direction;
     const route = state.target;
     if (route) {
       while (route.points.length) {
@@ -829,13 +847,20 @@
     const prompt = els('townPrompt');
     prompt.hidden = Boolean(currentRoute) || (!state.near && !state.actorNear) || Boolean(state.panel) || state.sceneOpen || state.actorDialog ||
       !els('townSettings').hidden || !els('townEmoteWheel').hidden || els('townDirectory').classList.contains('is-open');
-    if (state.actorNear) {
-      els('townPromptText').textContent = `按 F 與${state.actorNear.name}交談`;
-      els('townPromptEnter').textContent = '交談';
-    } else if (state.near) {
-      els('townPromptEnter').textContent = '進入';
-      els('townPromptText').textContent = core.isUnlocked(state.near, state.level)
-        ? `按 F 進入${state.near.name}` : `${state.near.name}：Lv ${state.near.minLevel} 開放`;
+    if (!prompt.hidden) {
+      const compact = canvas.clientWidth <= 640;
+      const actor = state.actorNear;
+      const nearby = state.near;
+      const action = actor ? '交談' : '進入';
+      const label = actor
+        ? (compact ? actor.name : `按 F 與${actor.name}交談`)
+        : !core.isUnlocked(nearby, state.level)
+          ? `${nearby.name}：Lv ${nearby.minLevel} 開放`
+          : (compact ? nearby.name : `按 F 進入${nearby.name}`);
+      const text = els('townPromptText');
+      const button = els('townPromptEnter');
+      if (text.textContent !== label) text.textContent = label;
+      if (button.textContent !== action) button.textContent = action;
     }
 
     const w = canvas.clientWidth;
@@ -844,12 +869,13 @@
     ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = '#1b1530';
     ctx.fillRect(0, 0, w, h);
-    if (mapImage.complete) {
+    if (mapImage.complete && mapImage.naturalWidth > 0) {
       const origin = toScreen({ x: 0, y: 0 });
       ctx.save();
       if(['cloudy','rain'].includes(atmosphere?.weather?.().kind))ctx.filter='saturate(.35)';
       ctx.drawImage(mapImage, origin.x, origin.y, MAP_W * s, MAP_H * s);
       ctx.restore();
+      if (mapLoading) mapLoading.hidden = true;
     }
     atmosphere?.draw(ctx, { buildings: BUILDINGS, speakingActorId: state.actorDialog?state.lastActorId:null, width: w, height: h, mapW: MAP_W, mapH: MAP_H,
       toScreen, scale: s, reducedMotion, hidden: doc.hidden }, now);
@@ -1039,6 +1065,7 @@
   // A scene can block walking while it is open (keys go to the scene instead).
   doc.addEventListener('nudge-town-scene', event => {
     state.sceneOpen = Boolean(event.detail?.open);
+    state.pendingKeyDirection = null;
     state.keys.clear();
     state.target = null;
   });

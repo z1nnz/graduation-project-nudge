@@ -45,12 +45,13 @@
   }
 
   function balance() {
-    const coins = Number(state.data?.disciplineCoins);
+    if (!state.data) return null;
+    const coins = Number(state.data.disciplineCoins ?? 0);
     return Number.isSafeInteger(coins) ? coins : null;
   }
 
   function renderBalance() {
-    const el = doc.querySelector('.hero-card strong');
+    const el = doc.querySelector('.store-purse strong');
     if (!el) return;
     const coins = balance();
     el.textContent = state.uid ? (coins == null ? '—' : String(coins)) : '登入後顯示';

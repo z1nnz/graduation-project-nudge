@@ -236,9 +236,12 @@
   filter: drop-shadow(0 3px 0 rgba(0, 0, 0, 0.35));
 }
 /* Signs and the NPC grow with the screen. */
-.room-sign { font-size: calc(15px * var(--room-scale)); }
+.room-sign { font-size: clamp(13px, calc(15px * var(--room-scale)), 18px); }
 /* Break out of the page's centred column so the room spans the window. */
 .room-stage { width: 100vw; max-width: none; margin-left: calc(50% - 50vw); margin-right: calc(50% - 50vw); }
 html:has(.room-stage), body:has(.room-stage) { overflow-x: hidden; }
 .facility-inline-scene > .room-stage { height: min(640px, 76dvh); margin-block-start: 16px; }
 .room-npc .room-npc-name { top: auto; }
+
+[data-page="privacy"] [data-object="door"] .room-sign { top: 38%; }
+[data-page="privacy"] [data-object="banner"] .room-sign { top: 8%; }

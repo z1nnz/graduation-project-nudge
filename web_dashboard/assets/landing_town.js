@@ -151,6 +151,7 @@ function createWorld(T, { buildTownModel, landmarkColliders, bridgeHeight }, { b
   let direction = { x: 0, y: 1 };
   let frame = 0;
   let last = 0;
+  let nextRenderAt = 0;
   let live = false;
   let failed = false;
   let needsRender = true;
@@ -559,10 +560,15 @@ function createWorld(T, { buildTownModel, landmarkColliders, bridgeHeight }, { b
   function loop(timestamp) {
     frame = 0;
     if (!live) return;
-    if (last && timestamp - last < 1000 / 48) {
+    const frameInterval = 1000 / 60;
+    // Schedule from a deadline so a 60 Hz display can use every refresh.
+    if (nextRenderAt && timestamp + .75 < nextRenderAt) {
       frame = requestAnimationFrame(loop);
       return;
     }
+    const deadline = nextRenderAt && timestamp - nextRenderAt < frameInterval
+      ? nextRenderAt : timestamp;
+    nextRenderAt = deadline + frameInterval;
     const dt = last ? Math.min(.055, (timestamp - last) / 1000) : .016;
     last = timestamp;
     elapsed += dt;
@@ -604,6 +610,7 @@ function createWorld(T, { buildTownModel, landmarkColliders, bridgeHeight }, { b
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
     last = 0;
+    nextRenderAt = 0;
   }
   function hide() {
     pause();

@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="assets/styles.css" />
     <link rel="stylesheet" href="assets/town_chrome.css?v=1" />
     <link rel="stylesheet" href="assets/world_ui.css?v=3&amp;rev=2&amp;flow=6" />
-    <link rel="stylesheet" href="assets/scene_room.css?v=4" />
+    <link rel="stylesheet" href="assets/scene_room.css?v=5" />
     <link rel="stylesheet" href="assets/game_panel_content.css?v=2" />
     <link rel="stylesheet" href="assets/page_room.css?v=4" />
     <link rel="stylesheet" href="assets/scenes/stage/world_life.css?v=1&amp;rev=2" />
@@ -24,7 +24,7 @@
           <div>
             <span class="eyebrow">小屋書桌</span>
             <h1>和夥伴一起讀書</h1>
-            <p>選一段時間，專心完成眼前的一件事。活動先送入 Cloud Ledger，獎勵由雲端確認。</p>
+            <p>選一段時間，專心完成眼前的一件事。完成後會同步活動紀錄及獎勵。</p>
             <div class="subnav" style="margin-bottom: 24px;">
               <a href="personal.html">中心總覽</a>
               <a href="personal-trends.html">趨勢</a>
@@ -57,7 +57,7 @@
 
       <div class="focus-ambient" id="hyperdriveBg" aria-hidden="true"></div>
     </div>
-    <script src="assets/app.js?v=35"></script>
+    <script src="assets/app.js?v=38"></script>
     <script src="assets/confirmed_activity_feedback.js?v=1"></script>
     <script>
       document.addEventListener("DOMContentLoaded", () => {
@@ -168,7 +168,7 @@
             if (timeLeft <= 0) {
               finishTimer(
                 'completed',
-                '專注完成！活動已送入 Cloud Ledger。',
+                '專注完成！紀錄已送出。',
                 'var(--w-green)',
               );
             }

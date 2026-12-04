@@ -75,13 +75,27 @@
 
   async function run(operation) {
     if (busy) return;
-    busy = true;
+    const ticket = {};
+    busy = ticket;
     status.textContent = "正在同步日記…";
-    try { await operation(); status.textContent = ""; }
-    catch { status.textContent = "尚未確認。請重新整理後確認日記狀態。"; }
-    finally { busy = false; }
+    try { await operation(); if (busy === ticket) status.textContent = ""; }
+    catch { if (busy === ticket) status.textContent = "尚未確認。請稍後再試。"; }
+    finally { if (busy === ticket) busy = null; }
   }
   books.addEventListener("change", () => run(() => read(books.value)));
+  get("journalRefresh").addEventListener("click", () => {
+    if (!uid) { status.textContent = "登入後才能同步日記"; return; }
+    void run(async () => {
+      const draft = form.elements.text.value;
+      const sticker = form.elements.sticker.value;
+      const previous = journalId;
+      await refresh();
+      if (previous === journalId && !form.hidden) {
+        form.elements.text.value = draft;
+        form.elements.sticker.value = sticker;
+      }
+    });
+  });
   open.addEventListener("submit", event => {
     event.preventDefault();
     void run(async () => refresh((await api("open", { peerId: open.elements.peer.value })).id));
@@ -131,6 +145,9 @@
     subscribed = firebase.auth().onAuthStateChanged(user => {
       const next = user?.uid;
       if (next && next === uid) return;
+      version++;
+      busy = null;
+      status.textContent = "";
       uid = next;
       journalId = undefined;
       selection = undefined;

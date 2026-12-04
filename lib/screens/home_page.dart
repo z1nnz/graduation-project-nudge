@@ -29,6 +29,7 @@ import 'social_page.dart';
 import 'study_room_list_page.dart';
 import '../widgets/home_decor_sheet.dart';
 import '../theme/app_ui.dart';
+import '../theme/game_ui.dart';
 import 'coin_wallet_page.dart';
 import 'badges_page.dart';
 import 'tasks_page.dart';
@@ -162,6 +163,7 @@ class HomePage extends StatelessWidget {
                 'shop' => const StoreScenePage(),
                 'commission' => const CommissionHallPage(),
                 'garden' => const GardenScenePage(),
+                'planets' => const _PlanetPage(),
                 'device' => const DeviceBenchPage(),
                 'pets' => const PetHousePage(),
                 'park' => const ParkScenePage(),
@@ -318,13 +320,8 @@ class HomePage extends StatelessWidget {
               planetCount: appState.planetCount,
               accentColor: const Color(0xFFA855F7),
               onTap: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      '您已在 Web 端解鎖了 ${appState.planetCount} 顆自律星球！',
-                    ),
-                    behavior: SnackBarBehavior.floating,
-                  ),
+                Navigator.of(context).push<void>(
+                  MaterialPageRoute(builder: (_) => const _PlanetPage()),
                 );
               },
             ),
@@ -1257,6 +1254,35 @@ class _QuickActionCard extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _PlanetPage extends StatelessWidget {
+  const _PlanetPage();
+
+  @override
+  Widget build(BuildContext context) {
+    final app = context.watch<AppState>();
+    return Scaffold(
+      appBar: AppBar(title: const Text('自律星球')),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          Text(
+            '已解鎖 ${app.planetCount} 顆星球',
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+          const SizedBox(height: 8),
+          const Text('每週一早上 5 點結算。上週任務完成率達 70% 就能解鎖星球。'),
+          const SizedBox(height: 16),
+          for (final planet in app.unlockedPlanets)
+            ListTile(
+              leading: Icon(Icons.public, color: GamePalette.accentOf(context)),
+              title: Text(planet),
+            ),
+        ],
       ),
     );
   }

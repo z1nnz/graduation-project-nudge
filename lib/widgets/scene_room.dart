@@ -10,8 +10,9 @@ import '../models/character_catalog.dart';
 import '../services/game_sfx.dart';
 import '../theme/game_ui.dart';
 import 'npc_dialog.dart';
+import 'player_avatar.dart';
 import 'sprite_animation.dart';
-import 'world_life.dart' show roomCompanionSize;
+import 'world_life.dart' show CompanionActor, roomCompanionSize;
 
 /// A clickable thing in a room. [rect] is in fractions of the art (0–1).
 class SceneObject {
@@ -132,21 +133,29 @@ class SceneWalker {
     this.speed = 0.05,
     this.characterScale,
     this.pause = const Duration(seconds: 2),
+    this.player = false,
   });
   final GameCharacter character;
   final List<Offset> path;
   final double speed; // art fractions per second
   final double? characterScale;
   final Duration pause;
+  final bool player;
 }
 
 class _WalkerState {
-  _WalkerState(this.walker, double start) : t = start;
+  _WalkerState(this.walker, double start)
+    : t = start,
+      at = Offset.lerp(
+        walker.path.first,
+        walker.path.length > 1 ? walker.path[1] : walker.path.first,
+        start,
+      )!;
   final SceneWalker walker;
   int seg = 0;
   double t;
   Duration rest = Duration.zero;
-  Offset at = Offset.zero;
+  Offset at;
   CharacterAnimation anim = CharacterAnimation.idle;
 }
 
@@ -234,11 +243,12 @@ class SceneRoomState extends State<SceneRoom>
   );
   bool _isWide = false;
   List<_WalkerState> get _walkers => _isWide ? _wideWalkers : _tallWalkers;
-  Duration _lastTick = Duration.zero;
+  Duration? _lastTick;
+  Duration _age = Duration.zero;
 
   List<_WalkerState> _makeWalkers(List<SceneWalker> list) => [
     for (var i = 0; i < list.length; i++)
-      _WalkerState(list[i], (i * 0.37) % 1)..at = list[i].path.first,
+      if (list[i].path.isNotEmpty) _WalkerState(list[i], (i * 0.37) % 1),
   ];
 
   void _stepWalkers(Duration dt) {
@@ -301,19 +311,27 @@ class SceneRoomState extends State<SceneRoom>
 
   void _sync() {
     final run = _resumed && !_reduced && TickerMode.valuesOf(context).enabled;
-    if (run && !_ticker.isActive) _ticker.start();
+    if (run && !_ticker.isActive) {
+      _lastTick = null;
+      _ticker.start();
+    }
     if (!run && _ticker.isActive) _ticker.stop();
   }
 
   void _onTick(Duration elapsed) {
-    _clock.value = elapsed;
-    final f = elapsed.inMilliseconds ~/ 100;
-    if (f != _frame.value) _frame.value = f;
-    _stepWalkers(elapsed - _lastTick);
+    final previous = _lastTick;
     _lastTick = elapsed;
-    _bursts.removeWhere(
-      (b) => elapsed - b.start > const Duration(milliseconds: 1400),
+    if (previous == null) return;
+    final dt = Duration(
+      microseconds: (elapsed - previous).inMicroseconds.clamp(0, 64000),
     );
+    _age += dt;
+    _stepWalkers(dt);
+    _bursts.removeWhere(
+      (b) => _age - b.start > const Duration(milliseconds: 1400),
+    );
+    _frame.value = _age.inMilliseconds ~/ 100;
+    _clock.value = _age;
   }
 
   @override
@@ -526,21 +544,37 @@ class SceneRoomState extends State<SceneRoom>
                     final size = scale == null
                         ? 64.0
                         : roomCompanionSize(art, scale: scale);
+                    final pose = _reduced ? CharacterAnimation.idle : w.anim;
+                    final key = ValueKey(
+                      'scene-walker-${w.walker.character.id}',
+                    );
                     return Positioned(
                       left: art.left + w.at.dx * art.width - size / 2,
                       top: art.top + w.at.dy * art.height - size,
                       child: IgnorePointer(
                         child: ExcludeSemantics(
-                          child: CharacterSprite(
-                            key: ValueKey(
-                              'scene-walker-${w.walker.character.id}',
-                            ),
-                            character: w.walker.character,
-                            animation: _reduced
-                                ? CharacterAnimation.idle
-                                : w.anim,
-                            size: size,
-                          ),
+                          child: w.walker.player
+                              ? CompanionActor(
+                                  key: key,
+                                  animation: switch (pose) {
+                                    CharacterAnimation.walkUp =>
+                                      PlayerAnimation.walkUp,
+                                    CharacterAnimation.walkDown =>
+                                      PlayerAnimation.walkDown,
+                                    CharacterAnimation.walkRight =>
+                                      PlayerAnimation.walkRight,
+                                    CharacterAnimation.walkLeft =>
+                                      PlayerAnimation.walkLeft,
+                                    _ => PlayerAnimation.idle,
+                                  },
+                                  size: size,
+                                )
+                              : CharacterSprite(
+                                  key: key,
+                                  character: w.walker.character,
+                                  animation: pose,
+                                  size: size,
+                                ),
                         ),
                       ),
                     );

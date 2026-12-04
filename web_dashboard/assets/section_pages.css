@@ -272,3 +272,10 @@ body[data-section-view] main.w-main [data-section-content] { margin-block-start:
   .section-page-scene > .room-stage { box-shadow: 0 12px 27px #160f185c; }
   .section-page-directory .section-page-links li { min-width: 0; }
 }
+
+/* Keep the route heading outside the art where it has its own space. */
+body:is([data-page="rooms"], [data-page="quests"], [data-page="privacy"]) .section-page-directory-title {
+  position: relative;
+  inset: auto;
+  padding-block: 12px 16px;
+}

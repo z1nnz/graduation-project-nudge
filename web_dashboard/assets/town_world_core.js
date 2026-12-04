@@ -107,18 +107,17 @@
     { from: 18, to: 24, mode: 'home' },
   ]);
   const NPC_PLACES = Object.freeze({
-    baker: { shop: [0.24, 0.84], home: [-0.30, 0.55] },
-    gardener: { shop: [0.66, 0.80], home: [-0.40, 0.95] },
-    postman: { shop: [0.52, 0.60], home: [-0.18, 0.18] },
+    baker: { shop: [0.24, 0.84], plaza: [0.48, 0.62], home: [-0.30, 0.55] },
+    gardener: { shop: [0.67, 0.83], plaza: [0.675, 0.84], home: [-0.40, 0.95] },
+    postman: { shop: [0.61, 0.55], plaza: [0.62, 0.54], home: [-0.18, 0.18] },
   });
-  const PLAZA = [0.48, 0.62];
 
   /** Where an NPC spends this hour, in map-normalised coordinates. */
   function routineFor(npcId, hour) {
     const slot = ROUTINE.find(r => hour >= r.from && hour < r.to) || ROUTINE[0];
     const places = NPC_PLACES[npcId];
     if (!places) return { mode: slot.mode, anchor: null };
-    const anchor = slot.mode === 'plaza' ? PLAZA : places[slot.mode === 'shop' ? 'shop' : 'home'];
+    const anchor = places[slot.mode];
     return { mode: slot.mode, anchor: { x: anchor[0], y: anchor[1] } };
   }
 

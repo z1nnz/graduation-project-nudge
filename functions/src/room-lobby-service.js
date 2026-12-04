@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { HttpsError } from "firebase-functions/v2/https";
+import { assertRoomRejoinAllowed } from "./room-rejoin-cooldown.js";
 
 const roomTypes = Object.freeze({
   study: ["focusMinutes", "分鐘", "minutes"],
@@ -81,7 +82,11 @@ export function createRoomLobbyHandler(db, clock = () => new Date()) {
     const instant = clock();
     const now = instant.toISOString();
     const profile = () => db.collection("users").doc(uid);
-    const ownName = snapshot => String(snapshot.data()?.displayName || "自律房成員").trim().slice(0, 40) || "自律房成員";
+    const ownName = snapshot => {
+      const { nickname, displayName } = snapshot.data() || {};
+      return [nickname, displayName].find(name => typeof name === "string" && name.trim())
+        ?.trim().slice(0, 40) || "自律房成員";
+    };
     if (data.action === "list") {
       const [publicRooms, ownRooms, activity] = await Promise.all([
         rooms.where("visibility", "==", "public").where("status", "==", "active").limit(200).get(),
@@ -153,8 +158,9 @@ export function createRoomLobbyHandler(db, clock = () => new Date()) {
       if (data.action === "preview") return roomSummary(room, uid);
       if (data.action !== "join") invalid("Unknown room action.");
       const member = ref.collection("members").doc(uid);
-      const [membership, user] = await tx.getAll(member, profile());
+      const [membership, user, removal] = await tx.getAll(member, profile(), ref.collection("removed").doc(uid));
       if (room.memberIds.includes(uid) && membership.exists) return { roomId: ref.id, approvalStatus: membership.data().approvalStatus };
+      assertRoomRejoinAllowed(removal, instant);
       if (room.memberIds.length >= room.memberLimit) throw new HttpsError("resource-exhausted", "Room is full.");
       const answer = text(data.answer ?? "", 200, Boolean(room.joinQuestion));
       const displayName = ownName(user);

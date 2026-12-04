@@ -5,9 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Nudge 夥伴小鎮</title>
     <meta name="theme-color" content="#2a1a14" />
+    <link rel="icon" type="image/png" href="assets/landing/nudge_icon_192.png" />
     <link rel="stylesheet" href="assets/world_ui.css?v=gameui-r1&amp;rev=2&amp;flow=6" />
-    <link rel="stylesheet" href="assets/town.css?v=16" />
-    <link rel="stylesheet" href="assets/scene_room.css?v=3" />
+    <link rel="preload" href="assets/town/town_map.webp" as="image" type="image/webp" />
+    <link rel="stylesheet" href="assets/town.css?v=17" />
+    <link rel="stylesheet" href="assets/scene_room.css?v=5" />
     <link rel="stylesheet" href="assets/game_panel_content.css?v=2" />
     <link rel="stylesheet" href="assets/town_halls.css?v=2" />
     <link rel="stylesheet" href="assets/town_crowd.css?v=3" />
@@ -16,7 +18,8 @@
   <body data-page="town">
     <a class="town-skip" href="#townDirectory">跳到建築列表</a>
     <main class="town" aria-label="Nudge 夥伴小鎮">
-      <canvas id="townCanvas" class="town-canvas" aria-hidden="true"></canvas>
+      <canvas id="townCanvas" class="town-canvas" tabindex="-1" aria-label="小鎮地圖，可使用方向鍵移動"></canvas>
+      <p id="townMapLoading" class="town-map-loading" role="status">小鎮地圖載入中…</p>
       <div id="townLabels" class="town-labels" aria-hidden="true"></div>
       <div id="townActors" class="town-actors" role="group" aria-label="小鎮居民"></div>
 
@@ -56,6 +59,8 @@
         <div class="town-panel-head"><h2>小鎮設定</h2><button id="townSettingsClose" class="town-ghost" type="button">關閉</button></div>
         <label><input id="townReduceMotion" type="checkbox" /> 減少動態</label>
         <label>文字大小 <select id="townTextSize"><option value="1">標準</option><option value="1.15">較大</option><option value="1.3">最大</option></select></label>
+        <label>天氣城市 <select id="townWeatherCity"><option value="">小鎮天氣</option></select></label>
+        <p id="townWeatherStatus" role="status"></p>
       </section>
 
       <section id="townEmoteWheel" class="town-emote-wheel" aria-label="角色表情" hidden>
@@ -149,9 +154,9 @@
     <script defer src="assets/town_avatar_core.js?v=1"></script>
     <script defer src="assets/town_pixel_emotes.js?v=1"></script>
     <script defer src="assets/town_image.js?v=1"></script>
-    <script defer src="assets/town_atmosphere_core.js?v=2"></script>
+    <script defer src="assets/town_atmosphere_core.js?v=3"></script>
     <script defer src="assets/town_weather.js?v=1"></script>
-    <script defer src="assets/town_atmosphere.js?v=8"></script>
+    <script defer src="assets/town_atmosphere.js?v=9"></script>
     <script defer src="assets/town_hud_core.js?v=1"></script>
     <script defer src="assets/town_hud.js?v=6"></script>
     <script defer src="assets/town_game_core.js?v=1"></script>
@@ -168,10 +173,10 @@
     <script defer src="assets/town_crowd.js?v=5"></script>
     <script defer src="assets/scenes/social_world/festival_core.js?v=1"></script>
     <script defer src="assets/town_festival.js?v=1"></script>
-    <script defer src="assets/town.js?v=14"></script>
+    <script defer src="assets/town.js?v=16"></script>
     <script defer src="assets/town_window.js?v=3"></script>
-    <script defer src="assets/scenes/social_world/quest_core.js?v=1"></script>
+    <script defer src="assets/scenes/social_world/quest_core.js?v=2"></script>
     <script defer src="assets/town_quests.js?v=1"></script>
-    <script defer src="assets/app.js?v=35"></script>
+    <script defer src="assets/app.js?v=38"></script>
   </body>
 </html>

@@ -401,7 +401,10 @@ class _AvatarShopPageState extends State<AvatarShopPage> {
           item.key,
           item.value,
         );
-        if (!purchased) return;
+        if (!purchased) {
+          _showPurchaseFailure();
+          return;
+        }
       }
     }
 
@@ -418,6 +421,13 @@ class _AvatarShopPageState extends State<AvatarShopPage> {
       );
       Navigator.pop(context);
     }
+  }
+
+  void _showPurchaseFailure() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('購買未完成，請確認餘額或稍後再試')));
   }
 
   Future<void> _saveBackgroundTheme() async {
@@ -488,7 +498,10 @@ class _AvatarShopPageState extends State<AvatarShopPage> {
         'appBackground',
         index,
       );
-      if (!purchased) return;
+      if (!purchased) {
+        _showPurchaseFailure();
+        return;
+      }
     }
 
     await appState.setBackgroundThemeSetting(draftBackgroundThemeKey);

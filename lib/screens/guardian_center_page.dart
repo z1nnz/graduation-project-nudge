@@ -630,6 +630,14 @@ class GuardianCenterPage extends StatelessWidget {
         ],
       ),
     );
-    if (confirmed == true) await appState.removeGuardian();
+    if (confirmed != true || !context.mounted) return;
+    try {
+      await appState.removeGuardian();
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('解除家人連結失敗，請稍後再試')));
+    }
   }
 }

@@ -43,6 +43,7 @@
     d('cabin-scene', 'cabin.html', 'cabin', '布置小屋', 'player', 'login', null, 'cloud', '#82'),
     d('focus-desk', 'personal-focus.html', 'cabin', '書桌專注', 'player', 'login', null, 'cloud', '#82', undefined, false),
     d('profile', 'profile.html', 'cabin', '我的名片與角色', 'player', 'login', null, 'cloud', '#82'),
+    d('shared-post', 'shared-post.html', null, '分享動態', 'player', 'public', null, 'static', 'core', undefined, false),
     d('quest-board', 'dashboard.html', 'board', '今日下一步', 'player', 'public', null, 'mixed', '#82', undefined, false),
     d('quest-book', 'quests.html', 'board', '委託冊：每週挑戰', 'player', 'login', null, 'cloud', 'core'),
     d('townsfolk-request', 'quests.html?view=request', 'board', '鎮民的請託', 'player', 'login', null, 'cloud', 'core'),

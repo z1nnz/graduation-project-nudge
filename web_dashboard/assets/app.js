@@ -674,7 +674,10 @@ function bindExtensionTools() {
     );
     toast("目標預覽已更新");
   });
-  guardianTool?.querySelector('[data-action="send-guardian"]')?.addEventListener("click", async () => {
+  guardianTool?.querySelector('[data-action="send-guardian"]')?.addEventListener("click", async event => {
+    const button = event.currentTarget;
+    if (button.disabled) return;
+    button.disabled = true;
     const goal = $('[data-guardian-goal]', guardianTool).value;
     const message = $('[data-guardian-message]', guardianTool).value.trim();
     try {
@@ -683,7 +686,7 @@ function bindExtensionTools() {
     } catch (error) {
       console.error(error);
       toast(error.message || "共同目標送出失敗");
-    }
+    } finally { button.disabled = false; }
   });
 
   if (challengeTool) {
@@ -782,8 +785,25 @@ function bindExtensionTools() {
     saveDemoState("planetBuilding", { building, condition, event });
     toast("星球建築已規劃");
   });
-  planetTool?.querySelector('[data-action="save-planet"]')?.addEventListener("click", () => {
-    toast("已設為下週星球目標");
+  planetTool?.querySelector('[data-action="save-planet"]')?.addEventListener("click", async event => {
+    const button = event.currentTarget;
+    if (button.disabled) return;
+    const uid = window.firebase?.auth().currentUser?.uid;
+    if (!uid || !db) { toast("登入後才能儲存星球目標"); return; }
+    const goal = {
+      building: $('[data-planet-building]', planetTool).value,
+      condition: $('[data-planet-condition]', planetTool).value,
+      event: $('[data-planet-event]', planetTool).value.trim(),
+      updatedAt: new Date().toISOString(),
+    };
+    button.disabled = true;
+    try {
+      await db.collection("users").doc(uid).update({ "webToolsState.planetGoal": goal });
+      if (window.firebase.auth().currentUser?.uid === uid) toast("已設為下週星球目標");
+    } catch (error) {
+      console.warn("Unable to save planet goal", error);
+      toast("星球目標未儲存，請稍後再試");
+    } finally { button.disabled = false; }
   });
 
   const renderSavedList = (selector, key, fallback) => {
@@ -951,10 +971,18 @@ function bindExtensionTools() {
     downloadTextFile("nudge-time-capsule.txt", capsuleText || "請先保存時間膠囊。");
   });
 
-  encouragementTool?.querySelector('[data-action="preview-encouragement"]')?.addEventListener("click", () => {
-    toast("預覽：這是一張溫暖的鼓勵卡。");
-  });
-  encouragementTool?.querySelector('[data-action="send-encouragement"]')?.addEventListener("click", async () => {
+  const previewEncouragement = () => {
+    const type = $('[data-encourage-type]', encouragementTool)?.value || "今天也辛苦了";
+    const msg = $('[data-encourage-message]', encouragementTool)?.value.trim() || "";
+    $('[data-output="encourage-preview"] strong', encouragementTool).textContent = type;
+    $('[data-output="encourage-preview"] p', encouragementTool).textContent = msg;
+    return { type, msg };
+  };
+  encouragementTool?.querySelector('[data-action="preview-encouragement"]')?.addEventListener("click", previewEncouragement);
+  encouragementTool?.querySelector('[data-action="send-encouragement"]')?.addEventListener("click", async event => {
+    const button = event.currentTarget;
+    if (button.disabled) return;
+    button.disabled = true;
     const card = encouragementTool.querySelector('.generated-card');
     if (card) {
       card.classList.add("toss-animation");
@@ -963,15 +991,14 @@ function bindExtensionTools() {
       }, 400);
     }
 
-    const type = $('[data-encourage-type]', encouragementTool)?.value || "今天也辛苦了";
-    const msg = $('[data-encourage-message]', encouragementTool)?.value.trim() || "";
+    const { type, msg } = previewEncouragement();
     try {
       await sendWebFamilyEncouragement(type, msg);
       toast("鼓勵卡已同步到孩子 App");
     } catch (error) {
       console.error(error);
       toast(error.message || "鼓勵卡送出失敗");
-    }
+    } finally { button.disabled = false; }
   });
 
   studyScheduleTool?.addEventListener("submit", async event => {
@@ -1796,6 +1823,8 @@ window.addEventListener("DOMContentLoaded", () => {
   try { bindTilt(); } catch(e){}
   try { bindPresentation(); } catch(e){}
   try { bindExamTemplates(); } catch(e){}
+  bindWebGroupActions();
+  bindWebRelationshipAction("webRelativeBindBtn", "webRelativeIdInput", "請輸入有效的 Nudge ID", sendWebGuardianRequest);
   try { renderCanonicalGroupRanking(); } catch(e){}
   try { renderCanonicalWebGroupMembers(); } catch(e){}
   try { if (window.bindMissions) window.bindMissions(); } catch(e){}
@@ -2297,6 +2326,7 @@ let activeWebGroupChallengeParticipants = [];
 let currentGroupRelationshipOutcome = null;
 let groupLoaded = false;
 let familyLinkSub = null;
+let userDocSub = null;
 let relationshipMembershipSub = null;
 let familyEncouragementSub = null;
 let familyGoalSub = null;
@@ -2712,7 +2742,7 @@ async function recordWebRoomLedgerTransition({
   });
   const result = response?.data;
   if (!result || !["accepted", "settled"].includes(result.status)) {
-    throw new Error("Cloud Ledger 未接受活動房狀態");
+    throw new Error("活動狀態未同步，請稍後再試");
   }
   return result;
 }
@@ -2780,7 +2810,7 @@ window.queueWebTaskLedgerEvent = async ({
   await outbox.enqueue(evidence);
   outbox.flush().then(report => {
     if (report.retryBlocked) {
-      toast("任務狀態已保存，Cloud Ledger 將在連線恢復後重送");
+      toast("任務已暫存，恢復連線後會自動同步");
     }
   }).catch(error => {
     console.warn("Task Activity Ledger flush failed:", error);
@@ -3263,6 +3293,7 @@ function listenToWebRoomInteractions(roomId) {
     window.NudgeChat?.start({
       room: db.collection("rooms").doc(roomId),
       userId,
+      nickname: () => firebase.auth().currentUser?.uid === userId ? currentWebUserData?.nickname : null,
       isOwner: () => activeWebRoom?.ownerId === userId,
       members: () => activeWebRoomMembers,
       notify: toast,
@@ -3512,9 +3543,15 @@ async function removeWebRoomMember(memberId) {
   const batch = db.batch();
   batch.update(roomRef, {
     memberIds: firebase.firestore.FieldValue.arrayRemove(memberId),
+    lastRemovedMemberId: memberId,
     updatedAt: new Date().toISOString(),
   });
   batch.delete(roomRef.collection("members").doc(memberId));
+  if (target.approvalStatus === "approved") {
+    batch.set(roomRef.collection("removed").doc(memberId), {
+      userId: memberId, removedAt: firebase.firestore.FieldValue.serverTimestamp(),
+    });
+  }
   const event = buildWebRoomEvent(
     "system",
     `${target.displayName || "成員"} 已被移出房間`,
@@ -3579,7 +3616,7 @@ function selectWebRoom(roomId, room) {
             renderWebRoomSessionPanel();
           }, error => {
             console.warn("Activity Ledger contribution sync failed:", error);
-            toast("Cloud Ledger 貢獻同步失敗");
+            toast("團體進度同步失敗");
           });
       }
       if (!webRoomMessagesSub || !webRoomEventsSub) {
@@ -4828,6 +4865,38 @@ function initializeFirebaseWeb() {
           const clearWebSession = () => {
             localStorage.removeItem("nudgeWebLoggedIn");
             localStorage.removeItem("nudgeActiveDemoUserId");
+            localStorage.removeItem("nudgeWebTools");
+            localStorage.removeItem("nudgeWebToolsOwner");
+            stopFamilyInteractionListeners();
+            if (incomingRequestsSub) incomingRequestsSub();
+            if (outgoingRequestsSub) outgoingRequestsSub();
+            if (incomingGroupRequestsSub) incomingGroupRequestsSub();
+            incomingRequestsSub = outgoingRequestsSub = incomingGroupRequestsSub = null;
+            currentIncomingRequests = currentOutgoingRequests = currentIncomingGroupRequests = [];
+            if (groupDocSub) groupDocSub();
+            groupDocSub = null;
+            stopGroupPublicationListeners();
+            activeWebGroup = null;
+            activeWebGroups = [];
+            currentWebUserData = null;
+            currentUserTasks = [];
+            currentUserDailySummaries = [];
+            if (familyLinkSub) familyLinkSub();
+            familyLinkSub = null;
+            activeFamilyLink = null;
+            if (relationshipMembershipSub) relationshipMembershipSub();
+            relationshipMembershipSub = null;
+            formalWebMemberships = [];
+            if (webRoomsSub) webRoomsSub();
+            webRoomsSub = null;
+            resetWebRoomState();
+            if (userDocSub) userDocSub();
+            userDocSub = null;
+            $("[data-encourage-list]")?.replaceChildren();
+            $("#profileTimelineFeed")?.replaceChildren();
+            for (const node of $$("#profileMainName, #profileMainSignature, #profileNudgeId, #profileCoinsVal, #profilePlanetsVal, #profileMainAvatar, #profileMiniAvatar, [data-planet-saved]")) {
+              node.textContent = "";
+            }
           };
           const redirectToLogin = () => {
             const currentPath = window.location.pathname;
@@ -4836,6 +4905,9 @@ function initializeFirebaseWeb() {
           };
           const handleUser = (user) => {
             if (user) {
+              const previous = localStorage.getItem("nudgeWebToolsOwner");
+              if (previous !== user.uid) clearWebSession();
+              localStorage.setItem("nudgeWebToolsOwner", user.uid);
               console.log("Authenticated user detected:", user.uid);
               if (!user.isAnonymous) {
                 localStorage.removeItem("nudgePreviewMode");
@@ -4882,9 +4954,6 @@ function initializeFirebaseWeb() {
               return;
             }
             clearWebSession();
-            if (webRoomsSub) webRoomsSub();
-            webRoomsSub = null;
-            resetWebRoomState();
             if (!isPublic()) {
               redirectToLogin();
               return;
@@ -5839,9 +5908,7 @@ function checkPagePermissions(data) {
       if (existingBanner) existingBanner.remove();
 
       if (isGuardianLinkPage) {
-        if (!document.getElementById("webBindingGatedCard")) {
-          showWebRelativeBindingCard(false);
-        }
+        showWebRelativeBindingCard(false);
         showRelativeRequiredBanner();
         // Update descriptions to show role
         const descNode = document.getElementById("webBindingDesc");
@@ -5890,7 +5957,7 @@ function checkPagePermissions(data) {
       } else {
         const descNode = document.getElementById("webBindingDesc");
         if (descNode) {
-          descNode.innerHTML = `🛡️ 您已成功與家人 <strong>${data.webToolsState?.guardianInvite?.relativeId || ''}</strong> 進行親屬綁定！您可以前往「<a href="guardian.html" style="color: #ff9e00; text-decoration: underline;">中心總覽</a>」開始查看自律數據。`;
+          descNode.innerHTML = `🛡️ 您已成功與家人 <strong>${escapeHtml(data.webToolsState?.guardianInvite?.relativeId || '')}</strong> 進行親屬綁定！您可以前往「<a href="guardian.html" style="color: #ff9e00; text-decoration: underline;">中心總覽</a>」開始查看自律數據。`;
         }
         const formNode = document.getElementById("webBindingForm");
         if (formNode) formNode.style.display = "none";
@@ -5935,9 +6002,7 @@ function checkPagePermissions(data) {
 
     if (!hasGroup) {
       if (isGroupsLinkPage) {
-        if (!document.getElementById("webBindingGatedCard")) {
-          showWebGroupBindingCard(false);
-        }
+        showWebGroupBindingCard(false);
         showGroupRequiredBanner();
       } else {
         const isOverviewPage = window.location.pathname.endsWith("groups.html") || window.location.pathname.endsWith("groups");
@@ -6195,6 +6260,7 @@ function checkAndAutoClearWebLinkage(userId) {
 }
 
 function refreshWebBindingCardUI() {
+  renderGroupRequestsList();
   if (document.getElementById("webBindingGatedCard")) {
     renderRequestsList();
   }
@@ -6528,8 +6594,8 @@ function sendWebGuardianRequest(targetNudgeId) {
     return;
   }
 
-  db.collection("users").doc(activeUserId).get().then(mySnap => {
-    if (!mySnap.exists) return;
+  return db.collection("users").doc(activeUserId).get().then(mySnap => {
+    if (!mySnap.exists) throw new Error("請先完成帳號設定");
     const myData = mySnap.data();
     const myNudgeId = myData.myNudgeId || myData.username || "";
     const myNickname = myData.nickname || "使用者";
@@ -6540,7 +6606,7 @@ function sendWebGuardianRequest(targetNudgeId) {
       return;
     }
 
-    db.collection("public_profiles").where("username", "==", targetNudgeIdUpper).limit(1).get().then(querySnap => {
+    return db.collection("public_profiles").where("username", "==", targetNudgeIdUpper).limit(1).get().then(querySnap => {
       if (querySnap.empty) {
         toast("找不到該 Nudge ID 的使用者");
         return;
@@ -6573,7 +6639,7 @@ function sendWebGuardianRequest(targetNudgeId) {
         return;
       }
 
-      db.collection("guardian_requests")
+      return db.collection("guardian_requests")
         .where("senderId", "==", activeUserId)
         .where("receiverId", "==", receiverId)
         .where("status", "==", "pending")
@@ -6584,19 +6650,18 @@ function sendWebGuardianRequest(targetNudgeId) {
             return;
           }
 
-          db.collection("guardian_requests")
+          return db.collection("guardian_requests")
             .where("senderId", "==", receiverId)
             .where("receiverId", "==", activeUserId)
             .where("status", "==", "pending")
             .get()
             .then(incomingCheck => {
               if (!incomingCheck.empty) {
-                approveWebGuardianRequest(incomingCheck.docs[0].id);
-                toast("偵測到對方已發送過申請，已自動為您同意並綁定！ 🎉");
+                toast("對方已送出申請，請在邀請列表回覆");
                 return;
               }
 
-              db.collection("guardian_requests").add({
+              return db.collection("guardian_requests").add({
                 senderId: activeUserId,
                 senderNudgeId: myNudgeId,
                 senderNickname: myNickname,
@@ -6609,14 +6674,12 @@ function sendWebGuardianRequest(targetNudgeId) {
                 updatedAt: new Date().toISOString()
               }).then(() => {
                 toast(`已成功向 ${receiverNudgeId} 發送綁定申請！`);
-              }).catch(err => {
-                console.error(err);
-                toast("發送申請失敗");
+
               });
             });
         });
     });
-  }).catch(err => console.error(err));
+  });
 }
 
 function approveWebGuardianRequest(requestId) {
@@ -6674,7 +6737,7 @@ function approveWebGuardianRequest(requestId) {
 function declineWebGuardianRequest(requestId) {
   if (!db) return;
   db.collection("guardian_requests").doc(requestId).update({
-    status: "cancelled",
+    status: "declined",
     updatedAt: new Date().toISOString()
   }).then(() => {
     toast("已拒絕該綁定申請");
@@ -6687,7 +6750,7 @@ function declineWebGuardianRequest(requestId) {
 function cancelWebGuardianRequest(requestId) {
   if (!db) return;
   db.collection("guardian_requests").doc(requestId).update({
-    status: "declined",
+    status: "cancelled",
     updatedAt: new Date().toISOString()
   }).then(() => {
     toast("已取消綁定申請");
@@ -6758,46 +6821,83 @@ function renderRequestsList() {
   }
 }
 
-function showWebRelativeBindingCard(atTop) {
-  const main = document.querySelector(".main");
-  if (!main || document.getElementById("webBindingGatedCard")) return;
-
-  const cardHtml = `
-    <div id="webBindingGatedCard" class="web-binding-gated-wrapper" style="margin-bottom: 24px;">
-      <h2>🛡️ 親屬帳號連結</h2>
-      <p id="webBindingDesc">您還未與家人進行親屬綁定。請在下方輸入對方的 Nudge ID 發送申請，或在列表處理待同意的申請。連結後即可查看對方專注、睡眠與健康數據。</p>
-
-      <div id="webRequestsContainer" style="margin-bottom: 20px;"></div>
-
-      <div id="webBindingForm" class="web-binding-form">
-        <input type="text" id="webRelativeIdInput" class="web-binding-input" placeholder="輸入對方的 Nudge ID (例如: NDG_XXXXXX)">
-        <button id="webRelativeBindBtn" class="role-gatekeeper-btn" style="width: 100%;">發送綁定申請</button>
-      </div>
-    </div>
-  `;
-
-  if (atTop) {
-    // Insert at the very top of main, before any existing sections
-    const firstSection = main.querySelector("section, .page-section, div:not(.hero)");
-    if (firstSection) {
-      firstSection.insertAdjacentHTML("beforebegin", cardHtml);
-    } else {
-      main.insertAdjacentHTML("afterbegin", cardHtml);
-    }
-  } else {
-    main.insertAdjacentHTML("beforeend", cardHtml);
-  }
-
-  document.getElementById("webRelativeBindBtn")?.addEventListener("click", () => {
-    const relativeInput = document.getElementById("webRelativeIdInput");
-    const relativeId = relativeInput ? relativeInput.value.trim() : "";
-    if (!relativeId) {
-      toast("請輸入有效的 Nudge ID");
+function bindWebRelationshipAction(buttonId, inputId, requiredMessage, action) {
+  const button = document.getElementById(buttonId);
+  if (!button || button.dataset.relationshipBound) return;
+  button.dataset.relationshipBound = "1";
+  button.addEventListener("click", async () => {
+    if (button.disabled) return;
+    const input = document.getElementById(inputId);
+    const value = input?.value.trim();
+    if (!value) {
+      toast(requiredMessage);
+      input?.focus();
       return;
     }
-    sendWebGuardianRequest(relativeId);
+    const userId = typeof firebase !== "undefined" && firebase.auth().currentUser?.uid;
+    if (!userId || !db) {
+      toast("請先登入");
+      return;
+    }
+    button.disabled = true;
+    try {
+      await action(value, userId);
+    } catch (error) {
+      console.error(error);
+      toast(error.code ? "操作失敗，請稍後再試" : error.message || "操作失敗，請稍後再試");
+    } finally {
+      button.disabled = false;
+    }
   });
+}
 
+function bindWebGroupActions(suffix = "") {
+  bindWebRelationshipAction("webGroupCreateBtn" + suffix, "webGroupNameInput" + suffix, "請輸入有效的團體名稱", async (name, userId) => {
+    const groupId = await createCanonicalWebGroup(userId, name);
+    toast(`已建立「${name}」，團體 ID 為 ${groupId}`);
+  });
+  bindWebRelationshipAction("webGroupJoinBtn" + suffix, "webGroupIdInput" + suffix, "請輸入有效的團體 ID", async (groupId, userId) => {
+    const group = await joinCanonicalWebGroup(userId, groupId.toUpperCase());
+    toast(`已加入「${group.groupName}」`);
+  });
+}
+
+function showWebRelativeBindingCard(atTop) {
+  const main = document.querySelector(".main");
+  if (!main) return;
+
+  if (!document.getElementById("webBindingGatedCard")) {
+
+    const cardHtml = `
+      <div id="webBindingGatedCard" class="web-binding-gated-wrapper" style="margin-bottom: 24px;">
+        <h2>🛡️ 親屬帳號連結</h2>
+        <p id="webBindingDesc">您還未與家人進行親屬綁定。請在下方輸入對方的 Nudge ID 發送申請，或在列表處理待同意的申請。連結後即可查看對方專注、睡眠與健康數據。</p>
+
+        <div id="webRequestsContainer" style="margin-bottom: 20px;"></div>
+
+        <div id="webBindingForm" class="web-binding-form">
+          <label for="webRelativeIdInput">親屬的 Nudge ID</label>
+          <input type="text" id="webRelativeIdInput" autocapitalize="characters" spellcheck="false" class="web-binding-input" placeholder="輸入對方的 Nudge ID (例如: NDG_XXXXXX)">
+          <button id="webRelativeBindBtn" class="role-gatekeeper-btn" style="width: 100%;">發送綁定申請</button>
+        </div>
+      </div>
+    `;
+
+    if (atTop) {
+      // Insert at the very top of main, before any existing sections
+      const firstSection = main.querySelector("section, .page-section, div:not(.hero)");
+      if (firstSection) {
+        firstSection.insertAdjacentHTML("beforebegin", cardHtml);
+      } else {
+        main.insertAdjacentHTML("afterbegin", cardHtml);
+      }
+    } else {
+      main.insertAdjacentHTML("beforeend", cardHtml);
+    }
+
+  }
+
+  bindWebRelationshipAction("webRelativeBindBtn", "webRelativeIdInput", "請輸入有效的 Nudge ID", sendWebGuardianRequest);
   renderRequestsList();
 }
 
@@ -6809,7 +6909,7 @@ function showGuardianLinkedBanner(data) {
   banner.id = "webGuardianLinkedBanner";
   banner.style.cssText = "background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.3); border-radius: 16px; padding: 16px 24px; margin-bottom: 24px; display: flex; align-items: center; gap: 16px; justify-content: space-between;";
   banner.innerHTML = `
-    <div><span style="font-size: 18px; margin-right: 10px;">✅</span><strong style="color: #10b981;">已與 ${relativeId} 連結</strong><span style="color: var(--muted); font-size: 13px; margin-left: 12px;">共同目標與鼓勵已啟用；可見資料依孩子同意範圍</span></div>
+    <div><span style="font-size: 18px; margin-right: 10px;">✅</span><strong style="color: #10b981;">已與 ${escapeHtml(relativeId)} 連結</strong><span style="color: var(--muted); font-size: 13px; margin-left: 12px;">共同目標與鼓勵已啟用；可見資料依孩子同意範圍</span></div>
     <button onclick="unlinkWebGuardian()" style="background: transparent; border: 1px solid #ef4444; color: #ef4444; border-radius: 10px; padding: 6px 14px; font-weight: 700; cursor: pointer; font-size: 13px;">解除親屬連結</button>
   `;
   const firstSection = main.querySelector("section, .page-section");
@@ -6821,35 +6921,50 @@ function showGuardianLinkedBanner(data) {
 }
 
 async function unlinkWebGuardian() {
-  const userId = localStorage.getItem("nudgeActiveDemoUserId");
+  const userId = window.firebase?.auth().currentUser?.uid;
   if (!db || !userId) {
     toast("請先登入再解除親屬連結");
     return;
   }
   if (!window.confirm("確定解除親屬連結？雙方將停止共享陪伴資料。")) return;
   try {
-    if (activeFamilyLink) {
+    let link = activeFamilyLink;
+    if (!link) {
+      const links = await db.collection("family_links")
+        .where("participantIds", "array-contains", userId).get();
+      const active = links.docs.filter(doc => doc.data().status === "active");
+      if (active.length > 1) {
+        toast("請先選擇要解除的家人連結");
+        return;
+      }
+      if (active.length === 1) link = { ...active[0].data(), id: active[0].id };
+    }
+    if (link) {
+      const inviteRef = db.collection("guardian_requests").doc(link.id);
+      const invite = await inviteRef.get().catch(error => {
+        if (error.code !== "permission-denied" && error.code !== "not-found") throw error;
+        return null;
+      });
       const batch = db.batch();
       const now = new Date().toISOString();
-      batch.update(db.collection("family_links").doc(activeFamilyLink.id), {
+      batch.update(db.collection("family_links").doc(link.id), {
         status: "ended",
         endedBy: userId,
         endedAt: now,
         updatedAt: now,
       });
-      batch.update(
-        db.collection("guardian_requests").doc(activeFamilyLink.id),
-        { status: "ended", updatedAt: now },
-      );
-      [activeFamilyLink.guardianId, activeFamilyLink.childId].forEach(
+      if (invite?.exists && invite.data().status === "accepted") {
+        batch.update(inviteRef, { status: "ended", updatedAt: now });
+      }
+      [link.guardianId, link.childId].forEach(
         participantId => {
           const membership = buildWebRelationshipMembership({
             scopeType: "family",
-            scopeId: activeFamilyLink.id,
-            scopeName: `家庭連結 ${activeFamilyLink.id.slice(-8)}`,
+            scopeId: link.id,
+            scopeName: `家庭連結 ${link.id.slice(-8)}`,
             userId: participantId,
             role:
-              participantId === activeFamilyLink.guardianId
+              participantId === link.guardianId
                 ? "guardian"
                 : "child",
             status: "ended",
@@ -6880,12 +6995,13 @@ async function unlinkWebGuardian() {
       db.collection("guardian_requests").where("senderId", "==", userId).get()
     ]);
     const batch = db.batch();
-    const requestIds = new Set();
-    [...incoming.docs, ...outgoing.docs].forEach(doc => {
-      if (requestIds.has(doc.id)) return;
-      requestIds.add(doc.id);
-      batch.delete(doc.ref);
-    });
+    const now = new Date().toISOString();
+    for (const invite of incoming.docs) {
+      if (invite.data().status === "pending") batch.update(invite.ref, { status: "declined", updatedAt: now });
+    }
+    for (const invite of outgoing.docs) {
+      if (invite.data().status === "pending") batch.update(invite.ref, { status: "cancelled", updatedAt: now });
+    }
     batch.update(db.collection("users").doc(userId), {
       "webToolsState.guardianInvite": firebase.firestore.FieldValue.delete(),
       "webToolsState.guardianInviteStatus": firebase.firestore.FieldValue.delete(),
@@ -7059,6 +7175,10 @@ async function createCanonicalWebGroup(userId, name) {
 async function joinCanonicalWebGroup(userId, groupIdInput, requestId = null) {
   const groupId = String(groupIdInput || "").trim().toUpperCase();
   if (!groupId) throw new Error("團體 ID 不可空白");
+  const invitations = db.collection("group_requests");
+  const inviteId = requestId || (await invitations
+    .where("receiverId", "==", userId).where("groupId", "==", groupId)
+    .where("status", "==", "pending").limit(1).get()).docs[0]?.id;
   const result = await db.runTransaction(async transaction => {
     const groupRef = db.collection("groups").doc(groupId);
     const groupSnapshot = await transaction.get(groupRef);
@@ -7066,9 +7186,18 @@ async function joinCanonicalWebGroup(userId, groupIdInput, requestId = null) {
     const group = groupSnapshot.data();
     if (group.status !== "active") throw new Error("此團體目前無法加入");
     if (!group.name) throw new Error("團體資料不完整");
+    if (group.memberIds.includes(userId)) return { groupId, groupName: group.name };
+    if (!inviteId) throw new Error("請先取得團體管理者的邀請");
+    const inviteRef = invitations.doc(inviteId);
+    const invite = (await transaction.get(inviteRef)).data();
+    if (invite?.status !== "pending" || invite.groupId !== groupId ||
+        invite.senderId !== group.ownerId || invite.receiverId !== userId) {
+      throw new Error("這則團體邀請已失效");
+    }
     const now = new Date().toISOString();
     transaction.update(groupRef, {
       memberIds: firebase.firestore.FieldValue.arrayUnion(userId),
+      lastMembershipChange: { type: "member_joined", memberId: userId, requestId: inviteId, by: userId, at: now },
       updatedAt: now
     });
     const membership = buildWebRelationshipMembership({
@@ -7084,12 +7213,7 @@ async function joinCanonicalWebGroup(userId, groupIdInput, requestId = null) {
       membership,
       { merge: true },
     );
-    if (requestId) {
-      transaction.update(db.collection("group_requests").doc(requestId), {
-        status: "accepted",
-        updatedAt: now
-      });
-    }
+    transaction.update(inviteRef, { status: "accepted", updatedAt: now });
     return { groupId, groupName: group.name };
   });
   localStorage.setItem(relationshipSelectionKey("group", userId), groupId);
@@ -7278,7 +7402,7 @@ async function ensureCanonicalWebMembership(userId, userData) {
   const groupSnapshot = await groupRef.get();
   if (!groupSnapshot.exists || groupSnapshot.data().status !== "active") return;
   const group = { id: groupSnapshot.id, ...groupSnapshot.data() };
-  const memberIds = group.memberIds || [];
+  if (!Array.isArray(group.memberIds) || !group.memberIds.includes(userId)) return;
   const now = new Date().toISOString();
   const membership = buildWebRelationshipMembership({
     scopeType: "group",
@@ -7289,12 +7413,6 @@ async function ensureCanonicalWebMembership(userId, userData) {
     now,
   });
   const batch = db.batch();
-  if (!memberIds.includes(userId)) {
-    batch.update(groupRef, {
-      memberIds: firebase.firestore.FieldValue.arrayUnion(userId),
-      updatedAt: now,
-    });
-  }
   batch.set(
     db.collection("relationship_memberships").doc(membership.membershipId),
     membership,
@@ -7305,69 +7423,42 @@ async function ensureCanonicalWebMembership(userId, userData) {
 
 function showWebGroupBindingCard(atTop) {
   const main = document.querySelector(".main");
-  if (!main || document.getElementById("webBindingGatedCard")) return;
+  if (!main) return;
 
-  const cardHtml = `
-    <div id="webBindingGatedCard" class="web-binding-gated-wrapper" style="margin-bottom: 24px;">
-      <h2>👥 團體自律組織連結</h2>
-      <p>請先創建新的自律團體（獲取最高房主權限並生成團體 ID），或輸入已有組織 ID 加入，以解鎖專注挑戰、共同目標等功能：</p>
-      <div class="web-binding-form" style="margin-bottom: 24px; border-bottom: 1px dashed rgba(255,255,255,0.1); padding-bottom: 24px;">
-        <input type="text" id="webGroupNameInput" class="web-binding-input" placeholder="輸入要創建的團體名稱 (例如: 皇家自律班)">
-        <button id="webGroupCreateBtn" class="role-gatekeeper-btn" style="width: 100%;">創建新團體並獲取房主權限</button>
-      </div>
-      <div class="web-binding-form">
-        <input type="text" id="webGroupIdInput" class="web-binding-input" placeholder="輸入已有團體組織 ID (格式如: GRP-88921)">
-        <button id="webGroupJoinBtn" class="role-gatekeeper-btn" style="width: 100%; background: transparent; border: 1px solid var(--page-accent); color: var(--page-accent);">輸入 ID 連結並加入</button>
-      </div>
-    </div>
-  `;
+  if (!document.getElementById("webBindingGatedCard")) {
 
-  if (atTop) {
-    const firstSection = main.querySelector("section, .page-section, div:not(.hero)");
-    if (firstSection) {
-      firstSection.insertAdjacentHTML("beforebegin", cardHtml);
+    const cardHtml = `
+      <div id="webBindingGatedCard" class="web-binding-gated-wrapper" style="margin-bottom: 24px;">
+        <h2>👥 團體自律組織連結</h2>
+        <p>請先創建新的自律團體（獲取最高房主權限並生成團體 ID），或輸入已有組織 ID 加入，以解鎖專注挑戰、共同目標等功能：</p>
+        <div class="web-binding-form" style="margin-bottom: 24px; border-bottom: 1px dashed rgba(255,255,255,0.1); padding-bottom: 24px;">
+          <label for="webGroupNameInput">團體名稱</label>
+          <input type="text" id="webGroupNameInput" class="web-binding-input" placeholder="輸入要創建的團體名稱 (例如: 皇家自律班)">
+          <button id="webGroupCreateBtn" class="role-gatekeeper-btn" style="width: 100%;">創建新團體並獲取房主權限</button>
+        </div>
+        <div class="web-binding-form">
+          <label for="webGroupIdInput">團體 ID</label>
+          <input type="text" id="webGroupIdInput" class="web-binding-input" placeholder="輸入已有團體組織 ID (格式如: GRP-88921)">
+          <button id="webGroupJoinBtn" class="role-gatekeeper-btn" style="width: 100%; background: transparent; border: 1px solid var(--page-accent); color: var(--page-accent);">輸入 ID 連結並加入</button>
+        </div>
+      </div>
+    `;
+
+    if (atTop) {
+      const firstSection = main.querySelector("section, .page-section, div:not(.hero)");
+      if (firstSection) {
+        firstSection.insertAdjacentHTML("beforebegin", cardHtml);
+      } else {
+        main.insertAdjacentHTML("afterbegin", cardHtml);
+      }
     } else {
-      main.insertAdjacentHTML("afterbegin", cardHtml);
+      main.insertAdjacentHTML("beforeend", cardHtml);
     }
-  } else {
-    main.insertAdjacentHTML("beforeend", cardHtml);
+
   }
 
-  document.getElementById("webGroupCreateBtn")?.addEventListener("click", () => {
-    const nameInput = document.getElementById("webGroupNameInput");
-    const name = nameInput ? nameInput.value.trim() : "";
-    if (!name) {
-      toast("請輸入有效的團體名稱");
-      return;
-    }
-    const activeUserId = localStorage.getItem("nudgeActiveDemoUserId") || "an_nudge";
-    if (activeUserId && typeof db !== "undefined") {
-      createCanonicalWebGroup(activeUserId, name).then((groupId) => {
-        toast(`成功創建「${name}」團體，ID：${groupId}！ 🚀`);
-      }).catch(err => {
-        console.error("創建團體失敗：", err);
-        toast("操作失敗，請稍後再試");
-      });
-    }
-  });
-
-  document.getElementById("webGroupJoinBtn")?.addEventListener("click", () => {
-    const groupInput = document.getElementById("webGroupIdInput");
-    const groupId = groupInput ? groupInput.value.trim().toUpperCase() : "";
-    if (!groupId) {
-      toast("請輸入有效的團體 ID");
-      return;
-    }
-    const activeUserId = localStorage.getItem("nudgeActiveDemoUserId") || "an_nudge";
-    if (activeUserId && typeof db !== "undefined") {
-      joinCanonicalWebGroup(activeUserId, groupId).then((group) => {
-        toast(`已成功加入「${group.groupName}」！ 🎯`);
-      }).catch(err => {
-        console.error("加入團體失敗：", err);
-        toast("操作失敗，請稍後再試");
-      });
-    }
-  });
+  bindWebGroupActions();
+  renderGroupRequestsList();
 }
 
 function renderWebGroupInfo(data) {
@@ -7438,7 +7529,8 @@ function renderWebGroupCreationPage(data) {
           <h2>👥 創建您的自律組織</h2>
           <p>輸入要建立的團隊名稱。系統將為您生成唯一的團隊 ID。您可以在手機 App 端輸入該 ID 加入此團隊並進行同步。</p>
           <div class="web-binding-form" style="margin-top: 20px;">
-            <input type="text" id="webGroupNameInputPage" class="web-binding-input" placeholder="例如: 皇家自律班" style="margin-bottom: 12px; width: 100%; max-width: 400px; display: block;">
+            <label for="webGroupNameInputPage">團體名稱</label>
+        <input type="text" id="webGroupNameInputPage" class="web-binding-input" placeholder="例如: 皇家自律班" style="margin-bottom: 12px; width: 100%; max-width: 400px; display: block;">
             <button id="webGroupCreateBtnPage" class="button primary" style="padding: 10px 20px; font-weight: 700; cursor: pointer;">創建新團體並獲取房主權限</button>
           </div>
         </div>
@@ -7447,7 +7539,8 @@ function renderWebGroupCreationPage(data) {
           <h2>🔗 加入已有團隊</h2>
           <p>輸入其他房主建立的組織 ID，加入其組織並進行同步。</p>
           <div class="web-binding-form" style="margin-top: 20px;">
-            <input type="text" id="webGroupIdInputPage" class="web-binding-input" placeholder="格式如: GRP-88921" style="margin-bottom: 12px; width: 100%; max-width: 400px; display: block;">
+            <label for="webGroupIdInputPage">團體 ID</label>
+        <input type="text" id="webGroupIdInputPage" class="web-binding-input" placeholder="格式如: GRP-88921" style="margin-bottom: 12px; width: 100%; max-width: 400px; display: block;">
             <button id="webGroupJoinBtnPage" class="button ghost" style="padding: 10px 20px; font-weight: 700; cursor: pointer;">輸入 ID 連結並加入</button>
           </div>
           <div id="webGroupRequestsContainer"></div>
@@ -7455,43 +7548,7 @@ function renderWebGroupCreationPage(data) {
       </div>
     `;
 
-    document.getElementById("webGroupCreateBtnPage")?.addEventListener("click", () => {
-      const nameInput = document.getElementById("webGroupNameInputPage");
-      const name = nameInput ? nameInput.value.trim() : "";
-      if (!name) {
-        toast("請輸入有效的團體名稱");
-        return;
-      }
-      const activeUserId = localStorage.getItem("nudgeActiveDemoUserId") || "an_nudge";
-      if (activeUserId && typeof db !== "undefined") {
-        createCanonicalWebGroup(activeUserId, name).then((groupId) => {
-          toast(`成功創建「${name}」團體，ID：${groupId}！ 🚀`);
-          window.location.reload();
-        }).catch(err => {
-          console.error("創建團體失敗：", err);
-          toast("操作失敗，請稍後再試");
-        });
-      }
-    });
-
-    document.getElementById("webGroupJoinBtnPage")?.addEventListener("click", () => {
-      const groupInput = document.getElementById("webGroupIdInputPage");
-      const groupId = groupInput ? groupInput.value.trim().toUpperCase() : "";
-      if (!groupId) {
-        toast("請輸入有效的團體 ID");
-        return;
-      }
-      const activeUserId = localStorage.getItem("nudgeActiveDemoUserId") || "an_nudge";
-      if (activeUserId && typeof db !== "undefined") {
-        joinCanonicalWebGroup(activeUserId, groupId).then((group) => {
-          toast(`已成功加入「${group.groupName}」！ 🎯`);
-          window.location.reload();
-        }).catch(err => {
-          console.error("加入團體失敗：", err);
-          toast("操作失敗，請稍後再試");
-        });
-      }
-    });
+    bindWebGroupActions("Page");
 
     renderGroupRequestsList();
     return;
@@ -7973,104 +8030,63 @@ function formatDate(date) {
   return `${y}-${m}-${d}`;
 }
 
-function getMonday5AMOfThisWeek(date) {
-  const day = date.getDay(); // 0 is Sunday, 1 is Monday, ..., 6 is Saturday
-  const weekday = day === 0 ? 7 : day;
-  const daysToSubtract = weekday - 1;
-  const monday = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-  monday.setDate(monday.getDate() - daysToSubtract);
-  return new Date(monday.getFullYear(), monday.getMonth(), monday.getDate(), 5, 0, 0);
+function calculateWeeklyPlanetSettlement(data, now = new Date()) {
+  const dayMillis = 86400000;
+  const weekMillis = 7 * dayMillis;
+  const dayKey = time => new Date(time).toISOString().slice(0, 10);
+  const monday = (day) => {
+    const midnight = Date.parse(day + "T00:00:00Z");
+    return midnight - ((new Date(midnight).getUTCDay() + 6) % 7) * dayMillis;
+  };
+  // Taipei's calendar is UTC+8 and Nudge rolls over at 05:00.
+  const target = monday(dayKey(now.getTime() + 3 * 3600000)) - weekMillis;
+  const summaries = new Map((data.dailySummaries || []).map(summary => [summary.date, summary]));
+  const first = [...summaries.keys()].filter(key => typeof key === "string").sort()[0];
+  const last = Date.parse((data.lastSettledWeekMonday || "") + "T00:00:00Z");
+  let earned = data.weeklyPlanetEarned === true;
+  const revisit = last === target && !earned;
+  let week = Number.isFinite(last)
+    ? (revisit ? last : last + weekMillis)
+    : (first && Number.isFinite(monday(first)) ? monday(first) : target);
+  const pool = ["綠洲星球", "熔岩星球", "冰雪星球", "沙漠星球", "水晶星球", "暗物質星球"];
+  const unlocked = Array.isArray(data.unlockedPlanets) && data.unlockedPlanets.length
+    ? [...data.unlockedPlanets]
+    : ["新手星球", ...pool.slice(0, Math.max(0, Number(data.planetCount) || 0))];
+  let settled;
+  for (; week <= target; week += weekMillis) {
+    let completed = 0, total = 0;
+    for (let i = 0; i < 7; i++) {
+      const summary = summaries.get(dayKey(week + i * dayMillis));
+      completed += Number(summary?.completedTasks) || 0;
+      total += Number(summary?.totalTasks) || 0;
+    }
+    earned = total > 0 && completed / total >= 0.7;
+    if (revisit && !earned) return null;
+    if (earned) {
+      const next = pool.find(planet => !unlocked.includes(planet));
+      if (next) unlocked.push(next);
+    }
+    settled = dayKey(week);
+  }
+  if (!settled) return null;
+  return {
+    planetCount: Math.max(0, unlocked.length - 1),
+    unlockedPlanets: unlocked,
+    weeklyPlanetEarned: earned,
+    lastSettledWeekMonday: settled,
+  };
 }
 
-function calculateWeeklyTaskCompletionRateWeb(weekStartMonday, dailySummaries) {
-  let completed = 0;
-  let total = 0;
-  for (let i = 0; i < 7; i++) {
-    const curDate = new Date(weekStartMonday.getTime());
-    curDate.setDate(curDate.getDate() + i);
-    const dateStr = formatDate(curDate);
-    const summary = dailySummaries.find(s => s.date === dateStr);
-    if (summary) {
-      completed += (summary.completedTasks || 0);
-      total += (summary.totalTasks || 0);
-    }
-  }
-  if (total === 0) return 0.0;
-  return (completed / total) * 100.0;
+function checkWeeklyPlanetSettlementWeb(data, userId) {
+  if (!db || !userId || !calculateWeeklyPlanetSettlement(data)) return;
+  const ref = db.collection("users").doc(userId);
+  db.runTransaction(async transaction => {
+    const snapshot = await transaction.get(ref);
+    if (!snapshot.exists || firebase.auth().currentUser?.uid !== userId) return;
+    const settlement = calculateWeeklyPlanetSettlement(snapshot.data());
+    if (settlement) transaction.update(ref, settlement);
+  }).catch(error => console.error("Weekly planet settlement failed", error));
 }
-
-function checkWeeklyPlanetSettlementWeb(data, activeUserId) {
-  if (!db || !activeUserId) return;
-  const now = new Date();
-  const currentMonday5AM = getMonday5AMOfThisWeek(now);
-
-  // The target completed settlement Monday is the last Monday 5:00 AM before now
-  const targetSettlementMonday = now < currentMonday5AM
-      ? new Date(currentMonday5AM.getTime() - 7 * 24 * 60 * 60 * 1000)
-      : currentMonday5AM;
-
-  let nextWeekStartMonday;
-  const lastSettledStr = data.lastSettledWeekMonday;
-  const dailySummaries = data.dailySummaries || [];
-
-  if (!lastSettledStr) {
-    if (dailySummaries.length > 0) {
-      const sorted = [...dailySummaries].sort((a, b) => a.date.localeCompare(b.date));
-      const firstParts = sorted[0].date.split('-');
-      const firstDate = new Date(parseInt(firstParts[0]), parseInt(firstParts[1]) - 1, parseInt(firstParts[2]));
-      nextWeekStartMonday = getMonday5AMOfThisWeek(firstDate);
-    } else {
-      nextWeekStartMonday = new Date(getMonday5AMOfThisWeek(now).getTime() - 7 * 24 * 60 * 60 * 1000);
-    }
-  } else {
-    const lastParts = lastSettledStr.split('-');
-    const lastSettled = new Date(parseInt(lastParts[0]), parseInt(lastParts[1]) - 1, parseInt(lastParts[2]), 5, 0, 0);
-    nextWeekStartMonday = new Date(lastSettled.getTime() + 7 * 24 * 60 * 60 * 1000);
-  }
-
-  let changed = false;
-  let planetCount = typeof data.planetCount === 'number' ? data.planetCount : 0;
-  let unlockedPlanets = data.unlockedPlanets || ["新手星球"];
-  let weeklyPlanetEarned = data.weeklyPlanetEarned || false;
-  let lastSettledWeekMonday = lastSettledStr || "";
-
-  while (nextWeekStartMonday < targetSettlementMonday || nextWeekStartMonday.getTime() === targetSettlementMonday.getTime()) {
-    const weeklyRate = calculateWeeklyTaskCompletionRateWeb(nextWeekStartMonday, dailySummaries);
-    if (weeklyRate >= 70.0) {
-      planetCount += 1;
-      weeklyPlanetEarned = true;
-
-      const planetsPool = ["綠洲星球", "熔岩星球", "冰雪星球", "沙漠星球", "水晶星球", "暗物質星球"];
-      const available = planetsPool.filter(p => !unlockedPlanets.includes(p));
-      if (available.length > 0) {
-        const randomPlanet = available[Math.floor(Math.random() * available.length)];
-        unlockedPlanets.push(randomPlanet);
-      }
-    } else {
-      weeklyPlanetEarned = false;
-    }
-
-    lastSettledWeekMonday = formatDate(nextWeekStartMonday);
-    changed = true;
-
-    nextWeekStartMonday.setDate(nextWeekStartMonday.getDate() + 7);
-  }
-
-  if (changed) {
-    db.collection("users").doc(activeUserId).update({
-      planetCount: planetCount,
-      unlockedPlanets: unlockedPlanets,
-      weeklyPlanetEarned: weeklyPlanetEarned,
-      lastSettledWeekMonday: lastSettledWeekMonday,
-      updatedAt: new Date().toISOString()
-    }).then(() => {
-      console.log("Weekly settlement executed on web successfully.");
-    }).catch(err => {
-      console.error("Failed to update settlement on web:", err);
-    });
-  }
-}
-
 function updateLitPlanets(planetCount) {
   for (let i = 1; i <= 12; i++) {
     const sat = document.querySelector(".mission-satellite.s" + i);
@@ -8324,7 +8340,9 @@ function listenToUser(userId) {
       });
     }
   }
-  db.collection("users").doc(userId).onSnapshot((docSnap) => {
+  if (userDocSub) userDocSub();
+  userDocSub = db.collection("users").doc(userId).onSnapshot((docSnap) => {
+    if (firebase.auth().currentUser?.uid !== userId) return;
     if (!docSnap.exists) {
       // Create a default user document in Firestore!
       const defaultData = {
@@ -8497,6 +8515,10 @@ function listenToUser(userId) {
     // 📡 Web端自動偵測並同步來自手機 App 建立的膠囊、信件、家長狀態等
     let store = JSON.parse(localStorage.getItem("nudgeWebTools") || "{}");
     let changed = false;
+    const planetGoal = data.webToolsState?.planetGoal;
+    const savedGoal = $("[data-planet-saved]");
+    if (savedGoal) savedGoal.textContent = planetGoal
+      ? `下週目標：${planetGoal.building} · ${planetGoal.condition}` : "";
     if (data.webToolsState) {
       for (const k in data.webToolsState) {
         if (k === "challenge" || k === "template") continue;
@@ -8589,7 +8611,7 @@ window.bindFirestoreMissions = function(tasks) {
             <div class="energy-bar" style="width: ${done ? '100%' : '60%'}; background: ${done ? '#00ffcc' : '#f59e0b'};"></div>
           </div>
           <div class="mission-actions" style="display: flex; align-items: center; gap: 8px;">
-            <span style="font-size: 11px; color: ${done ? '#00ffcc' : 'rgba(255,255,255,0.4)'}; font-weight: 700;">
+            <span style="font-size: 14px; color: inherit; font-weight: 700;">
               ${done ? '✅ 已同步完成' : isDeadlineTask && !deadlineReady ? '📅 尚未到驗收日' : '⏳ 行動中'}
             </span>
             <button class="cyber-btn delete-mission-btn" data-task-id="${escapeHtml(taskId)}" style="font-size: 10px; padding: 2px 6px; border-color: rgba(239, 68, 68, 0.4); color: #ef4444; background: transparent; cursor: pointer; border-radius: 4px; box-shadow: none;">刪除</button>
@@ -8678,14 +8700,18 @@ window.bindFirestoreMissions = function(tasks) {
 
       if (confirm("確定要刪除此自律任務並同步至手機端嗎？")) {
         const docRef = db.collection("users").doc(activeUserId);
-        docRef.get().then((docSnap) => {
+        db.runTransaction(async transaction => {
+          const docSnap = await transaction.get(docRef);
           if (!docSnap.exists) return;
           const data = docSnap.data();
           const currentTasks = data.tasks || [];
           const updatedTasks = currentTasks.filter(t => t.id !== taskId);
-          docRef.update({ tasks: updatedTasks }).then(() => {
-            toast("任務已成功刪除並同步至手機！");
-          });
+          if (updatedTasks.length !== currentTasks.length) transaction.update(docRef, { tasks: updatedTasks });
+        }).then(() => {
+          toast("任務已刪除");
+        }).catch(error => {
+          console.warn("Task deletion failed", error);
+          toast("任務未刪除，請稍後再試");
         });
       }
     });
@@ -9508,16 +9534,17 @@ function renderWebProfilePage(data, isFriend, friendUid) {
     let allPosts = [];
 
     dailySummaries.forEach((summary, idx) => {
-      if (summary.isDeleted) return;
+      const post = { ...summary, ...data.dailyPostMetadata?.[summary.date] };
+      if (post.isDeleted) return;
       allPosts.push({
         id: summary.date,
         isWelcome: false,
         timestamp: new Date(summary.date).getTime() || 0,
         dateStr: summary.date || `第 ${dailySummaries.length - idx} 天`,
-        content: summary.customText || getSummaryText(summary),
-        likes: summary.likes || 0,
-        likedBy: summary.likedBy || [],
-        comments: summary.comments || [],
+        content: post.customText || getSummaryText(summary),
+        likes: post.likes || 0,
+        likedBy: post.likedBy || [],
+        comments: post.comments || [],
         metrics: {
           focusMin: summary.focusMinutes || 0,
           sleepHr: summary.sleepHours || 0,
@@ -9650,7 +9677,7 @@ function renderWebProfilePage(data, isFriend, friendUid) {
             <div class="fb-post-feedback-actions">
               <button class="fb-post-action-btn" style="${likeBtnStyle}" onclick="window.toggleLikePost(${postIdArg}, ${postFlags})">${likeBtnText}</button>
               <button class="fb-post-action-btn" onclick="window.addCommentToPost(${postIdArg}, ${postFlags})">💬 留言</button>
-              <button class="fb-post-action-btn" onclick="window.sharePost(${postIdArg})">↪️ 分享</button>
+              <button class="fb-post-action-btn" onclick="window.sharePost(${postIdArg})">↪️ 分享文字</button>
             </div>
             ${commentsHtml}
           </article>
