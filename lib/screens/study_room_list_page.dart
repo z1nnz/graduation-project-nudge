@@ -2619,74 +2619,87 @@ class _StudyRoomCard extends StatelessWidget {
             onTap: isJoining ? null : onTap,
             child: Padding(
               padding: const EdgeInsets.fromLTRB(36, 36, 36, 12),
-              child: GamePanel(
-                padding: const EdgeInsets.all(8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: 6,
-                      children: [
-                        Icon(roomTypeIcon, size: 18, color: palette.ink),
-                        Text(
-                          room.name,
-                          style: const TextStyle(
-                            fontFamily: 'Cubic11',
-                            fontSize: 18,
+              // The floor art is busy behind the text; give the card the
+              // theme's panel colour so every line stays readable.
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: palette.panel.withValues(alpha: 0.94),
+                  border: Border.all(color: palette.panelBorder, width: 2),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: GamePanel(
+                  padding: const EdgeInsets.all(8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 6,
+                        children: [
+                          Icon(roomTypeIcon, size: 18, color: palette.ink),
+                          Text(
+                            room.name,
+                            style: const TextStyle(
+                              fontFamily: 'Cubic11',
+                              fontSize: 18,
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                    Text(
-                      [
-                        roomTypeLabel,
-                        capacity,
-                        voice,
-                        if (occupancy.isNotEmpty) occupancy,
-                      ].join(' · '),
-                      style: const TextStyle(fontSize: 14),
-                    ),
-                    if (isJoining)
-                      const LinearProgressIndicator(semanticsLabel: '正在加入自律房'),
-                    if (room.description.isNotEmpty)
-                      Text(
-                        room.description,
-                        style: const TextStyle(fontSize: 14),
+                        ],
                       ),
-                    if (room.password.isNotEmpty ||
-                        room.joinMode == StudyRoomJoinMode.approval ||
-                        pendingCount > 0)
                       Text(
                         [
-                          if (room.password.isNotEmpty) '密碼房',
-                          if (room.joinMode == StudyRoomJoinMode.approval)
-                            '需審核',
-                          if (pendingCount > 0) '有待審核的成員',
+                          roomTypeLabel,
+                          capacity,
+                          voice,
+                          if (occupancy.isNotEmpty) occupancy,
                         ].join(' · '),
                         style: const TextStyle(fontSize: 14),
                       ),
-                    if (tags.isNotEmpty)
+                      if (isJoining)
+                        const LinearProgressIndicator(
+                          semanticsLabel: '正在加入自律房',
+                        ),
+                      if (room.description.isNotEmpty)
+                        Text(
+                          room.description,
+                          style: const TextStyle(fontSize: 14),
+                        ),
+                      if (room.password.isNotEmpty ||
+                          room.joinMode == StudyRoomJoinMode.approval ||
+                          pendingCount > 0)
+                        Text(
+                          [
+                            if (room.password.isNotEmpty) '密碼房',
+                            if (room.joinMode == StudyRoomJoinMode.approval)
+                              '需審核',
+                            if (pendingCount > 0) '有待審核的成員',
+                          ].join(' · '),
+                          style: const TextStyle(fontSize: 14),
+                        ),
+                      if (tags.isNotEmpty)
+                        Text(
+                          tags.join(' · '),
+                          style: const TextStyle(fontSize: 14),
+                        ),
+                      const SizedBox(height: 4),
+                      LinearProgressIndicator(
+                        value: progress,
+                        color: activeCount > 0
+                            ? GamePalette.gold
+                            : palette.wood,
+                        semanticsLabel: '今日共同目標',
+                      ),
                       Text(
-                        tags.join(' · '),
+                        '${activeCount > 0 ? '$activeCount 人正在活動 · ' : ''}$trackedValueText',
                         style: const TextStyle(fontSize: 14),
                       ),
-                    const SizedBox(height: 4),
-                    LinearProgressIndicator(
-                      value: progress,
-                      color: activeCount > 0 ? GamePalette.gold : palette.wood,
-                      semanticsLabel: '今日共同目標',
-                    ),
-                    Text(
-                      '${activeCount > 0 ? '$activeCount 人正在活動 · ' : ''}$trackedValueText',
-                      style: const TextStyle(fontSize: 14),
-                    ),
-                    if (leader != null)
-                      Text(
-                        '今日領先：${leader.roomNickname.isNotEmpty ? leader.roomNickname : leader.name}（$topMemberValueText）',
-                        style: const TextStyle(fontSize: 14),
-                      ),
-                  ],
+                      if (leader != null)
+                        Text(
+                          '今日領先：${leader.roomNickname.isNotEmpty ? leader.roomNickname : leader.name}（$topMemberValueText）',
+                          style: const TextStyle(fontSize: 14),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
