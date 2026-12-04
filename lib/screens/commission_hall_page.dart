@@ -417,7 +417,7 @@ class CommissionNote extends StatelessWidget {
                   maxLines: compact ? 3 : null,
                   overflow: compact ? TextOverflow.ellipsis : null,
                   style: TextStyle(
-                    fontSize: compact ? 9 : 14,
+                    fontSize: compact ? 12 : 14,
                     height: 1.4,
                     color: GamePalette.inkDark,
                   ),
@@ -465,7 +465,7 @@ class CommissionNote extends StatelessWidget {
                       '完成',
                       style: TextStyle(
                         color: const Color(0xFFD8452E),
-                        fontSize: compact ? 8 : 14,
+                        fontSize: compact ? 11 : 14,
                         fontWeight: FontWeight.w900,
                       ),
                     ),

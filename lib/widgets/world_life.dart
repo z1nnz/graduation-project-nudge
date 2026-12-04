@@ -732,7 +732,9 @@ class CompanionActor extends StatelessWidget {
   Widget build(BuildContext context) {
     AvatarProfile p;
     try {
-      p = profile ?? context.read<AppState>().avatarProfile;
+      p =
+          profile ??
+          context.select<AppState, AvatarProfile>((s) => s.avatarProfile);
     } catch (_) {
       p = AvatarProfile.initial();
     }

@@ -228,7 +228,7 @@ class _FireflyGamePageState extends State<FireflyGamePage>
   Widget build(BuildContext context) {
     final g = _game;
     return Scaffold(
-      backgroundColor: const Color(0xFF160F2E),
+      backgroundColor: const Color(0xFF1F3A2A),
       appBar: AppBar(
         title: const Text('螢火蟲燈籠'),
         actions: [
@@ -248,7 +248,15 @@ class _FireflyGamePageState extends State<FireflyGamePage>
         child: Column(
           children: [
             Expanded(
-              child: Center(
+              child: Container(
+                alignment: Alignment.bottomCenter,
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xFF0D0920), Color(0xFF160F2E)],
+                  ),
+                ),
                 child: AspectRatio(
                   aspectRatio: 16 / 9,
                   child: LayoutBuilder(
@@ -268,22 +276,32 @@ class _FireflyGamePageState extends State<FireflyGamePage>
                 ),
               ),
             ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                CompanionActor(
-                  key: const Key('firefly-buddy'),
-                  animation: _anim,
-                  size: 112,
+            // The meadow goes on below the field, so the companion stands in it.
+            ColoredBox(
+              color: const Color(0xFF1F3A2A),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    CompanionActor(
+                      key: const Key('firefly-buddy'),
+                      animation: _anim,
+                      size: 128,
+                    ),
+                    const SizedBox(width: 12),
+                    Flexible(
+                      child: Text(
+                        _say,
+                        style: const TextStyle(
+                          color: Color(0xFFFFE6A3),
+                          fontSize: 16,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 12),
-                Flexible(
-                  child: Text(
-                    _say,
-                    style: const TextStyle(color: Color(0xFFFFE6A3)),
-                  ),
-                ),
-              ],
+              ),
             ),
             if (_over && g != null)
               _Result(

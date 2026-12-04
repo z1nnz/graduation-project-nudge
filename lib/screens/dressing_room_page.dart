@@ -279,7 +279,10 @@ class _DressingRoomPageState extends State<DressingRoomPage> {
               Duration(milliseconds: _still ? 0 : 1600),
             );
             if (!c.mounted) return;
-            setState(() => _pillar = false);
+            setState(() {
+              _pillar = false;
+              _anim = PlayerAnimation.idle;
+            });
             await _open(c, const AvatarEvolutionPage());
           }),
           _obj(
@@ -358,7 +361,7 @@ class _DressingRoomPageState extends State<DressingRoomPage> {
                 alignment: Alignment.bottomCenter,
                 child: Transform.flip(
                   flipX: true,
-                  child: PlayerAvatar(
+                  child: _Figure(
                     key: ValueKey('dressing-reflection-$_spin'),
                     look: _look,
                     animation: _anim == PlayerAnimation.turn
@@ -402,7 +405,7 @@ class _DressingRoomPageState extends State<DressingRoomPage> {
         left: player.dx - playerFrameWidth * ps / 2,
         top: player.dy - playerPivot.dy * ps,
         child: IgnorePointer(
-          child: PlayerAvatar(
+          child: _Figure(
             key: ValueKey('dressing-player-$_spin'),
             look: _look,
             animation: _anim,
@@ -454,6 +457,36 @@ class _RingPainter extends CustomPainter {
   bool shouldRepaint(_RingPainter old) => old.frame != frame;
 }
 
+/// You in the dressing room: the companion you chose, or the dressed figure
+/// once you have put something on from the rack.
+class _Figure extends StatelessWidget {
+  const _Figure({
+    super.key,
+    required this.look,
+    required this.animation,
+    required this.scale,
+    this.onEnd,
+    this.fallback,
+  });
+
+  final PlayerLook look;
+  final PlayerAnimation animation;
+  final double scale;
+  final VoidCallback? onEnd;
+  final Widget? fallback;
+
+  @override
+  Widget build(BuildContext context) => look == PlayerLook.standard
+      ? CompanionActor(animation: animation, size: playerFrameHeight * scale)
+      : PlayerAvatar(
+          look: look,
+          animation: animation,
+          scale: scale,
+          onEnd: onEnd,
+          fallback: fallback,
+        );
+}
+
 /// Evolution: the character stands in a column of light, full screen.
 class _LightPillar extends StatelessWidget {
   const _LightPillar({required this.look});
@@ -466,7 +499,7 @@ class _LightPillar extends StatelessWidget {
         key: const Key('dressing-light-pillar'),
         painter: _PillarPainter(f),
         child: Center(
-          child: PlayerAvatar(
+          child: _Figure(
             look: look,
             animation: PlayerAnimation.happy,
             scale: 2,
@@ -706,7 +739,7 @@ class _FlipCard extends StatelessWidget {
                   : Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        PlayerAvatar(
+                        _Figure(
                           look: look,
                           animation: PlayerAnimation.wave,
                           scale: 2,
