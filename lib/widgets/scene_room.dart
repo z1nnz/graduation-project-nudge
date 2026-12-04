@@ -20,6 +20,7 @@ class SceneObject {
   const SceneObject({
     required this.id,
     required this.label,
+    this.signBelow = false,
     required this.rect,
     required this.onTap,
     this.hint,
@@ -27,6 +28,9 @@ class SceneObject {
   });
 
   final String id, label;
+
+  /// Puts the sign under the object, when someone stands on it.
+  final bool signBelow;
   final String? hint;
   final Rect rect;
   final int badge;
@@ -490,7 +494,9 @@ class SceneRoomState extends State<SceneRoom>
             [
               for (final (o, r) in spots)
                 (
-                  anchor: r.topCenter.translate(0, -14),
+                  anchor: o.signBelow
+                      ? r.bottomCenter.translate(0, 10)
+                      : r.topCenter.translate(0, -14),
                   size: sceneSignSize(
                     o.label,
                     fontSize: 14,

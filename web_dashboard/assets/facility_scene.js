@@ -174,8 +174,7 @@
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, rect.width, rect.height);
       const palette = root.getComputedStyle(doc.documentElement),
-        gold = palette.getPropertyValue("--w-gold"),
-        wood = palette.getPropertyValue("--w-wood-deep");
+        gold = palette.getPropertyValue("--w-gold");
       g.fillStyle = gold;
       g.globalAlpha = 0.4;
       for (let i = 0; i < 16; i++) {
@@ -183,19 +182,6 @@
           y = ((i * 0.137 - frame * 0.0011) % 1) * rect.height;
         g.fillRect(Math.floor(x), Math.floor(y), 2, 2);
       }
-      for (const x of [0.17, 0.83])
-        g.fillRect(
-          Math.floor(rect.width * x),
-          Math.floor(rect.height * 0.18),
-          4 + (frame % 2) * 2,
-          8 + (frame % 3) * 2,
-        );
-      g.globalAlpha = 0.7;
-      g.fillStyle = wood;
-      const x = Math.floor(rect.width * 0.37 + (frame % 60)),
-        y = Math.floor(rect.height * 0.23);
-      g.fillRect(x, y, 6, 2);
-      g.fillRect(x + 6, y + 2, 6, 2);
       g.globalAlpha = 1;
       for (const b of hotspots)
         b.style.transform = media.matches

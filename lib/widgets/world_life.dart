@@ -477,7 +477,10 @@ class WorldEmote extends StatelessWidget {
 // ---------------------------------------------------------------- pets
 
 const String petAssetBase = 'assets/characters/pets/';
-const double petFrame = 32;
+const double petFrame = 128;
+
+/// How far down the frame the pet's feet are.
+const double petFeetAt = 122 / 128;
 
 enum PetSpecies { owl, fox, slime }
 
@@ -575,7 +578,7 @@ class PetSprite extends StatelessWidget {
     required this.species,
     this.stage = PetStage.baby,
     this.animation = PetAnimation.idle,
-    this.scale = 2,
+    this.size = 96,
     this.onEnd,
     this.semanticLabel,
   });
@@ -583,7 +586,9 @@ class PetSprite extends StatelessWidget {
   final PetSpecies species;
   final PetStage stage;
   final PetAnimation animation;
-  final double scale;
+
+  /// Shown width of one frame; a young pet fills about half of it.
+  final double size;
   final VoidCallback? onEnd;
   final String? semanticLabel;
 
@@ -598,7 +603,7 @@ class PetSprite extends StatelessWidget {
       fps: fps,
       loop: loop,
       frameWidth: petFrame,
-      width: petFrame * scale,
+      width: size,
       onEnd: onEnd,
       semanticLabel: semanticLabel,
     );

@@ -10,8 +10,8 @@
       g.fillStyle=color('gold');for(let i=0;i<28;i++){g.globalAlpha=.5+((frame+i)%3)*.1;g.fillRect(Math.floor((i*.173%1)*w),Math.floor(h*(.17+(i*.113%1)*.25)),2,2);}g.globalAlpha=1;
       if(frame%240<9){g.fillRect(Math.floor(w*.2+frame%240*8),Math.floor(h*.19+frame%240*3),18,2);}
       if(m){
-        const positions=[[12,25],[26,19],[40,14],[61,14],[76,20],[88,27],[51,42]];let previous=null;g.strokeStyle=color('gold');g.lineWidth=2;for(let i=0;i<7;i++){if(!m.week.days[i].recorded)continue;const point=[w*positions[i][0]/100,h*positions[i][1]/100];if(previous){g.beginPath();g.moveTo(...previous);g.lineTo(...point);g.stroke();}previous=point;}
-        const x=w*.5,y=h*.31,rad=Math.min(w*.16,94);g.save();g.beginPath();g.arc(x,y,rad,0,Math.PI*2);g.clip();g.fillStyle=color(m.base?'violet-deep':'wood-deep');g.fillRect(x-rad,y-rad,rad*2,rad*2);
+        const positions=[[8,30],[20,24],[33,20],[50,18],[67,20],[80,24],[92,30]];let previous=null;g.strokeStyle=color('gold');g.lineWidth=2;for(let i=0;i<7;i++){if(!m.week.days[i].recorded)continue;const point=[w*positions[i][0]/100,h*positions[i][1]/100];if(previous){g.beginPath();g.moveTo(...previous);g.lineTo(...point);g.stroke();}previous=point;}
+        const x=w*.5,y=h*.345,rad=Math.min(w*.15,h*.115,94);g.save();g.beginPath();g.arc(x,y,rad,0,Math.PI*2);g.clip();g.fillStyle=color(m.base?'violet-deep':'wood-deep');g.fillRect(x-rad,y-rad,rad*2,rad*2);
         if(m.base){g.fillStyle=color('green');for(let i=0;i<18;i++){const a=i*2.399+frame*.003;g.fillRect(Math.floor(x+Math.sin(a)*rad*.8),Math.floor(y+Math.cos(i*1.7)*rad*.65),12,8);}}g.restore();g.strokeStyle=color('frame');g.lineWidth=3;g.beginPath();g.arc(x,y,rad,0,Math.PI*2);g.stroke();
         if(m.base){g.fillStyle=color('green');for(let i=0;i<m.activeDays;i++){const px=x-rad+8+i*(rad*2-16)/6;g.fillRect(px,y+rad+7,3,8);g.fillRect(px-3,y+rad+4,9,5);}}
         m.planets.nodes.slice(0,6).forEach((p,i)=>{const a=i*Math.PI/3+frame*.002;g.fillStyle=color('gold');g.fillRect(Math.floor(x+Math.cos(a)*(rad+20)),Math.floor(y+Math.sin(a)*(rad+20)),8,8);});}

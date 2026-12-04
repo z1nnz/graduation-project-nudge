@@ -290,7 +290,9 @@
         const node = el('span', { class: 'room-walker' });
         crowd.append(node);
         let wp = null;
-        try { wp = root.NudgeSpritePlayer.characterPlayer(node, w.id, { animation: 'idle', size: Math.round(64 * peopleScale()) }); } catch { wp = null; }
+        const size = Math.round(64 * peopleScale());
+        const make = () => root.NudgeSpritePlayer.characterPlayer(node, w.id, { animation: 'idle', size });
+        try { wp = w.id === 'companion' && root.NudgeChosenCharacter ? root.NudgeChosenCharacter.sprite(node, make) : make(); } catch { wp = null; }
         return { ...w, node, player: wp, seg: 0, t: (i * 0.37) % 1, rest: 0, anim: '' };
       });
     }
@@ -360,8 +362,11 @@
     }
     // Keep every sign inside the scene and off the other signs, whatever the screen size.
     function tidySigns() {
-      const bounds = stage.getBoundingClientRect?.();
-      if (!bounds?.width) return;
+      const whole = stage.getBoundingClientRect?.();
+      if (!whole?.width) return;
+      // A scene inside a section may be wider than the section that shows it.
+      const view = stage.closest('.section-page-directory')?.getBoundingClientRect() || whole;
+      const bounds = { top: whole.top, bottom: whole.bottom, left: Math.max(whole.left, view.left), right: Math.min(whole.right, view.right) };
       const placed = [];
       for (const node of [npcButton?.querySelector('.room-npc-name'), npcButton?.querySelector('.room-npc-body')]) {
         const r = node?.getBoundingClientRect();

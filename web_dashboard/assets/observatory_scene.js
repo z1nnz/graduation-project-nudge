@@ -41,7 +41,7 @@
   function daily(d){const page=el('section',null,{class:'observatory-day'});page.append(el('h3',d.date+' 的冒險日誌'),el('p',d.recorded?'已完成的活動':'這天還沒有紀錄。'));const list=el('dl');for(const [k,title,unit]of [['focus','專注／學習','分鐘'],['exercise','運動','分鐘'],['sleep','已記錄睡眠','小時'],['steps','步數','步'],['tasks','完成委託','件']])list.append(el('dt',title),el('dd',String(d[k])+' '+unit));page.append(list);return page;}
   async function load(){clear();const own=version,scope=ctx;if(!scope?.user){status.textContent='登入後才會照亮自己的星圖。';showDay(el('a','登入查看紀錄',{href:'login.html',class:'w-btn'}));return;}status.textContent='正在載入星圖…';try{
       const range=root.NudgeLibrarySceneCore.range(new Date(),1),now=new Date(range.end),[rows,snap]=await Promise.all([world.sessions(scope,range.start,range.end),scope.db.collection('users').doc(scope.user.uid).get({source:'server'})]);world.confirmed(snap);if(!scope.alive()||version!==own)return;if(!snap.exists)throw Error('No owner profile');model=root.NudgeObservatorySceneCore.model(rows,snap.data(),now);
-      const positions=[[12,25],[26,19],[40,14],[61,14],[76,20],[88,27],[51,42]];
+      const positions=[[8,30],[20,24],[33,20],[50,18],[67,20],[80,24],[92,30]];
       model.week.days.forEach((d,i)=>{const b=el('a',null,{class:'observatory-star'+(d.recorded?' is-lit':''),href:root.location.pathname.split('/').pop()+'?day='+encodeURIComponent(d.date),'aria-label':d.date+(d.recorded?'，已確認活動，查看日誌':'，尚無已確認活動，查看日誌')});b.style.left=positions[i][0]+'%';b.style.top=positions[i][1]+'%';b.append(el('span',d.recorded?'★':'☆',{'aria-hidden':'true'}),el('time',d.date.slice(5),{datetime:d.date}));stars.append(b);});
       if(dayKey){
         const saved=model.week.days.find(day=>day.date===dayKey);

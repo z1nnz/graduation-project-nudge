@@ -32,5 +32,6 @@
   .qbl-note, .qbl-stamp, .qbl-step.is-flag::after, .qbl-envelope, .qbl-slip.is-given, .qbl-fly { animation: none !important; }
   .qbl-slip.is-given { opacity: 1; }
 }
-body.world-page .room-stage .qbl-slip { bottom: 42%; left: 50%; background: #f6e7c8 !important; border: 2px solid #8a5a34 !important; border-radius: 6px; color: #2a1a14 !important; box-shadow: 3px 4px 0 #3a2216 !important; }
+body.world-page .room-stage button.qbl-slip.qbl-slip { padding: 16px 14px 12px !important; bottom: 6%; left: 72%; width: min(280px, 30%); background: #f6e7c8 !important; border: 2px solid #8a5a34 !important; border-radius: 6px; color: #2a1a14 !important; box-shadow: 3px 4px 0 #3a2216 !important; }
 body.world-page .room-stage .qbl-slip * { color: #2a1a14 !important; }
+.qbl-note.is-empty { align-self: end; min-height: 0; padding: 6px 8px; }

@@ -166,3 +166,5 @@ html:has(.facility-stage), body:has(.facility-stage) { overflow-x: hidden; }
   .facility-stage { min-height: 0; height: calc(100dvh - 56px); }
 }
 @media (max-width: 480px) { .facility-npc { top: 52%; } }
+
+.facility-npc, .facility-object { box-shadow: none; border-radius: 0; }

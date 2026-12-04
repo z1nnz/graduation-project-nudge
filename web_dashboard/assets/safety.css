@@ -17,3 +17,5 @@
 .safety-panel ul { padding-inline-start: 1rem; }
 .safety-panel li { margin: .5rem 0; overflow-wrap: anywhere; }
 .safety-panel li button { margin-inline: .5rem; }
+
+.safety-panel[hidden] { display: none !important; }

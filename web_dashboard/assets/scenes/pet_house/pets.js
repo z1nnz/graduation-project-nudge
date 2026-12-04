@@ -9,7 +9,7 @@
   // that already exist; the chosen pet is kept on this device. Treats and
   // pats are just animation: no number changes anywhere.
   //
-  //   NudgePets.player(el, { species: 'fox', stage: 'teen', scale: 3 })
+  //   NudgePets.player(el, { species: 'fox', stage: 'teen', size: 128 })
   //   NudgePets.follow(container, () => playerAt, { reduced })   // tags along
   const BASE = 'assets/characters/pets/';
   const CHOICE_KEY = 'nudge.pet.v1';
@@ -17,7 +17,7 @@
 
   // Mirrors assets/characters/pets/pets.json (test/pets_test.js keeps them equal).
   const MANIFEST = Object.freeze({
-    frameWidth: 32, frameHeight: 32, columns: 8, pivot: [16, 29],
+    frameWidth: 128, frameHeight: 128, columns: 8, pivot: [64, 122],
     animations: [
       { name: 'idle', frames: 8, fps: 8, loop: true },
       { name: 'walk_down', frames: 6, fps: 10, loop: true },
@@ -114,12 +114,11 @@
   /** A pet sprite; play(name) switches animation, unknown names idle. */
   function player(el, options = {}) {
     const P = root.NudgeSpritePlayer;
-    const scale = Math.max(1, Math.round(options.scale || 2));
     const first = ROWS[options.animation] || ROWS.idle;
     const p = P.create(el, {
-      src: sheet(options.species || 'owl', options.stage, options.basePath), frameWidth: 32, frameHeight: 32,
+      src: sheet(options.species || 'owl', options.stage, options.basePath), frameWidth: MANIFEST.frameWidth, frameHeight: MANIFEST.frameHeight,
       columns: MANIFEST.columns, rows: MANIFEST.animations.length, row: first.row, frames: first.frames,
-      fps: first.fps, loop: first.loop, size: 32 * scale, env: options.env, onEnd: options.onEnd,
+      fps: first.fps, loop: first.loop, size: Math.round(options.size || 96), env: options.env, onEnd: options.onEnd,
     });
     el.dataset && Object.assign(el.dataset, { pet: options.species || 'owl', stage: options.stage || 'baby', animation: first.name });
     return Object.assign(Object.create(p), {
@@ -145,7 +144,7 @@
     node.className = 'pet-follower';
     container.append(node);
     const stage = opts.stage || cachedStage();
-    const pet = player(node, { species: choice.species, stage, scale: opts.scale || 2 });
+    const pet = player(node, { species: choice.species, stage, size: opts.size || 96 });
     let at = playerAt().slice();
     at[0] += 0.06;
     let anim = 'idle', wander = null, lastT = 0;

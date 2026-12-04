@@ -79,7 +79,7 @@
   function mount(options) {
     if (!root.NudgeSceneRoom) return null;
     const companionId = options.companion || 'companion';
-    let room = null, companion = null, sprite = null, position = null, walking = null;
+    let room = null, companion = null, sprite = null, position = null, walking = null, face = null;
 
     const objects = (options.objects || []).map(object => ({
       ...object,
@@ -102,11 +102,24 @@
         room.frame.addEventListener('room-fit', draw);
       }
       sprite?.destroy?.();
-      try {
-        sprite = root.NudgeSpritePlayer.characterPlayer(companion, companionId, { animation: 'idle', size: 108 });
-      } catch { sprite = null; }
+      companion.replaceChildren();
       position = layoutPoint(key || room.layout());
       draw();
+      if (face != null) { showFace(); return; }
+      try {
+        const body = el('span', 'living-sprite');
+        companion.append(body);
+        sprite = root.NudgeSpritePlayer.characterPlayer(body, companionId, { animation: 'idle', size: 108 });
+      } catch { sprite = null; }
+    }
+    async function showFace() {
+      const wanted = face;
+      try {
+        const next = await root.NudgeChosenCharacter.player(companion, wanted);
+        if (face !== wanted) { next.destroy(); return; }
+        sprite?.destroy?.();
+        sprite = next;
+      } catch { face = null; placeCompanion(); }
     }
     function draw() {
       if (!companion || !position) return;
@@ -247,6 +260,7 @@
     media.addEventListener?.('change', sync);
     room.stage.classList.add('living-room');
     placeCompanion(room.layout());
+    if (companionId === 'companion') root.NudgeChosenCharacter?.watch(next => { if (next !== face) { face = next; placeCompanion(); } });
     sync();
 
     return Object.freeze({ ...room, use: id => { const o = objects.find(x => x.id === id); return o ? use(o, room.object(id)) : null; },

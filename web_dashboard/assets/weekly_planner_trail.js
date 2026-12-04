@@ -44,8 +44,12 @@
         h.className = 'wpt-hiker';
         stop.append(h);
         hiker?.destroy?.();
-        // The earlier companion walks the trail.
-        try { hiker = root.NudgeSpritePlayer?.characterPlayer(h, 'companion', { animation: reduced() ? 'idle' : 'walk_right', size: 56 }) || null; } catch { hiker = null; }
+        // The person's own character walks the trail.
+        try { 
+          const standIn = () => root.NudgeSpritePlayer?.characterPlayer(h, 'companion', { animation: reduced() ? 'idle' : 'walk_right', size: 56 }) || null;
+          hiker = root.NudgeChosenCharacter ? root.NudgeChosenCharacter.sprite(h, standIn) : standIn();
+          if (!reduced()) hiker?.play('walk_right');
+        } catch { hiker = null; }
       }
     });
     trail.setAttribute('aria-label', `本週冒險小路：${labels.join('、')}`);

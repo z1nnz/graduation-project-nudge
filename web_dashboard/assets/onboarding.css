@@ -123,3 +123,5 @@ body[data-growth-museum="onboarding"] #onboardingContent {
 .onboarding-welcome strong { position: absolute; left: 14%; right: 14%; top: 60%; translate: 0 -50%; text-align: center; font: 400 22px/1 var(--w-pixel); color: #4a2410; letter-spacing: 0.06em; }
 body[data-growth-museum="onboarding"] .onboarding-steps { width: fit-content; max-width: 100%; margin: 0 auto 12px; padding: 6px 12px; border-radius: 12px; background: rgb(32 18 28 / 0.86); }
 #onboardingContent h2:focus { outline: none; }
+
+.growth-status:empty { display: none; }

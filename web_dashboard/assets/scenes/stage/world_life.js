@@ -195,7 +195,9 @@
     if (!P) return null;
     el.dataset.kind = 'companion';
     let name = opts.animation || 'idle', timer = 0;
-    const sp = P.characterPlayer(el, 'companion', { animation: 'idle', size: opts.size || 112 });
+    const size = opts.size || 112;
+    const standIn = () => P.characterPlayer(el, 'companion', { animation: 'idle', size });
+    const sp = root.NudgeChosenCharacter ? root.NudgeChosenCharacter.sprite(el, standIn) : standIn();
     function play(next, more = {}) {
       root.clearTimeout(timer);
       name = next;

@@ -793,8 +793,7 @@ class _ImmersiveHomeState extends State<ImmersiveHome>
   List<Widget> _cabinLife(Rect box, Offset feet, double charHeight) {
     // The pet stands about half as tall as the companion, right beside it, and
     // moves to the other side when the wall is in the way.
-    final petScale = math.max(2.0, (charHeight / 48).roundToDouble());
-    final petSize = petFrame * petScale;
+    final petSize = charHeight * 0.75;
     final beside = feet.dx + charHeight * 0.24;
     final petLeft = beside + petSize <= box.right
         ? beside
@@ -815,13 +814,13 @@ class _ImmersiveHomeState extends State<ImmersiveHome>
       if (_pet case final pet?)
         Positioned(
           left: petLeft,
-          top: feet.dy - petSize * 0.94,
+          top: feet.dy - petSize * petFeetAt,
           child: IgnorePointer(
             child: PetSprite(
               key: const Key('cabin-pet'),
               species: pet,
               stage: _petStage,
-              scale: petScale,
+              size: petSize,
               animation: switch (_brain.pose) {
                 CompanionPose.walk =>
                   _brain.facingLeft

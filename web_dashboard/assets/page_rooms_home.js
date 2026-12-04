@@ -28,7 +28,6 @@
           { type: 'flicker', points: [[0.75, 0.15], [0.19, 0.42], [0.86, 0.55]], radius: 0.02 },
           { type: 'dust', count: 20 }, { type: 'birds', y: 0.2, count: 3 },
         ],
-        walkers: [{ id: 'companion', path: [[0.15, 0.85], [0.3, 0.8], [0.22, 0.92]], speed: 0.03, pause: 3000 }],
       },
     },
 

@@ -42,3 +42,4 @@ body[data-observatory-scene] .facility-content #missionLogPanel :is(p,span,small
 body[data-observatory-scene] .facility-content #missionLogPanel button{min-width:44px;min-height:44px;border:2px solid var(--w-frame)!important;background:var(--w-parchment-hi)!important;padding:6px!important;font-family:var(--w-pixel)}
 body[data-observatory-scene] .facility-content .mission-actions{display:flex;flex-wrap:wrap;gap:8px}
 body[data-observatory-scene] .facility-content .energy-bar-container{display:none}
+.observatory-star time{white-space:nowrap}
