@@ -490,7 +490,9 @@
     }
     if (!state.userId) { host.innerHTML = `<p class="visit-empty">登入後顯示你的${scopeType === "family" ? "家庭" : "團體"}。</p>`; return; }
     if (!state.selected) {
-      host.innerHTML = `<p class="visit-empty">${scopeType === "family" ? "你還沒有家庭連結。先到「連結家人」送出邀請，對方同意後庭院就會打開。" : "你還沒有加入團體。可到「團體 / 教育管理」接受邀請。"}</p>`;
+      host.innerHTML = scopeType === "family"
+        ? `<div class="visit-empty"><p>你還沒有連結家人。先送出邀請，對方同意後庭院就會打開。</p><a class="w-btn is-gold" href="guardian-link.html">去連結家人</a></div>`
+        : `<div class="visit-empty"><p>你還沒有加入團體。可以自己建立，或接受別人的邀請。</p><a class="w-btn is-gold" href="groups-link.html">去加入或建立團體</a></div>`;
       return;
     }
     const denied = state.data.linkDenied || state.data.groupDenied;

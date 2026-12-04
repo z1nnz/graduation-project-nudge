@@ -90,14 +90,22 @@
     if (generation !== version || !uid) return;
     const used = new Set(view.pairs.map(pair => pair.peerId));
     const available = view.friends.filter(friend => !used.has(friend.id));
-    invite.elements.peer.replaceChildren(new Option("選擇好友", ""),
+    invite.elements.peer.replaceChildren(new Option(available.length ? "選擇好友" : view.friends.length ? "好友都已經是搭檔了" : "還沒有好友，先去加好友", ""),
       ...available.map(friend => new Option(friend.name, friend.id)));
     invite.querySelector("button").disabled = !available.length ||
       view.pairs.filter(pair => pair.status === "active" || pair.proposerId === uid).length >= 3;
     limit.elements.limit.value = String(view.limit);
     limit.querySelector("button").disabled = false;
     pairs.replaceChildren(...view.pairs.map(show));
-    if (!view.pairs.length) pairs.append(node("p", "目前還沒有自律夥伴。"));
+    if (!view.pairs.length) pairs.append(node("p", view.friends.length
+      ? "還沒有搭檔。從上面選一位好友，約好每天的時間。"
+      : "還沒有搭檔。要先有好友，才能邀請一起自律。"));
+    if (!view.friends.length) {
+      const link = node("a", "去加好友");
+      link.className = "w-btn is-gold";
+      link.href = "friend.html?view=add";
+      pairs.append(link);
+    }
   }
 
   async function run(action, args) {

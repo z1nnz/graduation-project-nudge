@@ -248,7 +248,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 ),
                 _Guide(
                   key: const Key('onboarding-guide'),
-                  profile: appState.avatarProfile,
+                  profile: AvatarProfile.initial().copyWith(
+                    faceShapeIndex: _avatarIndex,
+                  ),
                   line: OnboardingPage.guideLines[_step.clamp(0, 5)],
                 ),
                 const SizedBox(height: 6),

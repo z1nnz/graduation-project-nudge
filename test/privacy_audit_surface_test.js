@@ -86,8 +86,8 @@ test("privacy surfaces do not claim local deletion removes Cloud data", () => {
   const appPrivacy = read("lib/screens/privacy_data_page.dart");
   const webPrivacy = read("web_dashboard/privacy.html");
 
-  assert.match(appPrivacy, /不等於刪除既有 Cloud Ledger 紀錄/);
-  assert.match(appPrivacy, /只清除此裝置快取/);
+  assert.match(appPrivacy, /已經存好的紀錄不會刪除/);
+  assert.match(appPrivacy, /只清除這支手機的暫存/);
   assert.match(webPrivacy, /清快取不是刪雲端/);
   assert.match(webPrivacy, /已存的紀錄可到<a href="privacy\.html\?view=door">匯出與刪除<\/a>處理/);
 });
