@@ -24,6 +24,13 @@ body.ph-open .w-npc-dialog { z-index: 950; }
 .ph-bar .w-chip, .ph-bar .w-btn { white-space: nowrap; }
 .ph-host { position: relative; min-height: 0; }
 .ph-host .room-stage { height: 100%; }
+@media (max-width: 600px) {
+  .ph-host [data-object^="pick_"] .room-sign {
+    font-size: max(12px, calc(15px * var(--room-scale)));
+    padding-inline: 4px;
+  }
+  .ph-host [data-object="pick_owl"] .room-sign { translate: -30% 0; }
+}
 .ph-prop, .ph-pet, .ph-board, .pet-follower {
   position: absolute;
   image-rendering: pixelated;

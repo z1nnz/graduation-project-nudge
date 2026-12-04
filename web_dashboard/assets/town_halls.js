@@ -150,7 +150,6 @@
       wide: W('assets/scenes/park/park_wide.webp', 1.5, { arcade: [0.47, 0.68, 0.13, 0.2] }, {
         npcAt: [0.42, 0.9],
         effects: [{ type: 'clouds', top: 0.0, band: 0.07, count: 5, alpha: 0.3 }, { type: 'birds', y: 0.06 }, { type: 'balloons', points: [[0.36, 0.73], [0.38, 0.72], [0.71, 0.74], [0.73, 0.75]], radius: 0.01 }],
-        walkers: [{ id: 'companion', path: [[0.535, 0.97], [0.535, 0.62], [0.44, 0.48], [0.4, 0.3]], speed: 0.05, pause: 1500 }],
       }),
       tall: W('assets/scenes/park/park.webp', 2 / 3, { arcade: [0.36, 0.76, 0.28, 0.2] }, { npcAt: [0.24, 0.95] }),
     },

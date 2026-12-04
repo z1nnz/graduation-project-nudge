@@ -59,8 +59,10 @@ const _places = {
     Rect.fromLTWH(0.12, 0.29, 0.25, 0.2),
     Rect.fromLTWH(0.23, 0.34, 0.14, 0.2),
   ),
+  // On phones the ring sits on the open floor in front of the player's feet,
+  // clear of the rack and the standing player.
   'pillar': _Place(
-    Rect.fromLTWH(0.42, 0.62, 0.18, 0.1),
+    Rect.fromLTWH(0.41, 0.89, 0.18, 0.08),
     Rect.fromLTWH(0.47, 0.66, 0.1, 0.14),
   ),
   'door_l': _Place(

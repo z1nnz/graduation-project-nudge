@@ -55,6 +55,22 @@ test("health snapshot ingestion fails closed without active consent", async () =
   );
 });
 
+test("health snapshot ingestion denies when no consent checker is wired", async () => {
+  const store = new InMemoryActivityLedgerStore();
+  const handler = createIngestHealthSnapshotsHandler({
+    service: new ActivityLedgerService({ store }),
+  });
+
+  await assert.rejects(
+    handler({
+      auth: { uid: "user-1", token: {} },
+      data: { provider: "healthConnect", snapshots: [snapshot()] },
+    }),
+    /consent is required/i,
+  );
+  assert.equal(store.receiptCount, 0);
+});
+
 test("health snapshot ingestion binds actor and deduplicates a replay", async () => {
   const store = new InMemoryActivityLedgerStore();
   const handler = createIngestHealthSnapshotsHandler({
@@ -63,6 +79,7 @@ test("health snapshot ingestion binds actor and deduplicates a replay", async ()
       clock: () => new Date("2026-07-28T09:01:00.000Z"),
     }),
     clock: () => new Date("2026-07-28T09:01:00.000Z"),
+    requireHealthConsent: async () => true,
   });
   const request = {
     auth: { uid: "user-1", token: {} },
@@ -89,6 +106,7 @@ test("health snapshot ingestion rejects malformed provider contracts", async () 
       store: new InMemoryActivityLedgerStore(),
     }),
     clock: () => new Date("2026-07-28T09:01:00.000Z"),
+    requireHealthConsent: async () => true,
   });
 
   await assert.rejects(

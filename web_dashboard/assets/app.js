@@ -521,6 +521,8 @@ function drawDonut(canvas, values, colors) {
   ctx.fillText("總樣本", cx, cy + 20);
 }
 
+const FIREBASE_UNAVAILABLE_MESSAGE = "連線服務暫時無法載入，帳號資料不會更新。請檢查網路後重新整理頁面。";
+
 function toast(message) {
   let node = $(".toast");
   if (!node) {
@@ -1289,15 +1291,15 @@ ${summariesContext}
 
       if (addTaskTitle) {
         appendActionConfirm(loadingMsg, `新增任務「${addTaskTitle}」`, () => {
-          if (typeof db !== 'undefined' && db) {
-            addFirestoreTask(addTaskTitle);
-          } else {
+          if (!db && isPreviewMode()) {
             const tasks = JSON.parse(localStorage.getItem('nudge_tasks') || '[]');
             tasks.push(addTaskTitle);
             localStorage.setItem('nudge_tasks', JSON.stringify(tasks));
             if (window.bindMissions) {
               window.bindMissions(); // re-render if on planet page
             }
+          } else {
+            addFirestoreTask(addTaskTitle);
           }
         });
       }
@@ -1355,7 +1357,7 @@ window.bindMissions = function() {
       <li class="mission-item" data-id="${index}">
         <label>
           <input type="checkbox" class="mission-check" data-satellite="${sId}" data-task-type="${taskType}" />
-          <span>${task}</span>
+          <span></span>
         </label>
         <div class="mission-meta">
           <div class="energy-bar-container">
@@ -1369,13 +1371,17 @@ window.bindMissions = function() {
       </li>
     `;
   });
+  // Task titles are user/AI text: fill them as text, never as HTML.
+  list.querySelectorAll('.mission-item > label > span').forEach((span, index) => {
+    span.textContent = String(tasks[index] ?? '');
+  });
 
   // Bind Micro-split buttons
   $$('.micro-split-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
       const item = e.target.closest('.mission-item');
       const span = item.querySelector('span');
-      const taskName = span.innerText;
+      const taskName = span.textContent;
 
       const ul = document.createElement('ul');
       ul.className = 'micro-steps';
@@ -1384,8 +1390,9 @@ window.bindMissions = function() {
         <li><label><input type="checkbox" class="micro-check"> 規劃大綱與步驟</label></li>
         <li><label><input type="checkbox" class="micro-check"> 專注執行 15 分鐘</label></li>
       `;
-      span.innerHTML = `<strong>${taskName}</strong>`;
-      span.appendChild(ul);
+      const strong = document.createElement('strong');
+      strong.textContent = taskName;
+      span.replaceChildren(strong, ul);
       e.target.style.display = 'none'; // hide split button
     });
   });
@@ -2113,28 +2120,10 @@ async function bootFirebaseBackedData() {
     try { injectAdminSwitch(); } catch(e){ console.warn("Admin switch init failed:", e); }
   }, 100);
 
-  // Render initial sidebar profile card from cache immediately
-  const cachedData = isPreviewMode() ? buildPreviewProfile() : {
-    nickname: localStorage.getItem("nudgeNicknameCache") || "自律使用者",
-    myNudgeId: localStorage.getItem("nudgeActiveDemoUserId") || "NDG-Guest",
-    username: localStorage.getItem("nudgeActiveDemoUserId") || "NDG-Guest",
-    signature: localStorage.getItem("nudgeSignatureCache") || "今天也在穩定前進",
-    accentColor: localStorage.getItem("nudgeAccentColorCache") || "purple",
-    profileTitleBadgeKey: localStorage.getItem("nudgeTitleBadgeCache") || "",
-    disciplineCoins: parseInt(localStorage.getItem("nudgeCoinsCache") || "0"),
-    planetCount: parseInt(localStorage.getItem("nudgePlanetsCache") || "1"),
-    userRole: localStorage.getItem("nudgeRoleCache") || "personal"
-  };
-  try { updateSidebarProfile(cachedData); } catch(e){}
-  if (isPreviewMode()) injectPreviewRoleBanner(cachedData);
-
-  if (document.body.dataset.page === "operations") {
-    const prosperityElement = document.querySelector(".hero-card strong");
-    if (prosperityElement) {
-      const coins = localStorage.getItem("nudgeCoinsCache") || "0";
-      prosperityElement.dataset.count = coins;
-      prosperityElement.textContent = coins;
-    }
+  if (isPreviewMode()) {
+    const previewData = buildPreviewProfile();
+    updateSidebarProfile(previewData);
+    injectPreviewRoleBanner(previewData);
   }
 
   try { initializeFirebaseWeb(); } catch(e){}
@@ -2315,6 +2304,8 @@ let currentFamilySummary = null;
 let currentFamilyRelationshipOutcome = null;
 let currentFamilyRelationshipMemories = [];
 let currentWebUserData = null;
+let webUserProfileSub = null;
+let webProfileUserId = null;
 let familyLinkLoaded = false;
 let activeWebGroup = null;
 let activeWebGroups = [];
@@ -2326,7 +2317,6 @@ let activeWebGroupChallengeParticipants = [];
 let currentGroupRelationshipOutcome = null;
 let groupLoaded = false;
 let familyLinkSub = null;
-let userDocSub = null;
 let relationshipMembershipSub = null;
 let familyEncouragementSub = null;
 let familyGoalSub = null;
@@ -4890,13 +4880,13 @@ function initializeFirebaseWeb() {
             if (webRoomsSub) webRoomsSub();
             webRoomsSub = null;
             resetWebRoomState();
-            if (userDocSub) userDocSub();
-            userDocSub = null;
             $("[data-encourage-list]")?.replaceChildren();
             $("#profileTimelineFeed")?.replaceChildren();
             for (const node of $$("#profileMainName, #profileMainSignature, #profileNudgeId, #profileCoinsVal, #profilePlanetsVal, #profileMainAvatar, #profileMiniAvatar, [data-planet-saved]")) {
               node.textContent = "";
             }
+            clearProfileDisplayCaches();
+            resetWebProfileSession(null);
           };
           const redirectToLogin = () => {
             const currentPath = window.location.pathname;
@@ -4909,9 +4899,18 @@ function initializeFirebaseWeb() {
               if (previous !== user.uid) clearWebSession();
               localStorage.setItem("nudgeWebToolsOwner", user.uid);
               console.log("Authenticated user detected:", user.uid);
+              if (user.isAnonymous) clearWebSession();
               if (!user.isAnonymous) {
                 localStorage.removeItem("nudgePreviewMode");
                 localStorage.removeItem("nudgePreviewRole");
+                resetWebProfileSession(user.uid);
+                const cachedProfile = readProfileDisplayCache(user.uid);
+                if (cachedProfile) {
+                  updateSidebarProfile(cachedProfile);
+                  renderCachedOperationsCoins(cachedProfile.disciplineCoins);
+                } else {
+                  clearProfileDisplayCaches();
+                }
                 localStorage.setItem("nudgeWebLoggedIn", "true");
                 localStorage.setItem("nudgeActiveDemoUserId", user.uid);
               }
@@ -4946,6 +4945,7 @@ function initializeFirebaseWeb() {
             }
 
             console.log("No authenticated user detected.");
+            clearWebSession();
             if (isPreviewMode()) {
               const previewData = buildPreviewProfile();
               updateSidebarProfile(previewData);
@@ -4953,7 +4953,6 @@ function initializeFirebaseWeb() {
               document.dispatchEvent(new Event('firebase-ready'));
               return;
             }
-            clearWebSession();
             if (!isPublic()) {
               redirectToLogin();
               return;
@@ -4974,22 +4973,23 @@ function initializeFirebaseWeb() {
 
                 setTimeout(() => handleUser(auth.currentUser), 800);
               });
-            });
-        } catch (e) {
-          console.warn("Firebase initialization failed, falling back to mock data: ", e);
-          startListeningToFirestoreData();
-          document.dispatchEvent(new Event('firebase-ready'));
+            })
+            .catch(reportFirebaseUnavailable);
+        } catch (error) {
+          reportFirebaseUnavailable(error);
         }
       } else {
-        console.log("Firebase SDK not loaded, using local demo data");
-        startListeningToFirestoreData();
-        document.dispatchEvent(new Event('firebase-ready'));
+        reportFirebaseUnavailable(new Error("Firebase SDK not loaded"));
       }
     })
-    .catch(error => {
-      console.warn("Firebase SDK loading failed:", error);
-      document.dispatchEvent(new Event('firebase-ready'));
-    });
+    .catch(reportFirebaseUnavailable);
+}
+
+function reportFirebaseUnavailable(error) {
+  console.warn("Firebase Web unavailable:", error);
+  toast(FIREBASE_UNAVAILABLE_MESSAGE);
+  document.dispatchEvent(new Event("firebase-unavailable"));
+  document.dispatchEvent(new Event("firebase-ready"));
 }
 
 function startListeningToFirestoreData() {
@@ -5642,17 +5642,63 @@ function injectUserSwitcher(users, activeUserId) {
   });
 }
 
-function updateSidebarProfile(data) {
-  if (data) {
-    if (data.nickname) localStorage.setItem("nudgeNicknameCache", data.nickname);
-    if (data.signature) localStorage.setItem("nudgeSignatureCache", data.signature);
-    if (data.accentColor) localStorage.setItem("nudgeAccentColorCache", data.accentColor);
-    if (data.profileTitleBadgeKey) localStorage.setItem("nudgeTitleBadgeCache", data.profileTitleBadgeKey);
-    if (typeof data.disciplineCoins === 'number') localStorage.setItem("nudgeCoinsCache", data.disciplineCoins);
-    if (typeof data.planetCount === 'number') localStorage.setItem("nudgePlanetsCache", data.planetCount);
-    if (data.userRole) localStorage.setItem("nudgeRoleCache", data.userRole);
-  }
+const PROFILE_CACHE_KEY = "nudgeProfileDisplayCache";
+const LEGACY_PROFILE_CACHE_KEYS = [
+  "nudgeNicknameCache", "nudgeSignatureCache", "nudgeAccentColorCache",
+  "nudgeTitleBadgeCache", "nudgeCoinsCache", "nudgePlanetsCache", "nudgeRoleCache",
+];
 
+function clearProfileDisplayCaches() {
+  localStorage.removeItem(PROFILE_CACHE_KEY);
+  LEGACY_PROFILE_CACHE_KEYS.forEach(key => localStorage.removeItem(key));
+}
+
+function readProfileDisplayCache(userId) {
+  if (!userId) return null;
+  try {
+    const cached = JSON.parse(localStorage.getItem(PROFILE_CACHE_KEY));
+    if (cached?.ownerUid !== userId) return null;
+    const { profile } = cached;
+    return profile && typeof profile === "object" && !Array.isArray(profile) ? profile : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeProfileDisplayCache(userId, data) {
+  const {
+    nickname, signature, accentColor, profileTitleBadgeKey, disciplineCoins,
+    planetCount, userRole, myNudgeId, username,
+  } = data;
+  localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify({
+    ownerUid: userId,
+    profile: {
+      nickname, signature, accentColor, profileTitleBadgeKey, disciplineCoins,
+      planetCount, userRole, myNudgeId, username,
+    },
+  }));
+}
+
+function renderCachedOperationsCoins(value) {
+  if (document.body.dataset.page !== "operations") return;
+  const element = document.querySelector(".hero-card strong");
+  if (!element) return;
+  const coins = String(Number.isFinite(value) ? value : 0);
+  element.dataset.count = coins;
+  element.textContent = coins;
+}
+
+function resetWebProfileSession(userId) {
+  if (webProfileUserId === userId) return;
+  webUserProfileSub?.();
+  webUserProfileSub = null;
+  webProfileUserId = userId;
+  currentWebUserData = null;
+  currentUserTasks = [];
+  renderCachedOperationsCoins();
+}
+
+function updateSidebarProfile(data) {
   updateRoleAwareNavigation(data);
 
   const existingCard = document.querySelector(".sidebar-profile-container");
@@ -8340,8 +8386,8 @@ function listenToUser(userId) {
       });
     }
   }
-  if (userDocSub) userDocSub();
-  userDocSub = db.collection("users").doc(userId).onSnapshot((docSnap) => {
+  webUserProfileSub?.();
+  webUserProfileSub = db.collection("users").doc(userId).onSnapshot((docSnap) => {
     if (firebase.auth().currentUser?.uid !== userId) return;
     if (!docSnap.exists) {
       // Create a default user document in Firestore!
@@ -8370,6 +8416,7 @@ function listenToUser(userId) {
       return;
     }
     const data = docSnap.data();
+    if (!firebase.auth().currentUser?.isAnonymous) writeProfileDisplayCache(userId, data);
     currentWebUserData = data;
     syncWebPublicProfile(userId, data).catch(error => {
       console.warn("Public profile sync skipped:", error);
@@ -8740,38 +8787,51 @@ function generateUUID() {
   });
 }
 
-function addFirestoreTask(taskTitle) {
-  const activeUserId = localStorage.getItem("nudgeActiveDemoUserId");
-  if (!activeUserId || !db) {
-    console.warn("Firebase not initialized or user missing");
+async function addFirestoreTask(taskTitle) {
+  if (!db) {
+    toast(FIREBASE_UNAVAILABLE_MESSAGE);
     return;
   }
-  const docRef = db.collection("users").doc(activeUserId);
-  docRef.get().then((docSnap) => {
-    if (docSnap.exists) {
-      const data = docSnap.data();
-      const currentTasks = data.tasks || [];
-      const newTask = {
-        id: generateUUID(),
-        userId: activeUserId,
-        title: taskTitle,
-        category: "自定義",
-        taskType: "fixed",
-        priority: "medium",
-        isDone: false,
-        isSystemTask: false,
-        isAutoTracked: false,
-        sourceType: "manual",
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-      };
+  const user = firebase.auth().currentUser;
+  if (!user || user.isAnonymous) {
+    toast("請先登入帳號再新增任務。");
+    return;
+  }
 
-      currentTasks.push(newTask);
-      docRef.update({ tasks: currentTasks }).then(() => {
-        toast(`已成功新增任務：${taskTitle}`);
-      });
-    }
-  });
+  const userId = user.uid;
+  const docRef = db.collection("users").doc(userId);
+  const timestamp = new Date().toISOString();
+  const newTask = {
+    id: generateUUID(),
+    userId,
+    title: taskTitle,
+    category: "自定義",
+    taskType: "fixed",
+    priority: "medium",
+    isDone: false,
+    isSystemTask: false,
+    isAutoTracked: false,
+    sourceType: "manual",
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  };
+
+  try {
+    const added = await db.runTransaction(async transaction => {
+      const snapshot = await transaction.get(docRef);
+      if (firebase.auth().currentUser?.uid !== userId) {
+        throw new Error("Account changed while adding a task");
+      }
+      if (!snapshot.exists) return false;
+      const tasks = snapshot.data().tasks;
+      transaction.update(docRef, { tasks: [...(Array.isArray(tasks) ? tasks : []), newTask] });
+      return true;
+    });
+    toast(added ? `已成功新增任務：${taskTitle}` : "找不到帳號資料，請先完成帳號設定。");
+  } catch (error) {
+    console.warn("Unable to add the task:", error);
+    toast("新增任務失敗，請確認登入狀態後再試。");
+  }
 }
 
 function completeFirestoreTask(taskId) {

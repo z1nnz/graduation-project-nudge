@@ -43,10 +43,16 @@ test('spots only name real destinations of that building and stay on the art', (
   }
 });
 
+test('the arcade entrance has no autonomous player lookalike', () => {
+  for (const layout of Object.values(halls.layoutsFor('park'))) {
+    assert.ok(!layout.walkers.some(walker => walker.id === 'companion'));
+  }
+});
+
 test('the town keeps its panel entries; the room only presses them', () => {
   const town = fs.readFileSync(path.join(web, 'assets/town.js'), 'utf8');
   assert.ok(town.includes('li.dataset.dest = dest.id;'));
-  assert.ok(town.includes("root.NudgeTownHallView?.decorate(b, els('townPanel'), list, locked);"));
+  assert.ok(town.includes("root.NudgeTownHallView?.decorate(b, els('townPanel'), list, locked, state.faceIndex);"));
   const html = fs.readFileSync(path.join(web, 'town.html'), 'utf8');
   const order = ['sprite_player.js', 'npc_dialog.js', 'scene_room.js', 'town_halls.js', 'town_hall_view.js', 'town.js?v=']
     .map(f => html.indexOf(`assets/${f}`));

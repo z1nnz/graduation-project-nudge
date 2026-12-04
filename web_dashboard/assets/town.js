@@ -399,7 +399,7 @@
       list.appendChild(panelEntry(dest));
     }
     // Interior art and object spots, when the page loaded town_hall_view.js.
-    root.NudgeTownHallView?.decorate(b, els('townPanel'), list, locked);
+    root.NudgeTownHallView?.decorate(b, els('townPanel'), list, locked, state.faceIndex);
   }
 
   function panelEntry(dest) {
@@ -1015,6 +1015,7 @@
     if (connected) return;
     if (!fb?.apps?.length) {
       state.authPending = false;
+      setAppearance(0);
       els('townName').textContent = '自由探索';
       els('townLevel').textContent = '登入服務暫未連線';
       els('townQuestStatus').textContent = '登入服務暫未連線';
