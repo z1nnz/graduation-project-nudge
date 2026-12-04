@@ -10,13 +10,13 @@ const app = fs
   .replace(/\r\n/g, "\n");
 
 function extractFunction(name) {
-  const start = app.indexOf(`function ${name}(`);
+  const start = app.indexOf(`async function ${name}(`);
   assert.notEqual(start, -1, `${name} must exist`);
   const end = app.indexOf("\n}\n", start);
   return app.slice(start, end + 2);
 }
 
-function loadAddTask(store, { beforeTransaction } = {}) {
+function loadAddTask(store, { beforeTransaction, user = { uid: "user-1" } } = {}) {
   const toasts = [];
   const docRef = {
     get() {
@@ -27,7 +27,7 @@ function loadAddTask(store, { beforeTransaction } = {}) {
     },
   };
   const db = {
-    collection: () => ({ doc: () => docRef }),
+    collection: () => ({ doc: uid => { assert.equal(uid, "user-1"); return docRef; } }),
     async runTransaction(work) {
       // Another device writes after the click but before the transaction.
       if (beforeTransaction) beforeTransaction(store);
@@ -51,9 +51,10 @@ function loadAddTask(store, { beforeTransaction } = {}) {
     Date,
     structuredClone,
     db,
+    firebase: { auth: () => ({ currentUser: user }) },
     toast: message => toasts.push(message),
     generateUUID: () => "new-task-id",
-    localStorage: { getItem: key => (key === "nudgeActiveDemoUserId" ? "user-1" : null) },
+    localStorage: { getItem: key => (key === "nudgeActiveDemoUserId" ? "stale-account" : null) },
   };
   vm.runInNewContext(
     `${extractFunction("addFirestoreTask")}\nthis.addFirestoreTask = addFirestoreTask;`,
@@ -62,8 +63,6 @@ function loadAddTask(store, { beforeTransaction } = {}) {
   return { addFirestoreTask: context.addFirestoreTask, toasts };
 }
 
-const settle = () => new Promise(resolve => setImmediate(resolve));
-
 test("adding a task keeps a change another device made just before", async () => {
   const store = { doc: { tasks: [{ id: "A", isDone: false }, { id: "B", isDone: false }] } };
   const { addFirestoreTask, toasts } = loadAddTask(store, {
@@ -71,8 +70,7 @@ test("adding a task keeps a change another device made just before", async () =>
       s.doc.tasks = [{ id: "A", isDone: true }, { id: "B", isDone: false }];
     },
   });
-  addFirestoreTask("讀書 30 分鐘");
-  await settle();
+  await addFirestoreTask("讀書 30 分鐘");
   assert.deepEqual(JSON.parse(JSON.stringify(store.doc.tasks.map(t => [t.id, t.isDone]))), [
     ["A", true],
     ["B", false],
@@ -86,8 +84,16 @@ test("adding a task keeps a change another device made just before", async () =>
 test("adding a task to a missing user document writes nothing", async () => {
   const store = { doc: null };
   const { addFirestoreTask, toasts } = loadAddTask(store);
-  addFirestoreTask("任務");
-  await settle();
+  await addFirestoreTask("任務");
   assert.equal(store.doc, null);
-  assert.deepEqual(toasts, []);
+  assert.deepEqual(toasts, ["找不到帳號資料，請先完成帳號設定。"]);
+});
+
+
+test("adding a task asks the user to sign in if the session is missing", async () => {
+  const store = { doc: { tasks: [] } };
+  const { addFirestoreTask, toasts } = loadAddTask(store, { user: null });
+  await addFirestoreTask("任務");
+  assert.deepEqual(store.doc.tasks, []);
+  assert.deepEqual(toasts, ["請先登入帳號再新增任務。"]);
 });

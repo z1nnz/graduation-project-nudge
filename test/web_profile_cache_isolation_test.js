@@ -23,25 +23,42 @@ function loadCacheHelpers(initial) {
     setItem: (key, value) => { data[key] = String(value); },
     removeItem: key => { delete data[key]; },
   };
-  const source = between("const PROFILE_DISPLAY_CACHE_KEYS", "function updateSidebarProfile");
+  const source = between("const PROFILE_CACHE_KEY", "function renderCachedOperationsCoins");
   const context = { localStorage };
   vm.runInNewContext(
-    `${source}\nthis.keys = PROFILE_DISPLAY_CACHE_KEYS; this.clear = clearProfileDisplayCaches;`,
+    `${source}\nthis.read = readProfileDisplayCache; this.write = writeProfileDisplayCache; this.clear = clearProfileDisplayCaches;`,
     context,
   );
-  return { data, keys: [...context.keys], clear: context.clear };
+  return { data, read: context.read, write: context.write, clear: context.clear };
 }
 
-test("every profile display cache the sidebar writes is cleared on sign-out", () => {
-  const sidebar = between("function updateSidebarProfile(data)", "\n}\n");
-  const written = [...sidebar.matchAll(/localStorage\.setItem\("([^"]+)"/g)].map(m => m[1]);
-  const { keys } = loadCacheHelpers({});
-  assert.ok(written.length >= 7);
-  assert.deepEqual(written.filter(key => !keys.includes(key)), []);
+test("profile cache follows the authenticated owner even if the login gate changes the active ID", () => {
+  const { data, read, write } = loadCacheHelpers({ nudgeActiveDemoUserId: "account-a" });
+  write("account-a", { nickname: "甲", disciplineCoins: 12, tasks: ["private"] });
+  data.nudgeActiveDemoUserId = "account-b";
+  assert.equal(read("account-b"), null);
+  delete data.nudgeActiveDemoUserId;
+  assert.equal(read(null), null);
+  assert.equal(read("account-a").disciplineCoins, 12);
+  assert.equal(read("account-a").tasks, undefined);
+  write("account-b", { nickname: "乙" });
+  assert.equal(read("account-a"), null);
+  assert.equal(read("account-b").nickname, "乙");
+  assert.equal(read("account-b").disciplineCoins, undefined);
+});
+
+test("legacy and invalid profile caches are ignored", () => {
+  const { data, read } = loadCacheHelpers({ nudgeNicknameCache: "甲" });
+  assert.equal(read("account-a"), null);
+  data.nudgeProfileDisplayCache = "{broken";
+  assert.equal(read("account-a"), null);
+  data.nudgeProfileDisplayCache = '{"ownerUid":"account-a","profile":[]}';
+  assert.equal(read("account-a"), null);
 });
 
 test("clearing profile caches keeps data whose owner is not known", () => {
   const { data, clear } = loadCacheHelpers({
+    nudgeProfileDisplayCache: '{"ownerUid":"account-a","profile":{"nickname":"甲"}}',
     nudgeNicknameCache: "甲",
     nudgeSignatureCache: "A-SIG",
     nudgeCoinsCache: "7771",
@@ -57,5 +74,5 @@ test("sign-out and account switches both drop the previous user's profile caches
   const clearSession = between("const clearWebSession = () => {", "};");
   assert.match(clearSession, /clearProfileDisplayCaches\(\)/);
   const handleUser = between("const handleUser = (user) => {", 'localStorage.setItem("nudgeActiveDemoUserId", user.uid)');
-  assert.match(handleUser, /previousUserId && previousUserId !== user\.uid\) clearProfileDisplayCaches\(\)/);
+  assert.match(handleUser, /readProfileDisplayCache\(user\.uid\)/);
 });
