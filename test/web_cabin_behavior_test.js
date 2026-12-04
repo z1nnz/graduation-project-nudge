@@ -206,13 +206,13 @@ test('saving sends one arrangeHomeDecor call, locks the page while waiting, then
   assert.equal(page.el('cabinLock').hidden, false, 'locked while Cloud answers');
   assert.equal(page.el('cabinMain').inert, true);
   assert.equal(page.el('cabinUndo').disabled, true);
-  assert.match(page.el('cabinSaveStatus').textContent, /雲端確認中/);
+  assert.match(page.el('cabinSaveStatus').textContent, /讀取中/);
   release();
   await flush();
   assert.equal(page.el('cabinLock').hidden, true);
   assert.equal(page.el('cabinMain').inert, false);
   assert.equal(page.el('cabinTray').hidden, true, 'back to the room view');
-  assert.match(page.el('cabinSaveStatus').textContent, /已儲存到雲端/);
+  assert.match(page.el('cabinSaveStatus').textContent, /已儲存/);
   assert.match(page.el('cabinSummary').textContent, /桌燈：水晶星燈/);
 });
 
@@ -225,8 +225,8 @@ test('a refused save restores the Cloud arrangement and says why; undo brings th
   page.save();
   await flush();
   assert.equal(page.el('cabinLock').hidden, true);
-  assert.match(page.el('cabinSaveStatus').textContent, /雲端沒有保存/);
-  assert.match(page.el('cabinSaveStatus').textContent, /已還原成雲端的擺設/);
+  assert.match(page.el('cabinSaveStatus').textContent, /這次沒有存到/);
+  assert.match(page.el('cabinSaveStatus').textContent, /已還原成上次儲存的擺設/);
   assert.equal(page.current().lamp, 0, 'reverted to Cloud');
   assert.equal(page.el('cabinSave').disabled, true);
   page.el('cabinUndo').fire('click');

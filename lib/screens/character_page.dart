@@ -137,7 +137,7 @@ class _GrowthRelationshipPanel extends StatelessWidget {
             title: '個人角色進化',
             value:
                 'Lv.${appState.avatarLevel} · ${appState.avatarExperience} EXP',
-            description: '只有本人完成並通過驗證的自律行動，才會推進角色等級與進化路線。',
+            description: '只有你自己完成的自律行動，才會推進角色等級與進化路線。',
             color: accentColor,
           ),
           if (appState.isGuardianLinked) ...[

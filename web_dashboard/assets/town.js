@@ -391,7 +391,7 @@
     els('townPanelTitle').textContent = b.name;
     const locked = !core.isUnlocked(b, state.level);
     els('townPanelDesc').textContent = locked
-      ? `${b.name}要角色 Lv ${b.minLevel} 才會開放（目前 Lv ${state.level}）。升級只來自雲端確認的真實行動。`
+      ? `${b.name}要角色 Lv ${b.minLevel} 才會開放（目前 Lv ${state.level}）。完成任務和專注就會升級。`
       : b.desc;
     const list = els('townPanelList');
     list.textContent = '';
@@ -640,7 +640,7 @@
     if (!state.uid) { toast('登入後完成一次專注，就能拿到休息券。'); return; }
     if (!gctx) { toast('這個瀏覽器無法顯示小遊戲。'); return; }
     const list = tickets();
-    if (!list.length) { toast('還沒有休息券。完成一次 25 分鐘以上、由雲端確認的專注，就能來玩。'); return; }
+    if (!list.length) { toast('還沒有休息券。完成一次 25 分鐘以上的專注，就能來玩。'); return; }
     game.ticket = list[0];
     store.set(usedKey(), JSON.stringify([...usedTickets(), game.ticket.receiptId].slice(-20)));
     refreshTicket();
@@ -1004,7 +1004,7 @@
     setAppearance(!user ? 0 : Number.isInteger(face) && face >= 0 ? face : null);
     els('townName').textContent = user ? (data?.nickname || '自律夥伴') : '訪客';
     // Guests see no level, XP or sync status: there is no account data to show.
-    els('townLevel').textContent = user ? (data ? `Lv ${state.level}` : '雲端同步中') : '自由探索中';
+    els('townLevel').textContent = user ? (data ? `Lv ${state.level}` : '讀取中') : '自由探索中';
     root.NudgeTownHud?.updateUser(user, data, confirmed);
     refreshLabels();
     refreshTicket();

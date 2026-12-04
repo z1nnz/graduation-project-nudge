@@ -66,7 +66,7 @@
       setStatus('先看看季節故事。登入後會顯示你的進度。', 'guest');
       return;
     }
-    setStatus('正在讀取雲端確認行動…', 'loading');
+    setStatus('正在讀取你的行動…', 'loading');
     try {
       const receipts = await readReceipts(user.uid, request);
       if (request !== generation) return;

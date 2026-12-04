@@ -113,11 +113,11 @@
               const confirmed = snapshot.docs.some(doc =>
                 window.NudgeConfirmedActivityFeedback?.parse(doc.id, doc.data(), userId));
               if (!confirmed) return;
-              settlement.textContent = '✓ 活動紀錄已由雲端確認；獎勵仍以雲端獎勵帳本為準。';
+              settlement.textContent = '✓ 這次專注已記錄。';
               unsubscribeReceipt?.();
               unsubscribeReceipt = null;
             }, () => {
-              settlement.textContent = '暫時無法讀取雲端確認，連線恢復後再查看。';
+              settlement.textContent = '暫時讀不到結果，網路恢復後再看看。';
             });
         };
 
@@ -200,7 +200,7 @@
           try {
             await queueLedger(eventType);
             if (eventType === 'completed') {
-              settlement.textContent = '專注完成！活動已送出，獎勵由雲端確認中。';
+              settlement.textContent = '專注完成！正在記錄並計算獎勵…';
               settlement.hidden = false;
               watchCompletedReceipt(sessionId);
             }

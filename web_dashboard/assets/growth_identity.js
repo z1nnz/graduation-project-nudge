@@ -33,13 +33,13 @@
       }catch(_){if(live()){empty('更新未完成，請確認登入、網路與網站驗證後重試。');message('這次沒有讀到身分書，請再試一次。');}}
       finally{busy=false;if(live())refresh.disabled=false;}
     });refresh.id='refreshDisciplineIdentityBtn';controls.append(refresh);
-    empty('正在從雲端讀取本人身分書。');
+    empty('正在讀取你的身分書…');
     off=db.collection('discipline_identity_snapshots').doc(uid).onSnapshot({includeMetadataChanges:true},snap=>{
       if(!live())return;++version;
-      if(snap.metadata?.fromCache||snap.metadata?.hasPendingWrites){empty('目前只有快取或尚待同步；請連線後重試。');message('尚待雲端確認。');return;}
+      if(snap.metadata?.fromCache||snap.metadata?.hasPendingWrites){empty('目前只有快取或尚待同步；請連線後重試。');message('還沒有讀到，請再試一次。');return;}
       if(!snap.exists){empty('按上面的「用最新紀錄更新」，就會整理出第一份。');message('你還沒有身分書。');return;}
       try{render(snap.data());}catch(_){empty('這份身分書讀不出來，請重新更新。');message('讀不到這份身分書。');}
-    },()=>{if(live()){empty('無法讀取，請確認網路與本人權限。');message('身分書讀取失敗，請再試一次。');}});
+    },()=>{if(live()){empty('讀不到，請檢查網路後再試一次。');message('身分書讀取失敗，請再試一次。');}});
     return()=>{stopped=true;off?.();content.replaceChildren();};
   }
   root.NudgeGrowthIdentity={mount};

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../theme/game_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -2434,6 +2436,9 @@ class _TaskTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Light category colours would be hard to read on the cream card.
+    final hsl = HSLColor.fromColor(textColor);
+    final ink = hsl.withLightness(math.min(hsl.lightness, 0.3)).toColor();
     return Container(
       constraints: const BoxConstraints(maxWidth: 170),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
@@ -2445,7 +2450,7 @@ class _TaskTag extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 14, color: textColor),
+            Icon(icon, size: 14, color: ink),
             const SizedBox(width: 5),
           ],
           Flexible(
@@ -2456,7 +2461,7 @@ class _TaskTag extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
-                color: textColor,
+                color: ink,
               ),
             ),
           ),

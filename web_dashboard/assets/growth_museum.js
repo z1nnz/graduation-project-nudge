@@ -51,7 +51,7 @@
       const a=node('a',null,{href:r.file,class:'museum-book'});
       a.append(node('strong',r.label),node('span',r.description));shelf.append(a);
     }
-    host.append(shelf,node('p','正式數字只來自本人雲端已確認的活動。家庭、團體成果不換算成個人 XP 或自律幣。'));
+    host.append(shelf,node('p','這些數字只算你自己完成的活動。家庭、團體成果不換算成個人 XP 或自律幣。'));
   }
   async function show(user) {
     const epoch=++generation;
@@ -59,7 +59,7 @@
     // Never use demo IDs, caches or another viewer's route parameter as identity.
     const uid = !user?.isAnonymous && user?.uid ? user.uid : null;
     const alive=() => epoch===generation && (isDemo || (root.firebase.auth().currentUser?.uid===uid && !root.firebase.auth().currentUser?.isAnonymous));
-    if (route.id==='home') {shelves();message(uid?'已登入；點選一本書開始回顧。':'登入後讀取本人成長紀錄。');return;}
+    if (route.id==='home') {shelves();message(uid?'已登入；點選一本書開始回顧。':'登入後看看你的成長紀錄。');return;}
     if (!uid && !isDemo) {
       host.append(node('h2','登入後可查看紀錄'),node('a','登入',{href:'login.html'}));
       message('尚未登入。');return;

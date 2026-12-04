@@ -112,7 +112,7 @@
       card.dataset.status = p ? p.status : 'loading';
       const head = el('div', 'qb-chain-head');
       head.append(el('h3', null, template.title));
-      const [label, kind] = p ? STATUS_TEXT[p.status] : ['雲端確認中', 'is-wait'];
+      const [label, kind] = p ? STATUS_TEXT[p.status] : ['讀取中', 'is-wait'];
       head.append(el('span', `w-chip ${kind}`, label));
       card.append(head, el('p', 'w-muted', template.rule));
 
@@ -129,7 +129,7 @@
           img.width = 48; img.height = 46; img.alt = '';
           slot.append(img);
           const day = p.stampDays[i];
-          if (day) slot.title = `${shortDay(day)} 雲端確認`;
+          if (day) slot.title = `${shortDay(day)} 完成`;
         } else {
           slot.append(el('span', 'qb-slot-num', String(i + 1)));
         }
@@ -138,7 +138,7 @@
       card.append(row);
 
       const info = el('p', 'qb-chain-info');
-      if (!p) info.textContent = '雲端確認中…';
+      if (!p) info.textContent = '讀取中…';
       else if (p.status === 'completed') info.textContent = `${shortDay(p.completedDay)} 蓋滿最後一格。證書已收進證書冊。`;
       else if (p.status === 'expired') info.textContent = `期限 ${shortDay(p.deadline)} 已過，蓋了 ${p.stamps} / ${p.target} 格。可以從今天重新開始。`;
       else if (p.status === 'unreachable') info.textContent = `剩下的天數不夠蓋滿 ${p.target} 格了。休息一下，想再挑戰時從今天重新開始。`;
@@ -197,7 +197,7 @@
       button.type = 'button';
       let reason = '';
       if (!user) reason = '登入後可以接';
-      else if (!cloudReady) reason = '雲端確認中';
+      else if (!cloudReady) reason = '讀取中';
       else if (open.some(c => c.templateId === template.id)) reason = '進行中';
       else if (open.length >= core.MAX_ACTIVE) reason = '已有 3 條進行中';
       if (reason) { button.disabled = true; button.textContent = reason; }
@@ -355,7 +355,7 @@
       return;
     }
     store = loadStore(user.uid);
-    setStatus('雲端確認中…', 'is-wait');
+    setStatus('讀取中…', 'is-wait');
     renderRequest(null, '鎮民正在看告示板…');
     render();
     const uid = user.uid;
@@ -372,11 +372,11 @@
       if (raw === null || request !== generation) return;
       receipts = core.confirmedReceipts(raw, uid, new Date());
       cloudReady = true;
-      setStatus('✓ 已讀取雲端確認紀錄', 'is-ok');
+      setStatus('✓ 已更新', 'is-ok');
       render();
     } catch (error) {
       if (request !== generation) return;
-      setStatus(error.message && /[一-鿿]/.test(error.message) ? error.message : '讀取雲端紀錄失敗，請稍後重試', 'is-alert');
+      setStatus(error.message && /[一-鿿]/.test(error.message) ? error.message : '讀取失敗，請稍後再試', 'is-alert');
       render();
     }
     await tasksRead;

@@ -70,7 +70,7 @@
       { id: 'well', label: '水井', hint: '幫全部植物澆水',
         onSelect: (e, r) => {
           const grown = [...doc.querySelectorAll('.gs-plant:not([data-stage="0"])')];
-          if (!grown.length) { r.say(['花圃裡還沒有長出植物。先完成一次雲端確認的行動吧！']); return; }
+          if (!grown.length) { r.say(['花圃裡還沒有長出植物。先完成一件任務或一次專注吧！']); return; }
           for (const p of grown.slice(-6)) r.burst({ kind: 'leaf', count: 3, from: p });
           r.announce('澆水了！');
         } },

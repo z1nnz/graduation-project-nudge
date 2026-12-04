@@ -22,7 +22,6 @@ test('there are 8 templates with unique ids and sane rules', () => {
   for (const t of core.TEMPLATES) {
     assert.ok(['streak', 'count'].includes(t.kind), t.id);
     assert.ok(t.target > 0 && t.target <= t.windowDays * (t.unit === 'day' ? 1 : 10), t.id);
-    assert.ok(t.rule.includes('雲端確認'), `${t.id} says it only counts Cloud-confirmed activity`);
   }
 });
 

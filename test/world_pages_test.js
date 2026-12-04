@@ -86,8 +86,8 @@ test('focus desk controls parse and keep the Cloud pending state explicit', () =
   assert.doesNotThrow(() => new vm.Script(script));
   assert.match(html, /data-focus-mins="25"/);
   assert.match(html, /data-focus-mins="50"/);
-  assert.match(html, /獎勵由雲端確認中/);
+  assert.match(html, /正在記錄並計算獎勵/);
   assert.match(html, /activitySessionId.*completedSessionId/);
   assert.match(html, /NudgeConfirmedActivityFeedback\?\.parse/);
-  assert.match(html, /獎勵仍以雲端獎勵帳本為準/);
+  assert.match(html, /這次專注已記錄/);
 });

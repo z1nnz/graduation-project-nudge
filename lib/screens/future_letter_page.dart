@@ -86,7 +86,7 @@ class _FutureLetterPageState extends State<FutureLetterPage> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(const SnackBar(content: Text('保存請求已送出，請重新開啟後核對雲端紀錄。')));
+        ).showSnackBar(const SnackBar(content: Text('保存請求已送出，請重新開啟確認。')));
       }
     } catch (_) {
       if (mounted) {

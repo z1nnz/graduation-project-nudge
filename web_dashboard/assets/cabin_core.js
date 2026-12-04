@@ -107,7 +107,7 @@
     const message = String(error?.message || '');
     if (c === 'unauthenticated') return { kind: 'login', saved: 'no', message: '登入已過期，請重新登入後再保存擺設。' };
     if (c === 'failed-precondition' && /owned/i.test(message)) {
-      return { kind: 'not-owned', saved: 'no', message: '有家具還不屬於你，雲端沒有保存。請到雜貨店購買後再擺放。' };
+      return { kind: 'not-owned', saved: 'no', message: '有家具還不屬於你，這次沒有存到。請到雜貨店購買後再擺放。' };
     }
     if (c === 'unavailable' && /paused/i.test(message)) {
       return { kind: 'paused', saved: 'no', message: '小屋維護中，暫時不能改擺設，稍後再試。' };
@@ -115,10 +115,10 @@
     if (['unavailable', 'deadline-exceeded', 'internal', 'cancelled', 'unknown'].includes(c) || !c) {
       return {
         kind: 'network', saved: 'unknown',
-        message: '連線中斷，無法確認是否已保存。重新整理後會顯示雲端目前的擺設。',
+        message: '連線中斷，無法確認是否已保存。重新整理後會顯示目前的擺設。',
       };
     }
-    return { kind: 'rejected', saved: 'no', message: '雲端拒絕了這次擺設，沒有保存。請重新整理後再試。' };
+    return { kind: 'rejected', saved: 'no', message: '這次擺設沒有存成功。請重新整理後再試。' };
   }
 
   /** Decor image layers for the cabin stage, from assets/home/cabin_layout.json. */

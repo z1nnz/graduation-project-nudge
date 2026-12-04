@@ -18,7 +18,7 @@
     <header class="w-hud">
       <a data-town-return="cabin" href="town.html">← 回小鎮</a>
       <h1 id="cabinTitle">你的小屋</h1>
-      <span id="cabinCoins" class="w-chip is-wait">雲端確認中</span>
+      <span id="cabinCoins" class="w-chip is-wait">讀取中</span>
     </header>
 
     <main id="cabinMain" class="w-main cabin" aria-labelledby="cabinTitle">
@@ -72,13 +72,13 @@
     </main>
 
     <div id="cabinLock" class="cabin-lock" hidden>
-      <p class="w-panel" role="status" aria-live="polite">雲端確認中…</p>
+      <p class="w-panel" role="status" aria-live="polite">讀取中…</p>
     </div>
 
     <div id="cabinDialog" class="cabin-dialog-backdrop" hidden>
       <div class="w-parchment cabin-dialog" role="dialog" aria-modal="true" aria-labelledby="cabinDialogTitle" aria-describedby="cabinDialogText">
         <h2 id="cabinDialogTitle">還有沒儲存的布置</h2>
-        <p id="cabinDialogText">離開布置會放棄這些變更，小屋會回到雲端目前的擺設。</p>
+        <p id="cabinDialogText">離開布置會放棄這些變更，小屋會回到上次儲存的擺設。</p>
         <div class="cabin-tools">
           <button id="cabinDialogStay" type="button" class="w-btn is-gold">繼續布置</button>
           <button id="cabinDialogLeave" type="button" class="w-btn">放棄變更</button>

@@ -5,13 +5,13 @@ class ActivityFeedbackState {
   int _generation = 0;
   String? _actor;
   ConfirmedActivityFeedback? feedback;
-  String status = '登入後查看雲端活動確認';
+  String status = '登入後查看今天的紀錄';
 
   int begin(String? actor) {
     ++_generation;
     _actor = actor;
     feedback = null;
-    status = actor == null ? '登入後查看雲端活動確認' : '正在讀取活動確認';
+    status = actor == null ? '登入後查看今天的紀錄' : '正在讀取活動確認';
     return _generation;
   }
 

@@ -11,7 +11,7 @@
       username:'NDG_'+user.uid.substring(0,6).toUpperCase(),planetCount:0,weeklyPlanetEarned:false,tasks:[],dailySummaries:[],createdAt:stamp,updatedAt:stamp};
   }
   async function ensureProfile({db,user,stamp,alive}){
-    if(!user?.uid||user.isAnonymous)throw Error('請使用本人帳號登入。');
+    if(!user?.uid||user.isAnonymous)throw Error('請用自己的帳號登入。');
     const ref=db.collection('users').doc(user.uid);
     const profile=await db.runTransaction(async tx=>{
       const existing=await tx.get(ref);

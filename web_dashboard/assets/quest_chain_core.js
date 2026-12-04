@@ -20,21 +20,21 @@
   // gives at most one stamp per task day; unit 'receipt' one per receipt.
   const TEMPLATES = Object.freeze([
     tpl('focus-streak-3', '三天讀書挑戰', 'streak', 'day', 3, 7, ['focus', 'study'], 25,
-      '連續 3 天，每天完成 1 次 25 分鐘以上的雲端確認專注。'),
+      '連續 3 天，每天完成 1 次 25 分鐘以上的專注。'),
     tpl('exercise-week-3', '一週運動 3 次', 'count', 'receipt', 3, 7, ['exercise'], 15,
-      '7 天內完成 3 次 15 分鐘以上的雲端確認運動。'),
+      '7 天內完成 3 次 15 分鐘以上的運動。'),
     tpl('sleep-week-5', '早睡好眠 5 天', 'count', 'day', 5, 7, ['sleep'], 7,
-      '7 天內有 5 天各有一筆 7 小時以上的雲端確認睡眠。'),
+      '7 天內有 5 天各有一筆 7 小時以上的睡眠。'),
     tpl('tasks-week-10', '完成 10 件任務', 'count', 'receipt', 10, 7, ['task'], 1,
-      '7 天內有 10 件任務完成並由雲端確認。'),
+      '7 天內有 10 件任務完成。'),
     tpl('focus-streak-5', '五日專注長征', 'streak', 'day', 5, 10, ['focus', 'study'], 25,
-      '連續 5 天，每天完成 1 次 25 分鐘以上的雲端確認專注。'),
+      '連續 5 天，每天完成 1 次 25 分鐘以上的專注。'),
     tpl('steps-week-4', '散步小旅行', 'count', 'day', 4, 7, ['steps'], 6000,
-      '7 天內有 4 天各有一筆 6000 步以上的雲端確認步數。'),
+      '7 天內有 4 天各有一筆 6000 步以上的步數。'),
     tpl('deep-focus-3', '三次深度專注', 'count', 'receipt', 3, 7, ['focus', 'study'], 50,
-      '7 天內完成 3 次 50 分鐘以上的雲端確認專注。'),
+      '7 天內完成 3 次 50 分鐘以上的專注。'),
     tpl('task-streak-7', '七日委託不斷線', 'streak', 'day', 7, 14, ['task'], 1,
-      '連續 7 天，每天至少完成 1 件雲端確認的任務。'),
+      '連續 7 天，每天至少完成 1 件任務。'),
   ]);
 
   function tpl(id, title, kind, unit, target, windowDays, types, minMetric, rule) {

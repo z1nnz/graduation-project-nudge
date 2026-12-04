@@ -23,9 +23,9 @@
       <img class="qb-book" src="assets/quests/quest_book.png" width="480" height="300" alt="">
       <div>
         <h1 class="w-title">每週委託冊</h1>
-        <p class="w-subtitle">把你自己的任務排成一條委託鏈。每格印章都來自雲端確認的專注、運動、睡眠、步數或任務；委託冊不發金幣、經驗值或徽章。</p>
-        <p class="qb-status"><span id="qbStatus" class="w-chip is-wait" role="status" aria-live="polite">雲端確認中…</span></p>
-        <button id="qbRefresh" class="w-btn" type="button">重新讀取雲端紀錄</button>
+        <p class="w-subtitle">把你自己的任務排成一條委託鏈。每格印章都來自你完成的專注、運動、睡眠、步數或任務；委託冊不發金幣、經驗值或徽章。</p>
+        <p class="qb-status"><span id="qbStatus" class="w-chip is-wait" role="status" aria-live="polite">讀取中…</span></p>
+        <button id="qbRefresh" class="w-btn" type="button">重新讀取紀錄</button>
       </div>
     </section>
 
@@ -45,7 +45,7 @@
     <section class="qb-section" aria-labelledby="qbActiveTitle">
       <h2 id="qbActiveTitle" class="qb-heading">進行中的委託</h2>
       <p class="qb-note">一天從清晨 5:00 開始。連續型委託只要有一天整天沒蓋章，就從下一個印章重新數起。同時最多進行 3 條。</p>
-      <div id="qbChains" class="qb-chains"><p class="w-empty">雲端確認中…</p></div>
+      <div id="qbChains" class="qb-chains"><p class="w-empty">讀取中…</p></div>
     </section>
 
     <section class="qb-section" aria-labelledby="qbTemplatesTitle">
@@ -66,7 +66,7 @@
       <h2 id="qbCertTitle">三天讀書挑戰</h2>
       <img id="qbCertStamp" class="qb-cert-stamp" src="assets/quests/stamp_gold.png" width="96" height="92" alt="">
       <p id="qbCertText"></p>
-      <p class="w-muted">每一格印章都是雲端確認過的行動。</p>
+      <p class="w-muted">每一格印章都是你完成的行動。</p>
       <button id="qbCertClose" class="w-btn is-gold" type="button">收好證書</button>
     </div>
   </dialog>

@@ -187,7 +187,7 @@ class LivingSceneBanner extends StatefulWidget {
     this.moreBelow = true,
     this.showSceneTitle = true,
     this.tallWalkAround,
-    this.characterSize = 56,
+    this.characterSize,
     this.characterProfile,
     this.overlay,
     this.tallArt,
@@ -219,7 +219,9 @@ class LivingSceneBanner extends StatefulWidget {
 
   /// Whether the page goes on under the scene, so it offers to scroll there.
   final bool moreBelow;
-  final double characterSize;
+
+  /// Height of the player; by default 88 in portrait scenes and 56 in banners.
+  final double? characterSize;
   final AvatarProfile? characterProfile;
   final Widget? overlay;
 
@@ -541,7 +543,11 @@ class LivingSceneBannerState extends State<LivingSceneBanner>
 
   @override
   Widget build(BuildContext context) {
-    final size = widget.characterSize;
+    final size =
+        widget.characterSize ??
+        (widget.tallArt != null && livingUsesTall(MediaQuery.sizeOf(context))
+            ? 88.0
+            : 56.0);
     final npcSize = (size * .72).clamp(56.0, 100.0);
     final animation = switch (_pose) {
       CharacterAnimation.walkDown => PlayerAnimation.walkDown,

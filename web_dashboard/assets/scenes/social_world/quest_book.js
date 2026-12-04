@@ -24,7 +24,7 @@
       const li = el('li', step.done ? 'is-done' : '', `${step.done ? '✦ ' : '○ '}${step.text}`);
       list.append(li);
     }
-    sheet.append(list, el('p', 'quest-count', signedIn ? `${p.doneCount} / ${p.total} 步` : '登入後依雲端確認的紀錄翻開這一頁'));
+    sheet.append(list, el('p', 'quest-count', signedIn ? `${p.doneCount} / ${p.total} 步` : '登入後依你的紀錄翻開這一頁'));
     const nav = el('div', 'quest-nav');
     const prev = el('button', 'w-btn', '← 上一頁'), next = el('button', 'w-btn', '下一頁 →');
     prev.type = next.type = 'button';

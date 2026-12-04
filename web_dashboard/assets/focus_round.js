@@ -24,7 +24,7 @@
     if (!current) return;
     const { round, pending, canJoin, joinedAt, failure, ready } = current;
     if (!clock || !ready) {
-      status.textContent = failure || "正在同步伺服器時間…";
+      status.textContent = failure || "正在對時…";
       start.disabled = true;
       join.hidden = true;
       return;
@@ -115,7 +115,7 @@
       if (state === current) render();
     }).catch(() => {
       if (state === current) {
-        state.failure = "無法取得伺服器時間，請重新整理後再試。";
+        state.failure = "對時沒有成功，請重新整理後再試。";
         render();
       }
     });

@@ -38,7 +38,7 @@
       if (unsubscribeReceipt) unsubscribeReceipt();
       unsubscribeUser = null;
       unsubscribeReceipt = null;
-      element('dailyActivityFeedback').textContent = user ? '正在讀取活動確認' : '登入後查看雲端活動確認';
+      element('dailyActivityFeedback').textContent = user ? '正在讀取活動確認' : '登入後查看今天的紀錄';
       if (!user) {
         render('先登入，讓夥伴認識今天的你', '登入後會顯示你自己的任務。', '登入帳號', 'login.html', '尚未登入');
         return;

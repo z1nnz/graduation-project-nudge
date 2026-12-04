@@ -21,7 +21,7 @@
   function download(name,text){const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'})),a=node('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),0);}
   if($('scenarioForm')){
     let draft=null;
-    $('scenarioForm').addEventListener('submit',e=>{e.preventDefault();try{draft=scenarioDraft($('scenarioTitle').value,$('scenarioBody').value);$('scenarioOutput').textContent=draft;$('scenarioDownload').disabled=false;$('scenarioStatus').textContent='草稿已產生；只在此頁，尚未保存到雲端。';}catch(e){$('scenarioStatus').textContent=e.message;}});
+    $('scenarioForm').addEventListener('submit',e=>{e.preventDefault();try{draft=scenarioDraft($('scenarioTitle').value,$('scenarioBody').value);$('scenarioOutput').textContent=draft;$('scenarioDownload').disabled=false;$('scenarioStatus').textContent='草稿已產生；只在這一頁，還沒有儲存。';}catch(e){$('scenarioStatus').textContent=e.message;}});
     for(const input of $('scenarioForm').querySelectorAll('input,textarea'))input.addEventListener('input',()=>{$('scenarioDownload').disabled=true;draft=null;$('scenarioStatus').textContent='內容已修改，請重新產生草稿後下載。';});
     $('scenarioDownload').addEventListener('click',()=>{if(draft)download('nudge-presentation-draft.txt',draft);});
   }

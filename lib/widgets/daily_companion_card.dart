@@ -11,7 +11,7 @@ class DailyCompanionCard extends StatelessWidget {
     required this.profile,
     required this.onOpenTasks,
     this.confirmedActivityLabel,
-    this.feedbackStatus = '登入後查看雲端活動確認',
+    this.feedbackStatus = '登入後查看今天的紀錄',
   });
 
   final DailyNextAction action;

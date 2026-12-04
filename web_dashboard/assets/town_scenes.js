@@ -163,7 +163,7 @@
         await queueFocus('completed', state.session);
         state.session = core.awaitConfirmation(state.session, now);
         watchSession();
-        say('專注完成，等待雲端確認。');
+        say('專注完成，正在記錄…');
       } else if (action === 'discard') {
         await queueFocus('discarded', state.session);
         clearSession();
@@ -208,7 +208,7 @@
     const s = state.session;
     const minutes = Math.round(s.completedSeconds / 60);
     if (state.sessionReceipt) {
-      body.append(h('p', { class: 'town-result is-ok', text: `專注完成！雲端已確認 ${minutes} 分鐘。` }),
+      body.append(h('p', { class: 'town-result is-ok', text: `專注完成！已記錄 ${minutes} 分鐘。` }),
         h('p', { class: 'town-scene-note', text: '自律幣與經驗值以獎勵帳本為準；達到每日上限時可能不會增加。' }),
         h('div', { class: 'town-scene-actions' },
           h('button', { type: 'button', class: 'town-gold', onclick: () => { clearSession(); open('cabin'); } }, '回小屋看夥伴'),
@@ -218,9 +218,9 @@
     const c = core.confirmation({ uid: state.uid, sessionId: s.sessionId, receipt: null, storage });
     const text = {
       sending: `正在送出 ${minutes} 分鐘…`,
-      pending: `已保存 ${minutes} 分鐘，目前無法連上雲端（已試 ${c.attempts} 次），連線後會自動重送。`,
-      sent: `已送出 ${minutes} 分鐘，等待雲端確認…`,
-      rejected: '雲端沒有接受這一輪，所以不會發放獎勵。',
+      pending: `已保存 ${minutes} 分鐘，目前沒有連上網路（已試 ${c.attempts} 次），連線後會自動重送。`,
+      sent: `已送出 ${minutes} 分鐘，正在記錄…`,
+      rejected: '這一輪沒有記錄成功，所以沒有獎勵。',
     }[c.state];
     body.append(h('p', { class: `town-result${c.state === 'rejected' ? ' is-bad' : ''}`, text }));
     if (c.state === 'rejected' && live.textContent !== text) say(text);
@@ -253,8 +253,8 @@
       state.sessionReceipt = true;
       unsubscribeSessionReceipt?.();
       unsubscribeSessionReceipt = null;
-      say('雲端已確認這一輪專注。');
-      celebrate('專注完成，雲端已確認！夥伴在小屋等你。');
+      say('這一輪專注已記錄。');
+      celebrate('專注完成！夥伴在小屋等你。');
       render();
       renderChip();
     });
@@ -264,7 +264,7 @@
     const s = state.session;
     chip.hidden = !state.uid || !s || !shell.hidden;
     if (chip.hidden) return;
-    if (s.status === 'awaiting') chip.textContent = state.sessionReceipt ? '✓ 專注已確認' : '⏳ 等待雲端確認';
+    if (s.status === 'awaiting') chip.textContent = state.sessionReceipt ? '✓ 專注已確認' : '⏳ 記錄中';
     else if (s.status === 'paused') chip.textContent = `⏸ 書桌 ${core.clock(core.remainingSeconds(s, Date.now()))}`;
     else chip.textContent = `📖 書桌 ${core.clock(core.remainingSeconds(s, Date.now()))}`;
     chip.setAttribute('aria-label', `${chip.textContent}，打開書桌`);
@@ -279,13 +279,13 @@
     if (state.session && state.session.status !== 'awaiting') {
       body.append(h('p', { text: '夥伴坐在書桌旁陪你專注。' }));
     } else if (state.session?.status === 'awaiting' && !state.sessionReceipt) {
-      body.append(h('p', { text: '夥伴在等雲端確認你剛完成的專注。' }));
+      body.append(h('p', { text: '正在記錄你剛完成的專注。' }));
     } else if (receipt) {
       body.append(h('p', { class: fresh ? 'town-result is-ok' : '', text: fresh ? `夥伴在跳舞：${receipt.label}。` : `上一次：${receipt.label}。` }));
     } else {
-      body.append(h('p', { text: '還沒有雲端確認的行動。到告示板選一件小事，夥伴會陪你。' }));
+      body.append(h('p', { text: '今天還沒有完成的行動。到告示板選一件小事，夥伴會陪你。' }));
     }
-    body.append(h('p', { class: 'town-scene-note', text: '夥伴只會因為雲端確認的行動而慶祝，不會自己發放獎勵。' }),
+    body.append(h('p', { class: 'town-scene-note', text: '你完成任務或專注時，夥伴會一起慶祝。' }),
       h('div', { class: 'town-scene-actions' },
         h('button', { type: 'button', class: 'town-gold', onclick: () => open('desk') }, '坐到書桌前'),
         h('a', { class: 'town-ghost', href: 'profile.html' }, '我的名片與角色')));
@@ -319,7 +319,7 @@
           const data = d.data();
           if (root.NudgeConfirmedActivityFeedback?.parse(d.id, data, uid)) { onReceipt(data); return; }
         }
-      }, () => { if (own === state.generation) say('暫時無法讀取雲端確認，連線恢復後會再檢查。'); });
+      }, () => { if (own === state.generation) say('暫時讀不到結果，網路恢復後會再檢查。'); });
   }
 
   function resetAccount() {

@@ -390,7 +390,7 @@
       $("[data-community-mural-status]").textContent = challenge?.status !== "active"
         ? "目前沒有進行中的團體挑戰。"
         : rows == null
-          ? "雲端確認中"
+          ? "讀取中"
           : target > 0
             ? "團體挑戰進度：" + done + "／" + target + " 天"
             : "目前還沒有人參加這次團體挑戰。";
