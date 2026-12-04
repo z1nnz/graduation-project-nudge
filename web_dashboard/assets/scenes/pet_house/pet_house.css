@@ -59,15 +59,15 @@ body.ph-open .w-npc-dialog { z-index: 950; }
   background-size: 640px 640px;
   background-position: 0 0;
 }
-.ph-mini[data-species="owl"][data-stage="baby"] { background-image: url("../../characters/pets/owl_baby.webp"); }
-.ph-mini[data-species="owl"][data-stage="teen"] { background-image: url("../../characters/pets/owl_teen.webp"); }
-.ph-mini[data-species="owl"][data-stage="adult"] { background-image: url("../../characters/pets/owl_adult.webp"); }
-.ph-mini[data-species="fox"][data-stage="baby"] { background-image: url("../../characters/pets/fox_baby.webp"); }
-.ph-mini[data-species="fox"][data-stage="teen"] { background-image: url("../../characters/pets/fox_teen.webp"); }
-.ph-mini[data-species="fox"][data-stage="adult"] { background-image: url("../../characters/pets/fox_adult.webp"); }
-.ph-mini[data-species="slime"][data-stage="baby"] { background-image: url("../../characters/pets/slime_baby.webp"); }
-.ph-mini[data-species="slime"][data-stage="teen"] { background-image: url("../../characters/pets/slime_teen.webp"); }
-.ph-mini[data-species="slime"][data-stage="adult"] { background-image: url("../../characters/pets/slime_adult.webp"); }
+.ph-mini[data-species="owl"][data-stage="baby"] { background-image: url("../../characters/pets/owl_baby.webp?v=2"); }
+.ph-mini[data-species="owl"][data-stage="teen"] { background-image: url("../../characters/pets/owl_teen.webp?v=2"); }
+.ph-mini[data-species="owl"][data-stage="adult"] { background-image: url("../../characters/pets/owl_adult.webp?v=2"); }
+.ph-mini[data-species="fox"][data-stage="baby"] { background-image: url("../../characters/pets/fox_baby.webp?v=2"); }
+.ph-mini[data-species="fox"][data-stage="teen"] { background-image: url("../../characters/pets/fox_teen.webp?v=2"); }
+.ph-mini[data-species="fox"][data-stage="adult"] { background-image: url("../../characters/pets/fox_adult.webp?v=2"); }
+.ph-mini[data-species="slime"][data-stage="baby"] { background-image: url("../../characters/pets/slime_baby.webp?v=2"); }
+.ph-mini[data-species="slime"][data-stage="teen"] { background-image: url("../../characters/pets/slime_teen.webp?v=2"); }
+.ph-mini[data-species="slime"][data-stage="adult"] { background-image: url("../../characters/pets/slime_adult.webp?v=2"); }
 @media (prefers-reduced-motion: reduce) {
   .ph-overlay { animation: none; }
 }

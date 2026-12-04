@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../models/avatar_profile.dart';
 import '../../theme/game_ui.dart';
+import '../world_life.dart';
 
 /// One person standing on the plaza podium.
 class PodiumPlace {
@@ -10,12 +12,16 @@ class PodiumPlace {
     required this.color,
     this.onTap,
     this.isMe = false,
+    this.profile,
   });
 
   final String name, value;
   final Color color;
   final VoidCallback? onTap;
   final bool isMe;
+
+  /// The character this person chose; without it a name tile stands in.
+  final AvatarProfile? profile;
 }
 
 /// Left-to-right order of the top places: 2nd, 1st, 3rd.
@@ -45,7 +51,7 @@ class PlazaPodium extends StatelessWidget {
     final shown = places.take(3).toList();
     return Semantics(
       container: true,
-      label: '本週頒獎台',
+      label: '今日頒獎台',
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         mainAxisAlignment: MainAxisAlignment.center,
@@ -76,27 +82,6 @@ class PlazaPodium extends StatelessWidget {
                   color: GamePalette.gold,
                   size: 18,
                 ),
-              Container(
-                width: 40,
-                height: 40,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: place.color,
-                  border: Border.all(
-                    color: place.isMe ? GamePalette.gold : GamePalette.woodDeep,
-                    width: 3,
-                  ),
-                ),
-                child: Text(
-                  place.name.isEmpty ? '?' : place.name.characters.first,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontFamily: 'Cubic11',
-                    fontSize: 18,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 4),
               Text(
                 place.isMe ? '${place.name}（你）' : place.name,
                 maxLines: 1,
@@ -114,6 +99,31 @@ class PlazaPodium extends StatelessWidget {
                 style: const TextStyle(fontSize: 11),
               ),
               const SizedBox(height: 4),
+              if (place.profile case final profile?)
+                CompanionActor(profile: profile, size: 76)
+              else
+                Container(
+                  width: 40,
+                  height: 40,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: place.color,
+                    border: Border.all(
+                      color: place.isMe
+                          ? GamePalette.gold
+                          : GamePalette.woodDeep,
+                      width: 3,
+                    ),
+                  ),
+                  child: Text(
+                    place.name.isEmpty ? '?' : place.name.characters.first,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontFamily: 'Cubic11',
+                      fontSize: 18,
+                    ),
+                  ),
+                ),
               Container(
                 height: _heights[rank],
                 alignment: Alignment.topCenter,

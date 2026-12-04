@@ -113,6 +113,22 @@ void main() {
     state.dispose();
   });
 
+  testWidgets('the leaderboard shows only focus time people really share', (
+    tester,
+  ) async {
+    final state = StudioTestState();
+    await tester.pumpWidget(
+      shell(state, const LeaderboardPage(), GlobalKey(), false),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.widgetWithText(AppBar, '今日專注榜'), findsOneWidget);
+    for (final guess in ['本週專注', '任務完成', '自律分數']) {
+      expect(find.text(guess), findsNothing, reason: guess);
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+    state.dispose();
+  });
+
   testWidgets('feature links open independent routes and return to the list', (
     tester,
   ) async {
@@ -120,7 +136,6 @@ void main() {
     for (final (root, label) in [
       (const StudyRoomListPage(), '我的房間'),
       (const PersonalAnalysisPage(), '每週報告'),
-      (const LeaderboardPage(), '今日專注'),
       (const SettingsPage(), '外觀模式'),
     ]) {
       await tester.pumpWidget(shell(state, root, GlobalKey(), false));

@@ -26,10 +26,6 @@ class SocialPage extends StatelessWidget {
   static ImageProvider artworkFor(Size size) =>
       AssetImage(livingUsesTall(size) ? _tallArt : _wideArt);
 
-  int _calculateMyScore(AppState appState) {
-    return appState.todayWeightedDisciplineScore;
-  }
-
   List<FriendData> _buildManualFriends(
     List<SocialFriendProfile> friends,
     AppState appState,
@@ -40,7 +36,6 @@ class SocialPage extends StatelessWidget {
             id: f.id,
             name: f.name,
             title: f.signature,
-            score: (35 + (f.todayFocusSeconds / 60 / 2)).clamp(0, 100).round(),
             todayFocusSeconds: f.todayFocusSeconds,
             isStudying: f.isStudying,
             avatarColor: f.avatarColor,
@@ -77,7 +72,6 @@ class SocialPage extends StatelessWidget {
           id: 'me',
           name: appState.profileNickname,
           title: appState.profileSignature,
-          score: _calculateMyScore(appState),
           todayFocusSeconds: appState.focusSeconds,
           isStudying: false,
           avatarColor: GamePalette.copper,
@@ -182,7 +176,6 @@ class FriendData {
   final String id;
   final String name;
   final String title;
-  final int score;
   final int todayFocusSeconds;
   final bool isStudying;
   final Color avatarColor;
@@ -197,7 +190,6 @@ class FriendData {
     required this.id,
     required this.name,
     required this.title,
-    required this.score,
     required this.todayFocusSeconds,
     required this.isStudying,
     required this.avatarColor,
@@ -268,7 +260,6 @@ class _SocialActivityPage extends StatelessWidget {
           name: data.name,
           signature: data.title,
           todayFocusSeconds: data.todayFocusSeconds,
-          score: data.score,
           isStudying: data.isStudying,
           avatarColor: data.avatarColor,
           avatarProfile: data.avatarProfile,

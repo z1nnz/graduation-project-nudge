@@ -548,7 +548,7 @@ class LivingSceneBannerState extends State<LivingSceneBanner>
         (widget.tallArt != null && livingUsesTall(MediaQuery.sizeOf(context))
             ? 88.0
             : 56.0);
-    final npcSize = (size * .72).clamp(56.0, 100.0);
+    final npcSize = (size * 1.2).clamp(56.0, 120.0);
     final animation = switch (_pose) {
       CharacterAnimation.walkDown => PlayerAnimation.walkDown,
       CharacterAnimation.walkUp => PlayerAnimation.walkUp,

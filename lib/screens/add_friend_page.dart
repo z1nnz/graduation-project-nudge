@@ -532,9 +532,6 @@ class _CandidateCard extends StatelessWidget {
                 name: candidate.name,
                 signature: candidate.signature,
                 todayFocusSeconds: candidate.todayFocusSeconds,
-                score: (35 + (candidate.todayFocusSeconds / 60 / 2))
-                    .clamp(0, 100)
-                    .round(),
                 isStudying: candidate.isStudying,
                 avatarColor: candidate.avatarColor,
                 avatarProfile: candidate.avatarProfile,
@@ -699,7 +696,6 @@ class _RequestTile extends StatelessWidget {
                 name: request.name,
                 signature: request.signature,
                 todayFocusSeconds: 0,
-                score: 35,
                 isStudying: false,
                 avatarColor: accentColor,
                 memberStatus: StudyMemberStatus.offline,

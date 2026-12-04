@@ -63,7 +63,7 @@
   }
 
   function sheet(species, stage, basePath = '') {
-    return `${basePath}${BASE}${species}_${MANIFEST.stageNames.includes(stage) ? stage : 'baby'}.webp`;
+    return `${basePath}${BASE}${species}_${MANIFEST.stageNames.includes(stage) ? stage : 'baby'}.webp?v=2`;
   }
 
   function loadChoice(storage = root.localStorage) {
