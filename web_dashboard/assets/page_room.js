@@ -39,6 +39,7 @@
     ],
     profile: [
       { id: 'card', label: '我的名片', selector: '.profile-container' },
+      { id: 'posts', label: '貼文', selector: '#profilePosts', icon: 'clipboard-list' },
       { id: 'shelf', label: '成長紀錄', selector: '#profileGrowthTracks' },
     ],
   }[page];
@@ -81,7 +82,10 @@
       art: config.wide?.art || config.art,
     });
     if (!navigation.selected) room.fit?.();
-    if (page === 'profile') root.NudgeProfilePage = navigation;
+    if (page === 'profile') {
+      root.NudgeProfilePage = navigation;
+      if (navigation.selected === 'shelf') main.querySelector('.profile-extras').open = true;
+    }
   }
   // The page's main control floats over the scene, usable at once.
   for (const sel of config.float || []) {

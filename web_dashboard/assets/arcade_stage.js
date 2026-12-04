@@ -76,7 +76,6 @@
       if (!row) { row = make('p', 'as-stars'); grade?.after(row); }
       row.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
       row.setAttribute('aria-label', `${stars} 顆星`);
-      root.NudgeSfx?.play('sparkle');
     }).observe(result, { attributes: true, attributeFilter: ['hidden'] });
   }
 
@@ -90,7 +89,6 @@
     cut.setAttribute('aria-hidden', 'true');
     cut.innerHTML = '<i class="as-ride-a"></i><i class="as-ride-b"></i><i class="as-ride-c"></i>';
     doc.body.append(cut);
-    root.NudgeSfx?.play('open');
     root.setTimeout(() => cut.remove(), 600);
   }, true);
 

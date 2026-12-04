@@ -30,3 +30,11 @@ test('planner sign-in returns to the planner and only accepts its known destinat
   assert.equal(gate.destinationForProfile({}, 'weekly-planner'), 'weekly-planner.html');
   assert.equal(gate.destinationForProfile({ avatarProfile: { faceShapeIndex: 0 } }, '//example.org'), 'town.html');
 });
+
+test('an overfull earlier day does not consume a valid slot later in the week', () => {
+  const tasks = Array.from({ length: 13 }, (_, index) => 'task-' + index);
+  const start = '2026-11-23';
+  const plan = core.normalizeSlots({ [start]: tasks, '2026-11-24': [tasks[12]] }, tasks, start);
+  assert.equal(plan[start].length, 12);
+  assert.deepEqual(plan['2026-11-24'], [tasks[12]]);
+});

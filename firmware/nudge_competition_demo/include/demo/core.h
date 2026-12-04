@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include "demo/generated_contract.h"
 
 namespace demo {
 enum class Scene : std::uint8_t { boot, home, ready, focus, encouragement, complete, growth, summary };
@@ -9,20 +10,21 @@ enum class Device { orbit, station };
 enum class Command { none, next, restart, start };
 
 struct DemoData {
-  const char* userName = "小樹";
-  const char* characterName = "小芽";
-  int characterLevel = 7;
-  int disciplineScore = 82;
-  const char* primaryTask = "完成專題韌體";
-  const char* roomName = "期末一起前進";
-  const char* encouragement = "今天也慢慢來，我們都在";
-  int focusMinutes = 25;
-  int demoXp = 10;
-  int activeMembers = 3;
-  int totalMembers = 5;
-  int todayFocusCount = 2;
-  int todayFocusMinutes = 50;
-  const char* taskLabels[3] = {"PROJECT", "READ 25 MIN", "WALK 3000"};
+  const char* userName = contract::sample::userName;
+  const char* characterName = contract::sample::characterName;
+  const char* primaryTask = contract::sample::primaryTask;
+  const char* roomName = contract::sample::roomName;
+  const char* encouragement = contract::sample::encouragement;
+  int characterLevel = contract::sample::characterLevel;
+  int disciplineScore = contract::sample::disciplineScore;
+  int focusMinutes = contract::sample::focusMinutes;
+  int demoXp = contract::sample::demoXp;
+  int activeMembers = contract::sample::activeMembers;
+  int totalMembers = contract::sample::totalMembers;
+  int todayFocusCount = contract::sample::todayFocusCount;
+  int todayFocusMinutes = contract::sample::todayFocusMinutes;
+  const char* taskLabels[3] = {contract::sample::taskLabels[0],
+      contract::sample::taskLabels[1], contract::sample::taskLabels[2]};
 };
 const DemoData& data();
 const char* sceneName(Scene scene);

@@ -25,6 +25,7 @@
   let focusIndex = 0;
   const params = new URLSearchParams(root.location.search);
   if (params.get('view') === 'guide') doc.body.dataset.gardenGuide = '';
+  if (params.get('view') === 'scene') doc.body.dataset.gardenWalk = '';
   const requestedPlant = params.get('plant');
   const requestedWeek = params.has('week') ? Number(params.get('week')) : null;
   function plotUrl(plot) {
@@ -37,6 +38,8 @@
   function show(view) {
     els('gardenLocked').hidden = view !== 'locked';
     els('gardenScene').hidden = view !== 'scene';
+    const walk = els('gardenWalk');
+    walk.hidden = view !== 'scene' || !('gardenWalk' in doc.body.dataset);
   }
 
   function node(tag, text, attrs) {
@@ -44,12 +47,6 @@
     if (text != null) el.textContent = text;
     for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, v);
     return el;
-  }
-
-  function setSync(kind, text) {
-    const chip = els('gardenSync');
-    chip.className = `w-chip ${kind === 'ok' ? 'is-ok' : kind === 'alert' ? 'is-alert' : 'is-wait'}`;
-    chip.textContent = text;
   }
 
   function spriteStyle(el, plantId, stage) {
@@ -64,7 +61,7 @@
   function applySeason(nowMs) {
     const s = core.season(nowMs);
     els('gardenStage').dataset.season = s.id;
-    els('gardenSeason').textContent = `${s.name}・${s.note}`;
+    els('gardenSeason').textContent = s.name;
   }
 
   function weekHeading(week, index, count) {
@@ -77,11 +74,14 @@
     const list = els('gardenLegend');
     list.textContent = '';
     for (const kind of core.PLANTS) {
-      const steps = kind.thresholds.map(n => core.formatNumber(n)).join('／');
+      const first = core.formatNumber(kind.thresholds[0]);
+      const last = core.formatNumber(kind.thresholds.at(-1));
       const item = node('li');
       const sprite = node('span', null, { class: 'g-sprite g-sprite-icon', 'aria-hidden': 'true' });
       spriteStyle(sprite, kind.id, 5);
-      item.append(sprite, node('span', `${kind.name}：${kind.verb}長出來。一週累積 ${steps} ${kind.unitLabel}，分別長到第 1–5 階段。`));
+      const copy = node('div');
+      copy.append(node('strong', kind.name), node('span', `${kind.verb} · ${first} ${kind.unitLabel}發芽 · ${last} ${kind.unitLabel}長成`));
+      item.append(sprite, copy);
       list.appendChild(item);
     }
   }
@@ -94,7 +94,9 @@
     grid.style.setProperty('--g-weeks', String(weeks.length));
     grid.appendChild(node('span', null, { class: 'g-corner', 'aria-hidden': 'true' }));
     weeks.forEach((week, i) => {
-      grid.appendChild(node('span', weekHeading(week, i, weeks.length), { class: 'g-week', 'aria-hidden': 'true' }));
+      const heading = node('span', weekHeading(week, i, weeks.length), { class: 'g-week', 'aria-hidden': 'true' });
+      if (i === weeks.length - 1) heading.classList.add('g-current-week');
+      grid.appendChild(heading);
     });
     const rows = beds || core.grow([], weeks);
     let index = 0;
@@ -102,7 +104,7 @@
       const kind = core.plantById(bed.plant);
       grid.appendChild(node('span', kind.short, { class: 'g-row-label', title: kind.name, 'aria-hidden': 'true' }));
       for (const plot of bed.plots) {
-        const cell = node('button', null, { type: 'button', class: 'g-plot', 'data-index': String(index) });
+        const cell = node('button', null, { type: 'button', class: 'g-plot', 'data-index': String(index), 'data-current-week': String(plot.week === weeks.at(-1)) });
         const week = core.weekNumber(plot.week).week;
         const label = beds
           ? `${kind.name}，第 ${week} 週（${core.weekRange(plot.week)}），${plot.stage ? `第 ${plot.stage} 階段${core.stageName(kind, plot.stage)}` : '空土'}`
@@ -131,6 +133,9 @@
     const cols = core.WEEKS_SHOWN;
     const moves = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: cols, ArrowUp: -cols, Home: -(at % cols), End: cols - 1 - (at % cols) };
     if (!(event.key in moves)) return;
+    event.preventDefault();
+    if (event.key === 'ArrowRight' && at % cols === cols - 1) return;
+    if (event.key === 'ArrowLeft' && at % cols === 0) return;
     const next = at + moves[event.key];
     if (next < 0 || next >= buttons.length) return;
     event.preventDefault();
@@ -195,7 +200,7 @@
     // Restart the CSS animation; reduced motion shows still drops instead.
     void els('gardenDrops').offsetWidth;
     els('gardenDialog').classList.add('is-watering');
-    els('gardenWaterNote').textContent = `你幫${core.plantById(openPlot.plant).name}澆了水。澆水只是互動，不會改變任何紀錄。`;
+    els('gardenWaterNote').textContent = `你幫${core.plantById(openPlot.plant).name}澆了水。`;
     waterTimer = root.setTimeout(stopWater, reducedMotion() ? 1200 : 900);
   }
 
@@ -214,10 +219,11 @@
     clearPlot();
     applySeason(nowMs);
     renderGrid(nowMs);
-    setSync('wait', '雲端確認中…');
+
     els('gardenReload').disabled = true;
-    els('gardenSource').textContent = '雲端確認中…';
-    els('gardenStatus').textContent = '雲端確認中：正在讀取你本人已完成的活動…';
+    els('gardenReload').hidden = true;
+
+    els('gardenStatus').textContent = '正在讀取花圃…';
     try {
       const result = await root.firebase.firestore().collection('activity_sessions')
         .where('actorUserId', '==', uid)
@@ -231,14 +237,11 @@
       if (result.metadata?.fromCache || result.metadata?.hasPendingWrites) throw new Error('cache');
       const docs = result.docs.slice(0, core.QUERY_LIMIT);
       const rows = [];
-      let invalid = 0;
-      let ignored = 0;
       for (const item of docs) {
         const data = item.data();
         const parsed = core.parseSession(item.id, data, uid, nowMs);
-        if (!parsed) { invalid += 1; continue; }
-        if (parsed.ignored) { ignored += 1; continue; }
-        if (!(await fingerprintMatches(item.id, data.activityFingerprint))) { invalid += 1; continue; }
+        if (!parsed || parsed.ignored) continue;
+        if (!(await fingerprintMatches(item.id, data.activityFingerprint))) continue;
         rows.push(parsed.row);
       }
       if (token !== loadToken || uid !== currentUid) return;
@@ -247,23 +250,21 @@
       const plots = beds.flatMap(b => b.plots);
       const selected = plots.find(plot => plot.plant === requestedPlant && plot.week === requestedWeek);
       if (selected) showPlot(selected);
-      const grown = plots.filter(plot => plot.stage > 0).length;
-      const truncated = result.docs.length > core.QUERY_LIMIT;
-      setSync('ok', '✓ 雲端已確認');
-      els('gardenStatus').textContent = grown
-        ? `花園裡有 ${grown} 株植物。`
-        : '最近 6 週還沒有活動紀錄。';
-      els('gardenSource').textContent = `來源：你本人 status=completed 的活動紀錄，${core.weekRange(span.weeks[0]).split('–')[0]} 起共 ${docs.length} 筆。`
-        + `任務與自訂活動不長植物（${ignored} 筆）；格式不符未計入 ${invalid} 筆。`
-        + (truncated ? '紀錄超過 500 筆，只計最新 500 筆，最早幾週可能比實際矮。' : '')
-        + '一週從週一清晨 5:00（台北）開始。';
+      const inScene = 'gardenWalk' in doc.body.dataset;
+      const latestWeek = span.weeks.at(-1);
+      const grown = plots.filter(plot => plot.stage > 0 && (!inScene || plot.week === latestWeek)).length;
+      els('gardenStatus').textContent = inScene
+        ? (grown ? '本週長出 ' + grown + ' 株植物' : '這週還沒有植物長出來')
+        : (grown ? '花園裡有 ' + grown + ' 株植物' : '這六週還沒有活動紀錄');
+      els('gardenReload').hidden = true;
     } catch (_) {
       if (token !== loadToken || uid !== currentUid) return;
       beds = null;
       renderGrid(nowMs);
-      setSync('alert', '尚未確認');
-      els('gardenStatus').textContent = '暫時無法從雲端確認你的活動，花園先不長植物。請確認網路後按「重新讀取」。';
-      els('gardenSource').textContent = '尚未取得雲端資料。';
+
+      els('gardenStatus').textContent = '花圃暫時讀不到';
+      els('gardenReload').hidden = false;
+
     } finally {
       if (token === loadToken) els('gardenReload').disabled = false;
     }

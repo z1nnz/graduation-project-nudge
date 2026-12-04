@@ -259,7 +259,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     physics: const NeverScrollableScrollPhysics(),
                     children: [
                       _OnboardingStep(
-                        title: '你怎麼使用 Nudge？',
+                        title: '你想怎麼使用 Nudge？',
                         subtitle: '',
                         child: _OnboardingChoices(
                           choices: _roles,
@@ -458,7 +458,12 @@ class _OnboardingStep extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(AppUI.pagePadding),
       children: [
-        GamePanel(
+        Container(
+          decoration: BoxDecoration(
+            color: GamePalette.of(context).panel,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: GamePalette.of(context).panelBorder),
+          ),
           padding: const EdgeInsets.all(AppUI.innerPadding),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -538,11 +543,22 @@ class _OnboardingChoices extends StatelessWidget {
           Semantics(
             selected: selectedKey == choice.key,
             child: ListTile(
-              leading: Icon(choice.icon, color: accentColor),
+              selected: selectedKey == choice.key,
+              selectedTileColor: GamePalette.accentOf(
+                context,
+              ).withValues(alpha: 0.12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+              minTileHeight: 64,
+              leading: Icon(choice.icon, color: GamePalette.accentOf(context)),
               title: Text(choice.title, style: AppUI.cardTitleOf(context)),
               subtitle: Text(choice.subtitle, style: AppUI.bodyOf(context)),
               trailing: selectedKey == choice.key
-                  ? Icon(Icons.check_rounded, color: accentColor)
+                  ? Icon(
+                      Icons.check_rounded,
+                      color: GamePalette.accentOf(context),
+                    )
                   : null,
               contentPadding: const EdgeInsets.symmetric(horizontal: 8),
               onTap: () => onSelected(choice.key),

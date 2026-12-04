@@ -88,7 +88,6 @@
       if (r.event === 'catch') {
         spark(x, y);
         pops.push({ text: `+${r.points}${s.combo > 1 ? ` ×${s.combo}` : ''}`, x, y, age: 0 });
-        root.NudgeSfx?.play('sparkle');
         root.dispatchEvent(new root.CustomEvent('nudge-arcade-hit', { detail: { game: 'fireflies', combo: s.combo } }));
       } else {
         root.dispatchEvent(new root.CustomEvent('nudge-arcade-miss', { detail: { game: 'fireflies' } }));
@@ -178,7 +177,6 @@
       const p = s.stars[i] || { x: 160, y: 90 };
       if (r.event === 'link' || r.event === 'complete') {
         spark(p.x, p.y, '#bfe3ff');
-        root.NudgeSfx?.play(r.event === 'complete' ? 'sparkle' : 'tap');
         root.dispatchEvent(new root.CustomEvent('nudge-arcade-hit', { detail: { game: 'constellation' } }));
         if (r.event === 'complete') { say('星座完成！下一夜多一顆星。'); pops.push({ text: '星座完成！', x: 120, y: 90, age: 0 }); }
       } else if (r.event === 'slip' || r.event === 'over') {

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'theme/app_text_scale.dart';
 import 'models/cabin_sky.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'services/game_sfx.dart';
 import 'package:provider/provider.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -12,6 +13,9 @@ import 'services/firebase_app_check_service.dart';
 import 'screens/home_page.dart';
 import 'screens/statistics_page.dart';
 import 'screens/social_page.dart';
+import 'screens/encouragement_page.dart';
+import 'screens/commission_hall_page.dart';
+import 'screens/store_scene_page.dart';
 import 'screens/group_management_page.dart';
 import 'screens/guardian_center_page.dart';
 import 'theme/app_ui.dart';
@@ -127,7 +131,7 @@ class _AppRootState extends State<_AppRoot> with WidgetsBindingObserver {
       WidgetsBinding.instance.addPostFrameCallback((_) => _openFocus());
     }
 
-    const seedColor = Color(0xFF7C6AE6);
+    const seedColor = GamePalette.copper;
 
     return MaterialApp(
       debugShowCheckedModeBanner: false,
@@ -245,7 +249,7 @@ class _AppRootState extends State<_AppRoot> with WidgetsBindingObserver {
             if (states.contains(WidgetState.selected)) {
               return const IconThemeData(color: seedColor);
             }
-            return const IconThemeData(color: Color(0xFF6B7280));
+            return const IconThemeData(color: GamePalette.inkSoft);
           }),
         ),
         elevatedButtonTheme: GameTheme.primaryButton(),
@@ -313,9 +317,9 @@ class _AppRootState extends State<_AppRoot> with WidgetsBindingObserver {
           ),
           iconTheme: WidgetStateProperty.resolveWith((states) {
             if (states.contains(WidgetState.selected)) {
-              return const IconThemeData(color: seedColor);
+              return const IconThemeData(color: Color(0xFFFFC888));
             }
-            return const IconThemeData(color: Color(0xFFB6BDC9));
+            return const IconThemeData(color: GamePalette.inkLight);
           }),
         ),
         elevatedButtonTheme: GameTheme.primaryButton(),
@@ -384,19 +388,24 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> {
-  int currentIndex = 0;
+  final _selected = ValueNotifier(0);
+  final _navigator = GlobalKey<NavigatorState>();
   String? _scheduledPushRoute;
 
-  void changeTab(int index) {
-    setState(() {
-      currentIndex = index;
-    });
+  @override
+  void dispose() {
+    _selected.dispose();
+    super.dispose();
   }
 
-  void openStatisticsPage() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const StatisticsPage()),
+  void _changeTab(int index) {
+    _navigator.currentState?.popUntil((route) => route.isFirst);
+    _selected.value = index;
+  }
+
+  void _open(Widget page) {
+    _navigator.currentState?.push<void>(
+      MaterialPageRoute(builder: (_) => page),
     );
   }
 
@@ -406,27 +415,20 @@ class _MainShellState extends State<MainShell> {
     _scheduledPushRoute = route;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final pendingRoute = appState.takePendingPushNotificationRoute();
+      final pending = appState.takePendingPushNotificationRoute();
       _scheduledPushRoute = null;
-      if (pendingRoute == null) return;
-      switch (pendingRoute) {
+      switch (pending) {
+        case null:
+          return;
         case 'guardian':
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const GuardianCenterPage()),
-          );
-          break;
+          _open(const GuardianCenterPage());
         case 'groups':
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const GroupManagementPage()),
-          );
-          break;
+          _open(const GroupManagementPage());
+        case 'thanks-cards':
+          _changeTab(2);
+          _open(const EncouragementPage.received());
         default:
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const SocialPage()),
-          );
+          _changeTab(2);
       }
     });
   }
@@ -435,12 +437,70 @@ class _MainShellState extends State<MainShell> {
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
     _schedulePushRoute(appState);
-
-    // The cabin is the whole App: room objects open every feature, so there
-    // is no bottom navigation bar.
-    return HomePage(
-      onNavigate: changeTab,
-      onOpenStatistics: openStatisticsPage,
+    final palette = GamePalette.of(context);
+    return Scaffold(
+      body: NavigatorPopHandler<Object?>(
+        onPopWithResult: (result) => _navigator.currentState?.pop(result),
+        child: Navigator(
+          key: _navigator,
+          onGenerateRoute: (_) => MaterialPageRoute<void>(
+            builder: (_) => ValueListenableBuilder<int>(
+              valueListenable: _selected,
+              builder: (context, index, _) {
+                final page = switch (index) {
+                  1 => const CommissionHallPage(),
+                  2 => const SocialPage(),
+                  3 => const StoreScenePage(),
+                  _ => AnnotatedRegion<SystemUiOverlayStyle>(
+                    value: SystemUiOverlayStyle.light,
+                    child: HomePage(
+                      onNavigate: _changeTab,
+                      showMainSectionShortcuts: false,
+                      onOpenStatistics: () => _open(const StatisticsPage()),
+                    ),
+                  ),
+                };
+                return page;
+              },
+            ),
+          ),
+        ),
+      ),
+      bottomNavigationBar: ValueListenableBuilder<int>(
+        valueListenable: _selected,
+        builder: (context, index, _) => NavigationBar(
+          height: 62,
+          backgroundColor: palette.panel,
+          indicatorColor: GamePalette.accentOf(context).withValues(alpha: 0.18),
+          selectedIndex: index,
+          onDestinationSelected: _changeTab,
+          destinations: [
+            const NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home_rounded),
+              label: '首頁',
+            ),
+            const NavigationDestination(
+              icon: Icon(Icons.assignment_outlined),
+              selectedIcon: Icon(Icons.assignment_rounded),
+              label: '委託',
+            ),
+            NavigationDestination(
+              icon: Badge(
+                isLabelVisible: appState.unreadUserNotificationCount > 0,
+                child: const Icon(Icons.people_outline_rounded),
+              ),
+              selectedIcon: const Icon(Icons.people_rounded),
+              label: '社交',
+            ),
+            const NavigationDestination(
+              icon: Icon(Icons.storefront_outlined),
+              selectedIcon: Icon(Icons.storefront_rounded),
+              label: '商城',
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

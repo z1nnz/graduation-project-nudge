@@ -1,3 +1,4 @@
+import '../theme/game_ui.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -278,9 +279,9 @@ class _FocusPageState extends State<FocusPage> {
     if (!mounted) return;
 
     if (widget.immersive && finishedPhase == _PomodoroPhase.rest) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('休息結束，準備好就開始下一輪。')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('休息結束，準備好就開始下一輪。')));
       return;
     }
 
@@ -972,7 +973,7 @@ class _FocusPageState extends State<FocusPage> {
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
     if (widget.immersive) return _buildDesk(context, appState);
-    final accentColor = appState.currentIconColor;
+    final accentColor = GamePalette.copper;
     final activeColor = phaseColor(accentColor);
     final totalFocusMinutes = appState.focusMinutes;
     final progress = phaseTotalSeconds == 0

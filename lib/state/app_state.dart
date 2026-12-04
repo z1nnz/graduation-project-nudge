@@ -927,8 +927,9 @@ class AppState extends ChangeNotifier {
 
   bool _isActiveShopItem(Map<String, dynamic> data) {
     if (data['status'] != 'published') return false;
-    return _catalogSchedule(data)
-        .activeAt(DateTime.now().millisecondsSinceEpoch ~/ 1000);
+    return _catalogSchedule(
+      data,
+    ).activeAt(DateTime.now().millisecondsSinceEpoch ~/ 1000);
   }
 
   /// Merges Firestore room documents into the local _studyRooms list.
@@ -2813,8 +2814,9 @@ class AppState extends ChangeNotifier {
   }
 
   String get currentAvatarProgressKey {
-    return AvatarCatalog.stageForIndex(_avatarProfile.faceShapeIndex)
-        .progressKey;
+    return AvatarCatalog.stageForIndex(
+      _avatarProfile.faceShapeIndex,
+    ).progressKey;
   }
 
   int get todayAvatarExperience {
@@ -4494,15 +4496,17 @@ class AppState extends ChangeNotifier {
     );
     if (!enforceUnlocks) return;
     if (!isAvatarEvolutionStageUnlocked(_avatarProfile.faceShapeIndex)) {
-      final series = AvatarCatalog.stageForIndex(_avatarProfile.faceShapeIndex)
-          .series;
+      final series = AvatarCatalog.stageForIndex(
+        _avatarProfile.faceShapeIndex,
+      ).series;
       _avatarProfile = _avatarProfile.copyWith(
         faceShapeIndex: _highestUnlockedAvatarStageIndex(series: series),
       );
     }
     if (!isAvatarIconUnlocked(_avatarProfile.avatarIconIndex)) {
-      final series = AvatarCatalog.stageForIndex(_avatarProfile.avatarIconIndex)
-          .series;
+      final series = AvatarCatalog.stageForIndex(
+        _avatarProfile.avatarIconIndex,
+      ).series;
       _avatarProfile = _avatarProfile.copyWith(
         avatarIconIndex: _highestUnlockedAvatarStageIndex(series: series),
       );
@@ -5210,33 +5214,7 @@ class AppState extends ChangeNotifier {
     final raw = prefs.getString(_socialFriendsKey);
 
     if (raw == null || raw.isEmpty) {
-      _socialFriends = [
-        SocialFriendProfile(
-          id: 'friend_a',
-          nudgeId: 'NDG-YU4832',
-          name: '小宇',
-          signature: '今天慢慢前進',
-          todayFocusSeconds: 48 * 60 + 35,
-          isStudying: false,
-          avatarColor: const Color(0xFF4F8CFF),
-          avatarProfile: avatarVariantForSeed(21),
-          isFollowing: true,
-          encouragementCount: 2,
-        ),
-        SocialFriendProfile(
-          id: 'friend_b',
-          nudgeId: 'NDG-AN6612',
-          name: '小安',
-          signature: '正在專注中',
-          todayFocusSeconds: 66 * 60 + 12,
-          isStudying: true,
-          avatarColor: const Color(0xFF10B981),
-          avatarProfile: avatarVariantForSeed(38),
-          isFollowing: false,
-          encouragementCount: 1,
-        ),
-      ];
-      await _saveSocialFriends();
+      _socialFriends = [];
       return;
     }
 
@@ -5246,7 +5224,13 @@ class AppState extends ChangeNotifier {
           .map(
             (e) => SocialFriendProfile.fromJson(Map<String, dynamic>.from(e)),
           )
+          .where(
+            (friend) =>
+                !(friend.id == 'friend_a' && friend.nudgeId == 'NDG-YU4832') &&
+                !(friend.id == 'friend_b' && friend.nudgeId == 'NDG-AN6612'),
+          )
           .toList();
+      if (_socialFriends.length != decoded.length) await _saveSocialFriends();
     } catch (_) {
       _socialFriends = [];
       await _saveSocialFriends();
@@ -5265,20 +5249,6 @@ class AppState extends ChangeNotifier {
     return buffer.toString();
   }
 
-  List<FriendRequest> _defaultIncomingFriendRequests() {
-    return [
-      FriendRequest(
-        id: 'req_in_akari',
-        nudgeId: 'NDG-AKARI8',
-        name: '小璃',
-        signature: '想一起養成早睡習慣',
-        direction: FriendRequestDirection.incoming,
-        status: FriendRequestStatus.pending,
-        createdAt: DateTime.now().subtract(const Duration(hours: 3)),
-      ),
-    ];
-  }
-
   Future<void> _loadFriendIdentityAndRequests() async {
     final prefs = await SharedPreferences.getInstance();
     _myNudgeId = prefs.getString(_myNudgeIdKey) ?? '';
@@ -5288,7 +5258,7 @@ class AppState extends ChangeNotifier {
 
     final raw = prefs.getString(_friendRequestsKey);
     if (raw == null || raw.isEmpty) {
-      _friendRequests = _defaultIncomingFriendRequests();
+      _friendRequests = [];
       await _saveFriendIdentityAndRequests();
       return;
     }
@@ -5297,9 +5267,16 @@ class AppState extends ChangeNotifier {
       final decoded = jsonDecode(raw) as List;
       _friendRequests = decoded
           .map((e) => FriendRequest.fromJson(Map<String, dynamic>.from(e)))
+          .where(
+            (request) =>
+                request.id != 'req_in_akari' || request.nudgeId != 'NDG-AKARI8',
+          )
           .toList();
+      if (_friendRequests.length != decoded.length) {
+        await _saveFriendIdentityAndRequests();
+      }
     } catch (_) {
-      _friendRequests = _defaultIncomingFriendRequests();
+      _friendRequests = [];
       await _saveFriendIdentityAndRequests();
     }
   }
@@ -5680,14 +5657,16 @@ class AppState extends ChangeNotifier {
         final firstDate = DateTime.tryParse(sortedSummaries.first.date) ?? now;
         nextWeekStartMonday = getMonday5AMOfThisWeek(firstDate);
       } else {
-        nextWeekStartMonday = getMonday5AMOfThisWeek(now)
-            .subtract(const Duration(days: 7));
+        nextWeekStartMonday = getMonday5AMOfThisWeek(
+          now,
+        ).subtract(const Duration(days: 7));
       }
     } else {
       final lastSettled = DateTime.tryParse(_lastSettledWeekMonday!);
       if (lastSettled == null) {
-        nextWeekStartMonday = getMonday5AMOfThisWeek(now)
-            .subtract(const Duration(days: 7));
+        nextWeekStartMonday = getMonday5AMOfThisWeek(
+          now,
+        ).subtract(const Duration(days: 7));
       } else {
         nextWeekStartMonday = lastSettled.add(const Duration(days: 7));
       }

@@ -97,7 +97,7 @@
   imageLoader.load(mapImage, 'assets/town/town_map.jpg', () => enterStatic('小鎮地圖載入失敗'));
   let playerImage = null;
   const guideImage = doc.querySelector('.town-dialog-portrait');
-  if (guideImage) imageLoader.load(guideImage, 'assets/town/guide.png');
+  if (guideImage) imageLoader.load(guideImage, 'assets/town/guide.webp');
   let walkImages = {};
   function loadWalkImages(faceIndex) {
     walkImages = {};
@@ -321,6 +321,38 @@
     return state.target;
   }
 
+  function goToBuilding(building) {
+    if (!building || state.panel || state.sceneOpen || state.actorDialog) return;
+    if (state.static) { openPanel(building); return; }
+    if (state.tour >= 0) endTour();
+    const route = travelTo(building.door, building);
+    if (!route) return;
+    if (reducedMotion) {
+      state.player = route.points.at(-1);
+      enter(building);
+    } else {
+      showJourney(building);
+    }
+  }
+
+  const guideButtons = [...doc.querySelectorAll('[data-town-guide]')];
+  for (const button of guideButtons) {
+    button.addEventListener('click', () => goToBuilding(byId(button.dataset.townGuide)));
+  }
+  els('townJourneyStop').addEventListener('click', () => {
+    const button = guideButtons.find(item => item.dataset.townGuide === state.target?.building?.id);
+    state.target = null;
+    (button || els('townDirectoryToggle')).focus({ preventScroll: true });
+  });
+  let journey = null;
+  function showJourney(building) {
+    if (journey === building) return;
+    journey = building;
+    els('townJourneyLabel').textContent = building ? '前往' + building.name : '';
+    els('townJourney').hidden = !building;
+    for (const button of guideButtons) button.classList.toggle('is-tracking', button.dataset.townGuide === building?.id);
+  }
+
   // ---------- building panel ----------
   // Every building opens the same panel: its destinations from the route
   // table, each marked open / sign in first / locked / under construction.
@@ -331,6 +363,7 @@
     state.panel = b;
     state.keys.clear();
     state.target = null;
+    showJourney(null);
     renderPanel(b);
     els('townPanel').hidden = false;
     const first = els('townPanel').querySelector('.town-panel-list a, .town-panel-list button') || els('townPanelClose');
@@ -400,7 +433,7 @@
     const title = doc.createElement('strong');
     title.textContent = entry.kind === 'login' ? `${dest.title}（先登入）` : dest.title;
     const note = doc.createElement('small');
-    const source = dest.source === 'cloud' ? '' : `・${SOURCE_LABELS[dest.source]}`;
+    const source = ['demo','mixed'].includes(dest.source) ? '・' + SOURCE_LABELS[dest.source] : '';
     note.textContent = `${entry.reason || (entry.kind === 'open' ? '進入' : '')}${source}`;
     control.append(title, note);
     li.appendChild(control);
@@ -432,11 +465,7 @@
     if (tappedActor) { speakActor(tappedActor); return; }
     const b = buildingAt(p);
     if (b) {
-      const route = travelTo(b.door, b);
-      if (route && reducedMotion) {
-        state.player = route.points.at(-1);
-        enter(b);
-      } else if (route) toast(`走向${b.name}…`, 1600);
+      goToBuilding(b);
     } else {
       travelTo(p);
     }
@@ -795,8 +824,10 @@
       const distance = Math.hypot(state.player.x - actor.x * MAP_W, state.player.y - actor.y * MAP_H);
       return distance < 54 && (!closest || distance < closest.distance) ? { ...actor, distance } : closest;
     }, null);
+    const currentRoute = state.target?.building || null;
+    showJourney(currentRoute);
     const prompt = els('townPrompt');
-    prompt.hidden = (!state.near && !state.actorNear) || Boolean(state.panel) || state.sceneOpen || state.actorDialog ||
+    prompt.hidden = Boolean(currentRoute) || (!state.near && !state.actorNear) || Boolean(state.panel) || state.sceneOpen || state.actorDialog ||
       !els('townSettings').hidden || !els('townEmoteWheel').hidden || els('townDirectory').classList.contains('is-open');
     if (state.actorNear) {
       els('townPromptText').textContent = `按 F 與${state.actorNear.name}交談`;
@@ -822,6 +853,25 @@
     }
     atmosphere?.draw(ctx, { buildings: BUILDINGS, speakingActorId: state.actorDialog?state.lastActorId:null, width: w, height: h, mapW: MAP_W, mapH: MAP_H,
       toScreen, scale: s, reducedMotion, hidden: doc.hidden }, now);
+    if (currentRoute) {
+      const start = toScreen(state.player);
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(start.x, start.y);
+      for (const next of state.target.points) {
+        const point = toScreen(next);
+        ctx.lineTo(point.x, point.y);
+      }
+      ctx.setLineDash([4, 7]);
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#382421a8';
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      ctx.strokeStyle = '#ffe5a0';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
     const destination = state.target?.points.at(-1);
     if (destination) {
       const point = toScreen(destination);
@@ -891,7 +941,7 @@
       el.style.left = `${x}px`;
       el.style.top = `${y}px`;
       el.classList.toggle('is-near', state.near === b);
-      el.classList.toggle('is-hovered', state.hovered === b);
+      el.classList.toggle('is-hovered', state.hovered === b || currentRoute === b);
       const lw = el.offsetWidth || 80, lh = el.offsetHeight || 24;
       const box = { l: x - lw / 2 - 4, r: x + lw / 2 + 4, t: y - lh - 2, b: y + 2 };
       const off = box.r < 0 || box.l > w || box.b < 0 || box.t > h;

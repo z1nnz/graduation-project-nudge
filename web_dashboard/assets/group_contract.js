@@ -145,6 +145,24 @@
     };
   }
 
+  function studyScheduleDisplay(meta) {
+    const text = typeof meta === "string" ? meta.trim() : "";
+    const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})\s*\/\s*(.+)$/.exec(text);
+    if (!match) return { details: text };
+    const [, day, clock, description] = match;
+    const utc = new Date(day + "T00:00:00Z");
+    const [hour, minute] = clock.split(":").map(Number);
+    if (Number.isNaN(utc.getTime()) || utc.toISOString().slice(0, 10) !== day || hour > 23 || minute > 59) {
+      return { details: text };
+    }
+    const weekday = ["日", "一", "二", "三", "四", "五", "六"][utc.getUTCDay()];
+    return {
+      dateTime: day + "T" + clock,
+      label: utc.getUTCFullYear() + "/" + (utc.getUTCMonth() + 1) + "/" + utc.getUTCDate() + "（" + weekday + "） " + clock,
+      details: description.split(" / ").join(" · "),
+    };
+  }
+
   function buildGroupStudySchedule({
     group,
     publisherId,
@@ -307,6 +325,7 @@
     buildGroupChallengeParticipation,
     updateGroupChallengeParticipation,
     buildGroupStudySchedule,
+    studyScheduleDisplay,
     buildGroupTemplate,
     buildMemberRemoval,
     buildOwnershipTransfer,

@@ -11,6 +11,7 @@ import '../services/game_sfx.dart';
 import '../theme/game_ui.dart';
 import 'npc_dialog.dart';
 import 'sprite_animation.dart';
+import 'world_life.dart' show roomCompanionSize;
 
 /// A clickable thing in a room. [rect] is in fractions of the art (0–1).
 class SceneObject {
@@ -129,11 +130,13 @@ class SceneWalker {
     this.character,
     this.path, {
     this.speed = 0.05,
+    this.characterScale,
     this.pause = const Duration(seconds: 2),
   });
   final GameCharacter character;
   final List<Offset> path;
   final double speed; // art fractions per second
+  final double? characterScale;
   final Duration pause;
 }
 
@@ -172,6 +175,8 @@ class SceneRoom extends StatefulWidget {
     required this.objects,
     this.aspect = 2 / 3,
     this.npc,
+    this.npcScale,
+    this.description,
     this.npcAt = const Offset(0.28, 0.88),
     this.greeting,
     this.tips = const [],
@@ -186,6 +191,8 @@ class SceneRoom extends StatefulWidget {
   final String art, title;
   final double aspect;
   final GameCharacter? npc;
+  final double? npcScale;
+  final String? description;
   final Offset npcAt;
   final List<String> Function()? greeting;
   final List<String> tips;
@@ -422,6 +429,7 @@ class SceneRoomState extends State<SceneRoom>
   @override
   Widget build(BuildContext context) {
     final p = GamePalette.of(context);
+    final safeInsets = MediaQuery.paddingOf(context);
     return GameBackground(
       child: LayoutBuilder(
         builder: (context, box) {
@@ -432,6 +440,11 @@ class SceneRoomState extends State<SceneRoom>
               size.width / math.max(1, size.height) >= 1.05;
           _artRect = _fit(size);
           final art = _artRect;
+          final scale = widget.npcScale;
+          final npcSize = scale == null
+              ? 112.0
+              : roomCompanionSize(art, scale: scale);
+
           return Stack(
             children: [
               Positioned.fill(
@@ -508,38 +521,49 @@ class SceneRoomState extends State<SceneRoom>
               for (final w in _walkers)
                 ValueListenableBuilder<Duration>(
                   valueListenable: _clock,
-                  builder: (_, _, _) => Positioned(
-                    left: art.left + w.at.dx * art.width - 32,
-                    top: art.top + w.at.dy * art.height - 64,
-                    child: IgnorePointer(
-                      child: ExcludeSemantics(
-                        child: CharacterSprite(
-                          character: w.walker.character,
-                          animation: _reduced
-                              ? CharacterAnimation.idle
-                              : w.anim,
-                          size: 64,
+                  builder: (_, _, _) {
+                    final scale = w.walker.characterScale;
+                    final size = scale == null
+                        ? 64.0
+                        : roomCompanionSize(art, scale: scale);
+                    return Positioned(
+                      left: art.left + w.at.dx * art.width - size / 2,
+                      top: art.top + w.at.dy * art.height - size,
+                      child: IgnorePointer(
+                        child: ExcludeSemantics(
+                          child: CharacterSprite(
+                            key: ValueKey(
+                              'scene-walker-${w.walker.character.id}',
+                            ),
+                            character: w.walker.character,
+                            animation: _reduced
+                                ? CharacterAnimation.idle
+                                : w.anim,
+                            size: size,
+                          ),
                         ),
                       ),
-                    ),
-                  ),
+                    );
+                  },
                 ),
               if (widget.npc != null)
                 Positioned(
-                  left: art.left + _npcAt.dx * art.width - 56,
-                  top: art.top + _npcAt.dy * art.height - 132,
+                  left: art.left + _npcAt.dx * art.width - npcSize / 2,
+                  top: art.top + _npcAt.dy * art.height - npcSize - 20,
                   child: _Npc(
                     character: widget.npc!,
+                    size: npcSize,
                     talking: _talking,
                     onTap: _talk,
                   ),
                 ),
               Positioned(
-                top: 8,
-                left: 8,
-                right: 8,
+                top: 8 + safeInsets.top,
+                left: 8 + safeInsets.left,
+                right: 8 + safeInsets.right,
                 child: _TitleBar(
                   title: widget.title,
+                  description: widget.description,
                   trailing: widget.trailing,
                 ),
               ),
@@ -547,7 +571,7 @@ class SceneRoomState extends State<SceneRoom>
                 Positioned(
                   left: 12,
                   right: 12,
-                  bottom: 12,
+                  bottom: 12 + safeInsets.bottom,
                   child: widget.footer!,
                 ),
               Positioned.fill(
@@ -569,15 +593,19 @@ class SceneRoomState extends State<SceneRoom>
 }
 
 class _TitleBar extends StatelessWidget {
-  const _TitleBar({required this.title, this.trailing});
+  const _TitleBar({required this.title, this.trailing, this.description});
   final String title;
+  final String? description;
   final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
     final canPop = Navigator.of(context).canPop();
+    final textScale = MediaQuery.textScalerOf(context);
+    final titleHeight = textScale.scale(20) * 1.15;
+    final detailHeight = description == null ? 0.0 : textScale.scale(12) * 1.2;
     return Container(
-      height: 48,
+      height: math.max(48.0, titleHeight + detailHeight + 16),
       padding: const EdgeInsets.symmetric(horizontal: 6),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
@@ -597,17 +625,36 @@ class _TitleBar extends StatelessWidget {
               icon: const Icon(Icons.arrow_back, color: GamePalette.inkLight),
             ),
           Expanded(
-            child: Semantics(
-              header: true,
-              child: Text(
-                title,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontFamily: 'Cubic11',
-                  fontSize: 20,
-                  color: GamePalette.gold,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontFamily: 'Cubic11',
+                      fontSize: 20,
+                      height: 1.15,
+                      color: GamePalette.gold,
+                    ),
+                  ),
                 ),
-              ),
+                if (description case final hint?)
+                  Text(
+                    hint,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      height: 1.2,
+                      color: GamePalette.inkLight,
+                    ),
+                  ),
+              ],
             ),
           ),
           const _SfxToggle(),
@@ -616,6 +663,57 @@ class _TitleBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Quick access to a room's main destinations beside its scene hotspots.
+class SceneShortcuts extends StatelessWidget {
+  const SceneShortcuts({super.key, required this.actions});
+
+  final List<(IconData, String, VoidCallback)> actions;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Material(
+      color: GamePalette.woodDeep.withValues(alpha: .94),
+      shape: RoundedRectangleBorder(
+        side: const BorderSide(color: GamePalette.goldDeep),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(5),
+        child: Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 5,
+          runSpacing: 4,
+          children: [
+            for (final (index, (icon, label, action)) in actions.indexed)
+              if (index == 0)
+                FilledButton.icon(
+                  onPressed: action,
+                  icon: Icon(icon, size: 18),
+                  label: Text(label),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: GamePalette.gold,
+                    foregroundColor: GamePalette.inkDark,
+                    padding: const EdgeInsets.symmetric(horizontal: 9),
+                  ),
+                )
+              else
+                TextButton.icon(
+                  onPressed: action,
+                  icon: Icon(icon, size: 18),
+                  label: Text(label),
+                  style: TextButton.styleFrom(
+                    foregroundColor: GamePalette.inkLight,
+                    padding: const EdgeInsets.symmetric(horizontal: 9),
+                  ),
+                ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class _ObjectHotspot extends StatefulWidget {
@@ -761,10 +859,12 @@ class _Npc extends StatelessWidget {
   const _Npc({
     required this.character,
     required this.talking,
+    required this.size,
     required this.onTap,
   });
   final GameCharacter character;
   final bool talking;
+  final double size;
   final VoidCallback onTap;
 
   @override
@@ -778,7 +878,7 @@ class _Npc extends StatelessWidget {
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: SizedBox(
-        width: 112,
+        width: size,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -787,7 +887,7 @@ class _Npc extends StatelessWidget {
               animation: talking
                   ? CharacterAnimation.talk
                   : CharacterAnimation.idle,
-              size: 112,
+              size: size,
             ),
             Transform.translate(
               offset: const Offset(0, -8),

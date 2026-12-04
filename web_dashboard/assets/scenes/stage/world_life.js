@@ -420,7 +420,6 @@
       walkTo(spot, { face: a.face || 'up' }).then(() => {
         if (a.anim && player) player.play(a.anim, {});
         piece(id, a.fx || 'pop');
-        if (a.sfx) root.NudgeSfx?.play(a.sfx);
         if (a.emote) emote('player', a.emote);
         a.onArrive?.(api, b);
         const wait = reduced() ? 0 : a.wait ?? 420;
@@ -454,7 +453,6 @@
       if (!href) return;
       event.preventDefault();
       stage.classList.add('wl-leaving');
-      root.NudgeSfx?.play('open');
       root.setTimeout(() => { root.location.href = a.href || href; }, 380);
     }
     doc.addEventListener('click', onLeave);
@@ -476,6 +474,7 @@
       return [w, h];
     }
     function paint(f) {
+      if (!frame.clientWidth || !frame.clientHeight) return;
       const lay = L();
       const gs = sky.getContext('2d'), gn = near.getContext('2d');
       if (gs) {
@@ -530,9 +529,9 @@
       resizeT = root.setTimeout(() => { key = room.layout(); at = (L().start || at).slice(); place(pNode, at); buildPlayer(); paint(frameNo); }, 120);
     };
     root.addEventListener('resize', onResize);
-    paint(0);
-    if (!reduced()) stage.classList.add('wl-entering');
-    sync();
+    const observer = root.ResizeObserver ? new root.ResizeObserver(() => {
+      if (reduced()) paint(frameNo);
+    }) : null;
 
     const api = {
       room, stage, frame, player: () => player, at: () => at.slice(), walkTo, emote, piece, npcAct, say,
@@ -549,10 +548,15 @@
         doc.removeEventListener('visibilitychange', sync);
         media.removeEventListener('change', sync);
         root.removeEventListener('resize', onResize);
+        observer?.disconnect();
         stage.removeEventListener('pointermove', onPointer);
         sky.remove(); near.remove(); actors.remove(); light.remove();
       },
     };
+    observer?.observe(frame);
+    paint(0);
+    if (!reduced()) stage.classList.add('wl-entering');
+    sync();
     return api;
   }
 

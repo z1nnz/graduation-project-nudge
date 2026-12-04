@@ -115,7 +115,7 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 100));
       expect(tester.binding.transientCallbackCount, 0);
-      expect(find.bySemanticsLabel('紀錄沙漏'), findsOneWidget);
+      expect(find.bySemanticsLabel('進度'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

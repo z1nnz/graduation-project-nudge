@@ -6,10 +6,8 @@ import '../models/social_friend_profile.dart';
 import '../models/study_room_models.dart';
 import '../state/app_state.dart';
 import '../theme/app_ui.dart';
-import '../widgets/avatar_icon_preview.dart';
 import '../widgets/avatar_preview.dart';
 import '../theme/game_ui.dart';
-import '../models/character_catalog.dart';
 import '../widgets/living_world/living_scene_banner.dart';
 import 'add_friend_page.dart';
 import 'encouragement_page.dart';
@@ -55,294 +53,117 @@ class SocialPage extends StatelessWidget {
         .toList();
   }
 
-  void _openAddFriendPage(BuildContext context) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const AddFriendPage()),
-    );
-  }
-
-  void _openMyProfile(BuildContext context) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const MyProfilePage()),
-    );
-  }
-
-  void _openFriendsPage(BuildContext context) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const FriendsPage()),
-    );
-  }
-
-  void _openStudyRooms(BuildContext context) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const StudyRoomListPage()),
-    );
-  }
-
-  void _openLeaderboard(BuildContext context) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const LeaderboardPage()),
-    );
-  }
-
-  void _openEncouragement(BuildContext context) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const EncouragementPage()),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
-    final accentColor = appState.currentIconColor;
-    final primaryText = AppUI.textPrimaryOf(context);
-    final secondaryText = AppUI.textSecondaryOf(context);
+    final invitationCount = appState.incomingFriendRequests.length;
+    void open(Widget page) => Navigator.of(
+      context,
+    ).push<void>(MaterialPageRoute(builder: (_) => page));
 
-    final myScore = _calculateMyScore(appState);
-    final myFocusSeconds = appState.focusSeconds;
+    void activity() {
+      final friends = _buildManualFriends(appState.socialFriends, appState);
+      final studying = friends.where((friend) => friend.isStudying).toList()
+        ..sort((a, b) => b.todayFocusSeconds.compareTo(a.todayFocusSeconds));
+      final leaderboard = [
+        ...friends,
+        FriendData(
+          id: 'me',
+          name: appState.profileNickname,
+          title: appState.profileSignature,
+          score: _calculateMyScore(appState),
+          todayFocusSeconds: appState.focusSeconds,
+          isStudying: false,
+          avatarColor: GamePalette.copper,
+          avatarProfile: appState.avatarProfile,
+          roomId: null,
+          roomName: null,
+          roomNickname: appState.profileNickname,
+          memberStatus: StudyMemberStatus.offline,
+          isCurrentUser: true,
+        ),
+      ]..sort((a, b) => b.todayFocusSeconds.compareTo(a.todayFocusSeconds));
+      open(
+        _SocialActivityPage(
+          studyingFriends: studying.take(3).toList(),
+          leaderboard: leaderboard.take(3).toList(),
+          friends: friends,
+          roomCount: appState.studyRooms.length,
+          accentColor: GamePalette.copper,
+        ),
+      );
+    }
 
-    final myNickname = appState.profileNickname;
-    final mySignature = appState.profileSignature;
-    final myAvatar = appState.avatarProfile;
-    final myAvatarIconIndex = appState.currentAvatarIconIndex;
-
-    final friends = _buildManualFriends(appState.socialFriends, appState);
-
-    final studyingFriends = friends.where((f) => f.isStudying).toList()
-      ..sort((a, b) => b.todayFocusSeconds.compareTo(a.todayFocusSeconds));
-
-    final previewStudying = studyingFriends.take(3).toList();
-
-    final leaderboard =
-        [
-          FriendData(
-            id: 'me',
-            name: myNickname,
-            title: mySignature,
-            score: myScore,
-            todayFocusSeconds: myFocusSeconds,
-            isStudying: myFocusSeconds > 0,
-            avatarColor: accentColor,
-            avatarProfile: myAvatar,
-            roomId: null,
-            roomName: null,
-            roomNickname: myNickname,
-            memberStatus: myFocusSeconds > 0
-                ? StudyMemberStatus.studying
-                : StudyMemberStatus.offline,
-            isCurrentUser: true,
-          ),
-          ...friends,
-        ]..sort((a, b) {
-          final focusCompare = b.todayFocusSeconds.compareTo(
-            a.todayFocusSeconds,
-          );
-          if (focusCompare != 0) return focusCompare;
-          return b.score.compareTo(a.score);
-        });
-
-    final previewLeaderboard = leaderboard.take(3).toList();
     return Scaffold(
-      appBar: AppBar(title: const Text('社交')),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: null,
-        onPressed: () => _openAddFriendPage(context),
-        backgroundColor: accentColor.withValues(alpha: 0.82),
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.person_add_alt_1),
-        label: const Text('加入好友'),
+      appBar: AppBar(
+        title: const Text('社交廣場'),
+        actions: [
+          IconButton(
+            onPressed: activity,
+            icon: const Icon(Icons.dynamic_feed_outlined),
+            tooltip: '好友動態',
+          ),
+        ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(AppUI.pagePadding),
-        children: [
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: AvatarIconPreview(index: myAvatarIconIndex, size: 40),
-            title: Text(myNickname, style: AppUI.cardTitleOf(context)),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => _openMyProfile(context),
+      body: LivingSceneBanner(
+        art: 'assets/scenes/town_plaza/plaza.webp',
+        aspect: 1.5,
+        tallArt: 'assets/scenes/town_plaza/plaza_tall.webp',
+        tallNpcAt: const Offset(0.19, 0.90),
+        tallHome: const Offset(0.51, 0.875),
+        title: '社交廣場',
+        fillViewport: true,
+        showSceneTitle: false,
+        characterSize: 88,
+        spots: [
+          LivingSpot(
+            id: 'bench',
+            label: '查看好友',
+            rect: const Rect.fromLTWH(.03, .68, .20, .18),
+            tallRect: const Rect.fromLTWH(.04, .54, .34, .15),
+            change: LivingChange.rise,
+            onArrive: () => open(const FriendsPage()),
           ),
-          const Divider(height: 1),
-          for (final (icon, title, open) in [
-            (Icons.people_outline, '好友', _openFriendsPage),
-            (Icons.menu_book_outlined, '自律房', _openStudyRooms),
-            (Icons.mail_outline, '鼓勵卡', _openEncouragement),
-            (Icons.emoji_events_outlined, '排行榜', _openLeaderboard),
-          ])
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(icon, color: GamePalette.of(context).wood),
-              title: Text(title),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => open(context),
-            ),
-
-          if (appState.incomingFriendRequests.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            ...appState.incomingFriendRequests.map((req) {
-              return Card(
-                color: accentColor.withValues(
-                  alpha: AppUI.isDark(context) ? 0.16 : 0.08,
-                ),
-                shape: AppUI.cardShape(),
-                elevation: 0,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(AppUI.radiusCard),
-                  onTap: () {
-                    final parts = req.id.split('_');
-                    final targetUid = parts.length > 1 ? parts[1] : req.id;
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => FriendPublicProfilePage(
-                          friendId: targetUid,
-                          name: req.name,
-                          signature: req.signature,
-                          todayFocusSeconds: 0,
-                          score: 35,
-                          isStudying: false,
-                          avatarColor: accentColor,
-                          memberStatus: StudyMemberStatus.offline,
-                        ),
-                      ),
-                    );
-                  },
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                    child: Row(
-                      children: [
-                        CircleAvatar(
-                          backgroundColor: accentColor.withValues(alpha: 0.18),
-                          child: Icon(Icons.person_rounded, color: accentColor),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '收到來自 ${req.name} 的好友邀請',
-                                style: TextStyle(
-                                  color: primaryText,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                              const SizedBox(height: 3),
-                              Text(
-                                req.signature.isEmpty
-                                    ? '想和你一起自律前進'
-                                    : req.signature,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: secondaryText,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        IconButton(
-                          onPressed: () =>
-                              appState.declineFriendRequest(req.id),
-                          icon: const Icon(
-                            Icons.close_rounded,
-                            color: Colors.redAccent,
-                          ),
-                          tooltip: '拒絕',
-                        ),
-                        IconButton(
-                          onPressed: () => appState.acceptFriendRequest(req.id),
-                          icon: const Icon(
-                            Icons.check_rounded,
-                            color: Colors.green,
-                          ),
-                          tooltip: '接受',
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              );
-            }),
-          ],
-
-          const SizedBox(height: AppUI.sectionGap),
-
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(
-              Icons.dynamic_feed_outlined,
-              color: GamePalette.of(context).wood,
-            ),
-            title: const Text('好友動態'),
-            subtitle: previewStudying.isEmpty
-                ? null
-                : Text('${previewStudying.first.name} 正在專注'),
-            trailing: const Icon(Icons.chevron_right_rounded),
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => _SocialActivityPage(
-                  studyingFriends: previewStudying,
-                  leaderboard: previewLeaderboard,
-                  friends: friends,
-                  roomCount: appState.studyRooms.length,
-                  accentColor: accentColor,
-                ),
-              ),
-            ),
+          LivingSpot(
+            id: 'invite',
+            label: invitationCount == 0 ? '加好友' : '好友邀請 ($invitationCount)',
+            rect: const Rect.fromLTWH(.25, .33, .22, .18),
+            tallRect: const Rect.fromLTWH(.34, .125, .34, .16),
+            change: LivingChange.open,
+            onArrive: () => open(const AddFriendPage()),
           ),
-          const SizedBox(height: 16),
-          LivingSceneBanner(
-            art: 'assets/scenes/town_plaza/plaza.webp',
-            aspect: 1.5,
-            tallArt: 'assets/scenes/town_plaza/plaza_tall.webp',
-            tallAspect: 2 / 3,
-            tallNpcAt: const Offset(0.14, 0.78),
-            tallHome: const Offset(0.5, 0.75),
-            title: '小鎮廣場',
-            npc: GameCharacters.letty,
-            npcAt: const Offset(0.72, 0.5),
-            npcLine: '想找好友、看公告或寄鼓勵，都可以從廣場出發。',
-            spots: [
-              LivingSpot(
-                id: 'bench',
-                label: '好友長椅',
-                rect: const Rect.fromLTWH(0.04, 0.7, 0.17, 0.16),
-                tallRect: const Rect.fromLTWH(0.08, 0.5, 0.25, 0.08),
-                change: LivingChange.rise,
-                onArrive: () => _openFriendsPage(context),
-              ),
-              LivingSpot(
-                id: 'board',
-                label: '公告欄',
-                rect: const Rect.fromLTWH(0.09, 0.22, 0.15, 0.2),
-                tallRect: const Rect.fromLTWH(0.08, 0.13, 0.22, 0.1),
-                change: LivingChange.shake,
-                onArrive: () => _openLeaderboard(context),
-              ),
-              LivingSpot(
-                id: 'mailbox',
-                label: '鼓勵郵筒',
-                rect: const Rect.fromLTWH(0.81, 0.26, 0.12, 0.18),
-                tallRect: const Rect.fromLTWH(0.74, 0.14, 0.12, 0.1),
-                change: LivingChange.open,
-                onArrive: () => _openEncouragement(context),
-              ),
-            ],
+          LivingSpot(
+            id: 'mailbox',
+            label: '收寄鼓勵',
+            rect: const Rect.fromLTWH(.75, .26, .22, .20),
+            tallRect: const Rect.fromLTWH(.68, .277, .31, .14),
+            change: LivingChange.open,
+            onArrive: () => open(const EncouragementPage()),
           ),
-          const SizedBox(height: 84),
+          LivingSpot(
+            id: 'board',
+            label: '查看排行',
+            rect: const Rect.fromLTWH(.06, .22, .19, .19),
+            tallRect: const Rect.fromLTWH(.04, .23, .30, .14),
+            change: LivingChange.shake,
+            onArrive: () => open(const LeaderboardPage()),
+          ),
+          LivingSpot(
+            id: 'study',
+            label: '找自律房',
+            rect: const Rect.fromLTWH(.51, .20, .22, .21),
+            tallRect: const Rect.fromLTWH(.71, .12, .28, .15),
+            change: LivingChange.open,
+            onArrive: () => open(const StudyRoomListPage()),
+          ),
+          LivingSpot(
+            id: 'profile',
+            label: '我的名片',
+            rect: const Rect.fromLTWH(.65, .70, .22, .15),
+            tallRect: const Rect.fromLTWH(.34, .68, .34, .19),
+            change: LivingChange.rise,
+            onArrive: () => open(const MyProfilePage()),
+          ),
         ],
       ),
     );

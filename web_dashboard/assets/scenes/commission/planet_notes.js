@@ -24,7 +24,6 @@
     if (!li || !e.target.classList?.contains('mission-check')) return;
     li.classList.toggle('is-stamped', e.target.checked);
     if (!e.target.checked || reduced()) return;
-    root.NudgeSfx?.play?.('coin');
     const r = li.getBoundingClientRect(), t = envelope.getBoundingClientRect();
     const fly = li.cloneNode(true);
     fly.classList.add('pn-fly');

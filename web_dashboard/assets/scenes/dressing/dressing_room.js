@@ -124,7 +124,6 @@
           if (moved > 6) return;
           life?.setLook({ [tab]: it.id }, { spin: true, save: true });
           reflect.setLook({ [tab]: it.id }, { spin: true });
-          root.NudgeSfx?.play('sparkle');
           life?.emote('player', 'star');
           room.announce?.(`換上了${it.name}`);
           paintHung();

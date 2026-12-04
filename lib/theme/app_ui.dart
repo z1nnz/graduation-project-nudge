@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import 'game_ui.dart';
+
 class AppUI {
-  static const Color primary = Color(0xFF7C6AE6);
-  static const Color primaryDark = Color(0xFF6E5AE6);
+  static const Color primary = GamePalette.copper;
+  static const Color primaryDark = Color(0xFF7A401F);
   static const Color background = Color(0xFFF7F6FB);
 
   // 舊專案相容用：先保留固定色
@@ -75,7 +77,7 @@ class AppUI {
   }
 
   static Color surfaceVariantOf(BuildContext context) {
-    return isDark(context) ? const Color(0xFF202530) : const Color(0xFFF4F1FF);
+    return isDark(context) ? const Color(0xFF342A21) : const Color(0xFFF6E8CF);
   }
 
   static Color scaffoldBackgroundOf(BuildContext context) {
@@ -183,11 +185,11 @@ class AppUI {
           ];
         case 'softGlow':
         default:
-          // Dusk cabin: dark wood fading into violet night.
+          // Dusk cabin: dark wood fading into forest shade.
           return const [
             Color(0xFF2A1A14),
-            Color(0xFF221726),
-            Color(0xFF1B1530),
+            Color(0xFF2D2419),
+            Color(0xFF1D2118),
           ];
       }
     }
@@ -203,8 +205,8 @@ class AppUI {
         return const [Color(0xFFFAFFFC), Color(0xFFE6F8EF), Color(0xFFF7F6FB)];
       case 'softGlow':
       default:
-        // Dusk cabin: warm parchment fading into soft lavender.
-        return const [Color(0xFFFBEFD9), Color(0xFFF6E6E4), Color(0xFFEEDCF7)];
+        // Cabin parchment and wheat.
+        return const [Color(0xFFFBEFD9), Color(0xFFF8E7CC), Color(0xFFF0DCB9)];
     }
   }
 

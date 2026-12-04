@@ -57,13 +57,10 @@ class GardenScenePage extends StatelessWidget {
         npcAt: const Offset(0.4, 0.86),
         greeting: () => [
           open
-              ? '我是園丁苗苗。每一畦土是一種植物，一週長一株，越右邊越新。'
+              ? '每塊地種一株，點植物看它怎麼長大。'
               : '花園要角色 Lv ${GardenGrowth.minLevel} 才開門（目前 Lv $level）。等級只來自真實的行動喔。',
         ],
-        tips: const [
-          '星光百合靠專注長大，蘋果樹靠運動，月鈴花靠睡眠，向日葵靠走路。',
-          '水井的水只是讓植物開心，不會改變任何紀錄喔。',
-        ],
+        tips: const ['專注、運動、睡眠和走路，各養一株植物。', '水井的水只是讓植物開心，不會改變任何紀錄喔。'],
         objects: [
           SceneObject(
             id: 'well',
@@ -74,7 +71,7 @@ class GardenScenePage extends StatelessWidget {
               BurstKind.leaf,
               from: 'well',
               count: 8,
-              announce: '你幫花園澆了水。澆水只是互動，不會改變任何紀錄。',
+              announce: '澆水了！',
             ),
           ),
           SceneObject(
@@ -173,10 +170,15 @@ class GardenScenePage extends StatelessWidget {
 }
 
 class _GardenWeekPage extends StatelessWidget {
-  const _GardenWeekPage({required this.plant, required this.week});
+  const _GardenWeekPage({
+    required this.plant,
+    required this.week,
+    this.history = const [],
+  });
 
   final GardenPlant plant;
   final GardenWeek week;
+  final List<GardenWeek> history;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -199,6 +201,24 @@ class _GardenWeekPage extends StatelessWidget {
             ),
             Text('成長階段 ${week.stage}'),
           ],
+          if (history.length > 1) ...[
+            const Divider(height: 32),
+            Text('先前的成長', style: Theme.of(context).textTheme.titleMedium),
+            for (final previous in history.reversed.skip(1))
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  '${previous.start.month} 月 ${previous.start.day} 日當週',
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        _GardenWeekPage(plant: plant, week: previous),
+                  ),
+                ),
+              ),
+          ],
         ],
       ),
     ),
@@ -211,51 +231,46 @@ class _Bed extends StatelessWidget {
   final List<GardenWeek> weeks;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      final size = math.max(
-        28.0,
-        math.min(box.maxWidth / 3.2, box.maxHeight * 1.5),
-      );
-      return Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          for (final (i, w) in weeks.indexed)
-            Semantics(
-              key: ValueKey('garden-${plant.id}-$i'),
-              button: true,
-              label:
-                  '${plant.name}，${w.start.month}/${w.start.day} 那週，${w.stage == 0 ? '空土' : '第 ${w.stage} 階段'}',
-              excludeSemantics: true,
-              child: GestureDetector(
-                onTap: () => Navigator.of(context).push<void>(
-                  MaterialPageRoute(
-                    builder: (_) => _GardenWeekPage(plant: plant, week: w),
-                  ),
-                ),
-                child: Transform.translate(
-                  offset: Offset(0, -size * 0.3),
-                  child: SizedBox.square(
-                    dimension: i == weeks.length - 1 ? size * 1.25 : size,
-                    child: w.stage == 0
-                        ? const Center(
-                            child: Text(
-                              '·',
-                              style: TextStyle(
-                                color: Color(0xFFD9C29A),
-                                fontSize: 20,
-                              ),
-                            ),
-                          )
-                        : _GrowingPlant(row: plant.row, stage: w.stage),
-                  ),
-                ),
+  Widget build(BuildContext context) {
+    final week = weeks.last;
+    void openBed() => Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) =>
+            _GardenWeekPage(plant: plant, week: week, history: weeks),
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, box) {
+        final size = math.min(box.maxWidth, box.maxHeight);
+        return Semantics(
+          key: ValueKey('garden-${plant.id}'),
+          button: true,
+          label:
+              '${plant.name}，${week.stage == 0 ? '空土' : '第 ${week.stage} 階段'}',
+          onTap: openBed,
+          excludeSemantics: true,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: openBed,
+            child: Center(
+              child: SizedBox.square(
+                dimension: size,
+                child: week.stage == 0
+                    ? const Center(
+                        child: Icon(
+                          Icons.spa_outlined,
+                          color: Color(0xFFF9E1A9),
+                          size: 20,
+                        ),
+                      )
+                    : _GrowingPlant(row: plant.row, stage: week.stage),
               ),
             ),
-        ],
-      );
-    },
-  );
+          ),
+        );
+      },
+    );
+  }
 }
 
 /// Season of the garden (J7): spring blossom, summer fireflies, autumn

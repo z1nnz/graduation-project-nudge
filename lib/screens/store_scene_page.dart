@@ -9,7 +9,6 @@ import '../theme/game_ui.dart';
 import '../widgets/home_decor_sheet.dart';
 import '../widgets/player_avatar.dart';
 import '../widgets/scene_room.dart';
-import '../widgets/sprite_animation.dart';
 import '../widgets/world_life.dart';
 import 'avatar_shop_page.dart';
 import 'character_page.dart';
@@ -201,27 +200,21 @@ class _StoreScenePageState extends State<StoreScenePage>
             ]),
           ],
         ),
-        title: '小鎮雜貨店',
+        title: '小鎮商店',
+        description: '兌換服裝、布置與換裝',
         npc: GameCharacters.chestnut,
-        npcAt: const Offset(0.3, 0.88),
+        npcScale: 1.5,
+        npcAt: const Offset(0.25, 0.86),
         trailing: _Purse(coins: coins),
-        footer: Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          alignment: WrapAlignment.center,
-          children: [
-            GameButton(
-              label: '服裝',
-              onPressed: () => _push(context, const AvatarShopPage()),
+        footer: SceneShortcuts(
+          actions: [
+            (
+              Icons.checkroom_outlined,
+              '逛服裝',
+              () => _push(context, const AvatarShopPage()),
             ),
-            GameButton(
-              label: '家具',
-              onPressed: () => showHomeDecorSheet(context),
-            ),
-            GameButton(
-              label: '角色',
-              onPressed: () => _push(context, const CharacterPage()),
-            ),
+            (Icons.chair_outlined, '布置', () => showHomeDecorSheet(context)),
+            (Icons.auto_awesome_outlined, '換裝', () => _tryOn(context)),
           ],
         ),
         greeting: () => ['歡迎光臨！你的錢箱裡有 $coins 枚自律幣。'],
@@ -230,7 +223,6 @@ class _StoreScenePageState extends State<StoreScenePage>
           '中間的木架擺的是小屋家具，買了就能回家布置。',
           '右邊發亮的玻璃櫃裡，收著可以一起冒險的角色。',
           '站到鏡子前面，就能進更衣室換裝。',
-          '金幣只能靠真實的任務和專注賺到，我這裡不打折，但絕對不會多扣。',
           '那隻橘貓叫「麻糬」，牠只在你摸牠的時候才會醒來。',
         ],
         objects: [
@@ -322,13 +314,7 @@ class _StoreScenePageState extends State<StoreScenePage>
           SceneEffect.dust(),
         ],
         overlay: (context, art, wide) => [
-          walkingPlayer(
-            art,
-            fallback: CharacterSprite(
-              character: GameCharacters.companion,
-              size: 112,
-            ),
-          ),
+          walkingPlayer(art, characterScale: 1.42),
           if (_catAwake)
             Positioned(
               left:
@@ -348,8 +334,12 @@ class _StoreScenePageState extends State<StoreScenePage>
             ),
           if (_npcEmote case final e?)
             Positioned(
-              left: art.left + (wide ? 0.17 : 0.3) * art.width - 15,
-              top: art.top + (wide ? 0.9 : 0.88) * art.height - 168,
+              left: art.left + (wide ? 0.17 : 0.25) * art.width - 15,
+              top:
+                  art.top +
+                  (wide ? 0.9 : 0.86) * art.height -
+                  roomCompanionSize(art, scale: 1.5) -
+                  28,
               child: IgnorePointer(
                 child: WorldEmote(e, key: const Key('store-npc-emote')),
               ),

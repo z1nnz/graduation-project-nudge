@@ -262,7 +262,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
           title: '還沒有今日資料',
           detail: '完成任務或產生自動追蹤紀錄後，這裡會拆解分數來源。',
           icon: Icons.info_outline,
-          color: GamePalette.violet,
+          color: GamePalette.copper,
         ),
       ];
     }
@@ -309,7 +309,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
           title: '專注分鐘偏少',
           detail: '目前專注 ${summary.focusMinutes} 分鐘，還沒有形成明顯的專注貢獻。',
           icon: Icons.timer_outlined,
-          color: GamePalette.violet,
+          color: GamePalette.copper,
         ),
       );
     }
@@ -581,7 +581,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
                     _MetricStripItem(
                       label: '完成率',
                       value: '$avgCompletionRate%',
-                      color: GamePalette.violet,
+                      color: GamePalette.copper,
                     ),
                     _MetricStripItem(
                       label: '任務',
@@ -596,7 +596,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
                     _MetricStripItem(
                       label: '追蹤',
                       value: '$totalAutoCompleted/$totalAutoTasks',
-                      color: GamePalette.violet,
+                      color: GamePalette.copper,
                     ),
                   ],
                 ),

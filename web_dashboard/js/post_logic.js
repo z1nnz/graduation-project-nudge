@@ -229,9 +229,9 @@ window.addCommentToPost = function(id, isWelcome, isCustom) {
   const submitBtn = document.getElementById('commentPostSubmitBtn');
   submitBtn.onclick = async function() {
     const text = textarea.value.trim();
-    if (!text) { toast('內容不能為空'); return; }
-    
-    submitBtn.textContent = '發佈中...';
+    if (!text || text.length > 500 || submitBtn.disabled) return;
+    submitBtn.disabled = true;
+    submitBtn.textContent = '發佈中…';
     const author = getActiveUserName();
     const commentObj = {
       author: author,
@@ -281,6 +281,7 @@ window.addCommentToPost = function(id, isWelcome, isCustom) {
       console.error(e);
       toast('留言失敗');
     }
+    submitBtn.disabled = false;
     submitBtn.textContent = '發佈';
   };
   
@@ -353,7 +354,7 @@ window.openCreatePostModal = function() {
     modal = document.createElement('div');
     modal.id = 'createPostModal';
     modal.className = 'post-modal-overlay';
-    modal.innerHTML = `<div class="post-modal-box"><div class="post-modal-title">發佈新貼文</div><textarea id="createPostTextarea" class="post-modal-textarea" placeholder="分享你的自律故事與進度..."></textarea><div class="post-modal-actions"><button class="post-modal-btn cancel" onclick="closeCreatePostModal()">取消</button><button class="post-modal-btn submit" id="createPostSubmitBtn">發佈</button></div></div>`;
+    modal.innerHTML = `<div class="post-modal-box"><div class="post-modal-title">發佈新貼文</div><textarea id="createPostTextarea" class="post-modal-textarea" aria-label="貼文內容" placeholder="想記下什麼？" maxlength="500"></textarea><div class="post-modal-actions"><button class="post-modal-btn cancel" onclick="closeCreatePostModal()">取消</button><button class="post-modal-btn submit" id="createPostSubmitBtn">發佈</button></div></div>`;
     document.body.appendChild(modal);
     
     window.closeCreatePostModal = function() {
@@ -367,16 +368,13 @@ window.openCreatePostModal = function() {
   const submitBtn = document.getElementById('createPostSubmitBtn');
   submitBtn.onclick = async function() {
     const text = textarea.value.trim();
-    if (!text) { toast('內容不能為空'); return; }
-    
-    submitBtn.textContent = '發佈中...';
+    if (!text || text.length > 500 || submitBtn.disabled) return;
+    submitBtn.disabled = true;
+    submitBtn.textContent = '發佈中…';
     try {
       const dbRef = db.collection('users').doc(profileId);
-      const doc = await dbRef.get();
-      const customPosts = doc.data()?.customPosts || [];
-      
       const newPost = {
-        id: 'custom_' + Date.now(),
+        id: 'custom_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
         content: text,
         timestamp: Date.now(),
         likes: 0,
@@ -385,8 +383,7 @@ window.openCreatePostModal = function() {
         isDeleted: false
       };
       
-      customPosts.push(newPost);
-      await dbRef.set({ customPosts: customPosts }, { merge: true });
+      await dbRef.update({ customPosts: firebase.firestore.FieldValue.arrayUnion(newPost) });
       
       toast('貼文已發佈！');
       window.closeCreatePostModal();
@@ -395,6 +392,7 @@ window.openCreatePostModal = function() {
       console.error(e);
       toast('發佈失敗');
     }
+    submitBtn.disabled = false;
     submitBtn.textContent = '發佈';
   };
   

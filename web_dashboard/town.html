@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Nudge 夥伴小鎮</title>
     <meta name="theme-color" content="#2a1a14" />
-    <link rel="stylesheet" href="assets/world_ui.css?v=gameui-r1&amp;rev=2&amp;flow=5" />
-    <link rel="stylesheet" href="assets/town.css?v=15" />
+    <link rel="stylesheet" href="assets/world_ui.css?v=gameui-r1&amp;rev=2&amp;flow=6" />
+    <link rel="stylesheet" href="assets/town.css?v=16" />
     <link rel="stylesheet" href="assets/scene_room.css?v=3" />
     <link rel="stylesheet" href="assets/game_panel_content.css?v=2" />
     <link rel="stylesheet" href="assets/town_halls.css?v=2" />
@@ -63,13 +63,17 @@
         <div><button type="button" data-emote="wave"><svg class="town-icon" aria-hidden="true" focusable="false"><use href="assets/town_icons.svg?v=2#hand"></use></svg> 打招呼</button><button type="button" data-emote="cheer"><svg class="town-icon" aria-hidden="true" focusable="false"><use href="assets/town_icons.svg?v=2#sparkles"></use></svg> 歡呼</button><button type="button" data-emote="heart"><svg class="town-icon" aria-hidden="true" focusable="false"><use href="assets/town_icons.svg?v=2#heart"></use></svg> 愛心</button><button type="button" data-emote="study"><svg class="town-icon" aria-hidden="true" focusable="false"><use href="assets/town_icons.svg?v=2#book-open"></use></svg> 讀書</button><button type="button" data-emote="sit"><svg class="town-icon" aria-hidden="true" focusable="false"><use href="assets/town_icons.svg?v=2#armchair"></use></svg> 坐下</button><button type="button" data-emote="sleep"><svg class="town-icon" aria-hidden="true" focusable="false"><use href="assets/town_icons.svg?v=2#moon"></use></svg> 睡覺</button></div>
       </section>
 
-      <nav class="town-hotbar" aria-label="手機快捷列">
-        <button type="button" data-town-page="weekly-planner.html"><svg class="town-icon" aria-hidden="true" focusable="false"><use href="assets/town_icons.svg?v=2#clipboard-list"></use></svg><span>週計畫</span></button>
-        <button type="button" data-town-page="rooms.html"><svg class="town-icon" aria-hidden="true" focusable="false"><use href="assets/town_icons.svg?v=2#landmark"></use></svg><span>自律房</span></button>
-        <button type="button" class="town-hotbar-focus" data-town-page="focus-desk.html"><svg class="town-icon" aria-hidden="true" focusable="false"><use href="assets/town_icons.svg?v=2#book-open"></use></svg><span>書桌</span></button>
-        <button type="button" data-town-page="friend.html"><svg class="town-icon" aria-hidden="true" focusable="false"><use href="assets/town_icons.svg?v=2#users"></use></svg><span>社交</span></button>
-        <button type="button" data-town-page="operations.html"><svg class="town-icon" aria-hidden="true" focusable="false"><use href="assets/town_icons.svg?v=2#shopping-bag"></use></svg><span>商城</span></button>
+      <nav class="town-hotbar" aria-label="前往設施">
+        <button type="button" data-town-guide="board"><svg class="town-icon" aria-hidden="true"><use href="assets/town_icons.svg?v=2#clipboard-list"></use></svg><span>週計畫</span></button>
+        <button type="button" data-town-guide="tower"><svg class="town-icon" aria-hidden="true"><use href="assets/town_icons.svg?v=2#landmark"></use></svg><span>自習</span></button>
+        <button type="button" data-town-guide="plaza"><svg class="town-icon" aria-hidden="true"><use href="assets/town_icons.svg?v=2#users"></use></svg><span>廣場</span></button>
+        <button type="button" data-town-guide="library"><svg class="town-icon" aria-hidden="true"><use href="assets/town_icons.svg?v=2#book-open"></use></svg><span>紀錄館</span></button>
+        <button type="button" data-town-guide="garden"><svg class="town-icon" aria-hidden="true"><use href="assets/town_icons.svg?v=2#sparkles"></use></svg><span>花園</span></button>
       </nav>
+      <aside id="townJourney" class="town-journey" hidden>
+        <span id="townJourneyLabel" role="status"></span>
+        <button id="townJourneyStop" type="button">停下</button>
+      </aside>
 
       <div class="town-hud town-hud-clock" id="townClock" aria-hidden="true">--:--</div>
       <div class="town-hud town-hud-ticket" id="townTicket" hidden></div>
@@ -134,10 +138,6 @@
         <p id="townDirectoryNote" class="town-directory-note" role="status" hidden></p>
         <ul id="townDirectoryList"></ul>
         <details class="town-directory-settings">
-          <summary>聲音</summary>
-          <div id="townAudioSettings"></div>
-        </details>
-        <details class="town-directory-settings">
           <summary>其他工具</summary>
           <ul id="townToolList" class="town-tool-list"></ul>
         </details>
@@ -154,8 +154,6 @@
     <script defer src="assets/town_atmosphere.js?v=8"></script>
     <script defer src="assets/town_hud_core.js?v=1"></script>
     <script defer src="assets/town_hud.js?v=6"></script>
-    <script defer src="assets/town_audio_core.js?v=1"></script>
-    <script defer src="assets/town_audio.js?v=2"></script>
     <script defer src="assets/town_game_core.js?v=1"></script>
     <script defer src="assets/town_routes.js?v=9"></script>
     <script defer src="assets/daily_next_action.js?v=2"></script>
@@ -164,17 +162,16 @@
     <script defer src="assets/town_window_core.js?v=2"></script>
     <script defer src="assets/sprite_player.js?v=1"></script>
     <script defer src="assets/npc_dialog.js?v=1"></script>
-    <script defer src="assets/game_sfx.js?v=1"></script>
     <script defer src="assets/scene_room.js?v=6&amp;inline=1"></script>
     <script defer src="assets/town_halls.js?v=7"></script>
     <script defer src="assets/town_hall_view.js?v=2"></script>
     <script defer src="assets/town_crowd.js?v=5"></script>
     <script defer src="assets/scenes/social_world/festival_core.js?v=1"></script>
     <script defer src="assets/town_festival.js?v=1"></script>
-    <script defer src="assets/town.js?v=13"></script>
+    <script defer src="assets/town.js?v=14"></script>
     <script defer src="assets/town_window.js?v=3"></script>
     <script defer src="assets/scenes/social_world/quest_core.js?v=1"></script>
     <script defer src="assets/town_quests.js?v=1"></script>
-    <script defer src="assets/app.js?v=32"></script>
+    <script defer src="assets/app.js?v=35"></script>
   </body>
 </html>

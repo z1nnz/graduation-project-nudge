@@ -337,7 +337,6 @@
       if (state.sign && (!near || d < near.d)) near = { id: b.id, d };
     }
     if (near?.id !== lastNear) {
-      if (near) root.NudgeTownAudio?.effect?.('door_open.wav');
       lastNear = near?.id || null;
     }
     return near?.id || null;

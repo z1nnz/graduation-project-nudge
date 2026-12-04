@@ -58,7 +58,7 @@
     d('guardian-permissions', 'guardian-permissions.html', 'family', '家庭資料同意', 'player', 'login', 'family', 'cloud', '#83'),
     d('groups-link', 'groups-link.html', 'guild', '加入或建立團體', 'player', 'login', null, 'cloud', '#83'),
     d('groups-ranking', 'groups-ranking.html', 'guild', '團體成果排行', 'player', 'login', 'group', 'cloud', '#83'),
-    d('groups-challenge', 'groups-challenge.html', 'guild', '團體挑戰建立器', 'player', 'login', 'groupManager', 'cloud', '#83'),
+    d('groups-challenge', 'groups-challenge.html', 'guild', '建立團體挑戰', 'player', 'login', 'groupManager', 'cloud', '#83'),
     d('groups-study-schedule', 'groups-study-schedule.html', 'guild', '讀書時段管理', 'player', 'login', 'groupManager', 'cloud', '#83'),
     d('groups-templates', 'groups-templates.html', 'guild', '考試倒數模板', 'player', 'login', 'groupManager', 'cloud', '#83'),
     d('group-hall', 'group-hall.html', 'guild', '團體會館場景', 'player', 'login', 'group', 'cloud', '#83'),

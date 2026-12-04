@@ -10,7 +10,6 @@ import '../state/app_state.dart';
 import '../theme/game_ui.dart';
 import '../widgets/player_avatar.dart';
 import '../widgets/scene_room.dart';
-import '../widgets/sprite_animation.dart';
 import '../widgets/world_life.dart';
 import 'ai_assistant_page.dart';
 import 'calendar_page.dart';
@@ -161,13 +160,7 @@ class _CommissionHallPageState extends State<CommissionHallPage>
           ),
         ),
       ),
-      walkingPlayer(
-        art,
-        fallback: CharacterSprite(
-          character: GameCharacters.companion,
-          size: 112,
-        ),
-      ),
+      walkingPlayer(art, characterScale: 1.42),
     ];
   }
 
@@ -195,16 +188,39 @@ class _CommissionHallPageState extends State<CommissionHallPage>
           SceneEffect.dust(count: 20),
         ],
         walkers: [
-          SceneWalker(GameCharacters.chestnut, [
-            Offset(0.25, 0.8),
-            Offset(0.55, 0.75),
-            Offset(0.45, 0.88),
-          ], speed: 0.03),
+          SceneWalker(
+            GameCharacters.chestnut,
+            [Offset(0.25, 0.8), Offset(0.55, 0.75), Offset(0.45, 0.88)],
+            speed: 0.03,
+            characterScale: 1.22,
+          ),
         ],
       ),
-      title: '委託所',
+      title: '委託大廳',
+      description: '看今天要做什麼，安排下一步',
+      footer: SceneShortcuts(
+        actions: [
+          (
+            Icons.assignment_outlined,
+            '今日任務',
+            () => _push(context, const TasksPage()),
+          ),
+          (
+            Icons.calendar_today_outlined,
+            '行事曆',
+            () => _push(context, const CalendarPage()),
+          ),
+          (
+            Icons.notifications_none_rounded,
+            '提醒',
+            () => _push(context, const ReminderCenterPage()),
+          ),
+        ],
+      ),
       npc: GameCharacters.scroll,
-      npcAt: const Offset(0.2, 0.95),
+      npcScale: 1.5,
+      npcAt: const Offset(0.19, 0.9),
+      greeting: () => ['先看今日任務，牆上的地圖也能打開行事曆。'],
       tips: const [
         '告示板上釘的是你自己的委託，點一張就能開始。',
         '桌子那邊是閱讀角，想問什麼都可以問我。',
@@ -251,11 +267,12 @@ class _CommissionHallPageState extends State<CommissionHallPage>
         SceneEffect.dust(),
       ],
       walkers: const [
-        SceneWalker(GameCharacters.chestnut, [
-          Offset(0.3, 0.8),
-          Offset(0.6, 0.78),
-          Offset(0.45, 0.9),
-        ], speed: 0.04),
+        SceneWalker(
+          GameCharacters.chestnut,
+          [Offset(0.79, 0.85), Offset(0.62, 0.8), Offset(0.75, 0.91)],
+          speed: 0.04,
+          characterScale: 1.22,
+        ),
       ],
     ),
   );

@@ -4,19 +4,19 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Nudge 紀錄館</title>
-    <link rel="stylesheet" href="assets/world_ui.css?v=gameui-r2&amp;rev=2&amp;flow=5" />
+    <link rel="stylesheet" href="assets/world_ui.css?v=gameui-r2&amp;rev=2&amp;flow=6" />
     <link rel="stylesheet" href="assets/growth_world.css?v=1" />
     <link rel="stylesheet" href="assets/facility_scene.css?v=2&amp;inline=1" />
     <link rel="stylesheet" href="assets/game_panel_content.css?v=2" />
-    <link rel="stylesheet" href="assets/library_scene.css?v=6" />
-    <link rel="stylesheet" href="assets/section_pages.css?v=7" />
+    <link rel="stylesheet" href="assets/library_scene.css?v=8" />
+    <link rel="stylesheet" href="assets/section_pages.css?v=10" />
     <script defer src="assets/sprite_player.js?v=1"></script>
     <script defer src="assets/npc_dialog.js?v=1"></script>
     <script defer src="assets/facility_scene.js?v=fs4&amp;host=1&amp;inline=1"></script>
     <script defer src="assets/growth_review.js?v=1"></script>
     <script defer src="assets/growth_world.js?v=2"></script>
     <script defer src="assets/library_scene_core.js?v=1"></script>
-    <script defer src="assets/library_scene.js?v=2"></script>
+    <script defer src="assets/library_scene.js?v=3"></script>
   </head>
   <body
     class="w-page world-page"
@@ -36,12 +36,20 @@
       <div class="section-page-directory" id="libraryDirectory">
         <h2 class="section-page-directory-title" id="libraryTools" tabindex="-1">成長紀錄館</h2>
         <div class="section-page-scene" id="libraryScene"></div>
+        <section class="library-weeks" aria-labelledby="libraryWeeksTitle">
+          <h3 id="libraryWeeksTitle">最近的週紀錄</h3>
+          <div id="libraryRecent" class="library-week-list"></div>
+          <details id="libraryEarlier" hidden>
+            <summary>更早的週紀錄</summary>
+            <div id="libraryEarlierList" class="library-week-list"></div>
+          </details>
+        </section>
         <nav class="section-page-links" aria-label="紀錄館其他篇章">
           <ul>
-            <li><a href="personal-trends.html"><svg class="section-page-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="assets/town_icons.svg?v=2#book-open"></use></svg><span>成長年鑑</span></a></li>
-            <li><a href="personal-letter.html"><svg class="section-page-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="assets/town_icons.svg?v=2#mail"></use></svg><span>未來的信</span></a></li>
-            <li><a href="achievements.html"><svg class="section-page-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="assets/town_icons.svg?v=2#sparkles"></use></svg><span>成就大廳</span></a></li>
-            <li><a href="personal-share.html"><svg class="section-page-icon" aria-hidden="true" viewBox="0 0 24 24"><use href="assets/town_icons.svg?v=2#clipboard-list"></use></svg><span>成長分享卡</span></a></li>
+            <li><a href="personal-trends.html"><span>成長年鑑</span></a></li>
+            <li><a href="personal-letter.html"><span>未來的信</span></a></li>
+            <li><a href="achievements.html"><span>成就大廳</span></a></li>
+            <li><a href="personal-share.html"><span>成長分享卡</span></a></li>
           </ul>
         </nav>
       </div>
@@ -61,6 +69,5 @@
     </main>
     <script src="assets/town_routes.js?v=7"></script>
     <script src="assets/town_return.js?v=2"></script>
-      <script defer src="assets/game_sfx.js?v=1"></script>
 </body>
 </html>

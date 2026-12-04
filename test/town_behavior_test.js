@@ -87,6 +87,7 @@ function town({ reducedMotion = false, canvas = true, tourDone = true, failMap =
   const images = [];
   const docListeners = {};
   const nodes = new Map();
+  const guideButtons = new Map();
   const doc = {
     activeElement: null,
     body: null,
@@ -95,10 +96,16 @@ function town({ reducedMotion = false, canvas = true, tourDone = true, failMap =
     getElementById: id => nodes.get(id) || null,
     createElement: tag => Object.assign(new FakeElement(tag), { ownerDocument: doc }),
     querySelector: selector => (selector === '.town-hud-tools' ? nodes.get('__tools') : null),
+    querySelectorAll: selector => selector === '[data-town-guide]' ? [...guideButtons.values()] : [],
     addEventListener: (name, cb) => { (docListeners[name] ||= []).push(cb); },
   };
   for (const [, tag, id] of html.matchAll(/<(\w+)[^>]*\sid="([^"]+)"/g)) {
     nodes.set(id, Object.assign(new FakeElement(tag, id), { ownerDocument: doc }));
+  }
+  for (const [, building] of html.matchAll(/data-town-guide="([^"]+)"/g)) {
+    const button = doc.createElement('button');
+    button.dataset.townGuide = building;
+    guideButtons.set(building, button);
   }
   nodes.set('__tools', Object.assign(new FakeElement('nav'), { ownerDocument: doc }));
   for (const child of ['townDirectoryNote', 'townDirectoryList', 'townToolList']) {
@@ -193,7 +200,7 @@ function town({ reducedMotion = false, canvas = true, tourDone = true, failMap =
     (docListeners[type] || []).forEach(cb => cb(e));
   };
   const t = {
-    nodes, doc, location, storage, frames, sceneCalls, images,
+    nodes, doc, location, storage, frames, sceneCalls, images, guideButtons,
     player: () => lastPlayer,
     resolveAuth: () => resolveAuth(),
     resolveProfile: (...args) => resolveProfile(...args),
@@ -342,7 +349,7 @@ test('one far ground tap completes the full walk, then stops at the target', () 
 test('tapping a building walks the companion to its door, then opens the panel', () => {
   const t = town();
   t.tap(BOARD_CENTRE);
-  assert.match(t.el('townToast').textContent, /走向委託告示板/);
+  assert.equal(t.el('townJourneyLabel').textContent, '前往委託告示板');
   assert.equal(t.el('townPanel').hidden, true, 'walks first, no instant jump');
   t.run(80);
   assert.equal(t.el('townPanel').hidden, false);
@@ -447,8 +454,27 @@ test('first visit shows the skippable tour and Escape ends it for good', () => {
 test('the public landing page offers 探索小鎮 and a Web planning entry', () => {
   const index = fs.readFileSync('web_dashboard/index.html', 'utf8');
   assert.match(index, /<a\b[^>]*href="town.html"[^>]*>探索小鎮<\/a>/);
-  assert.match(index, /<a\b[^>]*href="weekly-planner.html"[^>]*>排這週的任務<\/a>/);
+  assert.match(index, /<a\b[^>]*href="weekly-planner.html"[^>]*>(?:<svg[^>]*>.*?<\/svg>)?排這週的任務<\/a>/);
   const townHrefs = [...index.matchAll(/<a\b[^>]*href="([^"]*town[^"]*)"/g)].map(m => m[1]);
-  assert.equal(townHrefs.length, 1, 'one primary entrance');
-  assert.deepEqual([...new Set(townHrefs)], ['town.html'], 'relative GitHub Pages paths');
+  assert.equal(townHrefs.filter(href => href === 'town.html').length, 1, 'one primary entrance');
+  assert.deepEqual([...new Set(townHrefs)].sort(), ['town.html', 'town.html?at=board'], 'relative town and preview entrances');
+});
+
+
+test('the shared shortcut walks to a building and can be cancelled', () => {
+  const t = town();
+  const board = t.guideButtons.get('board');
+  board.click();
+  t.run(5);
+  assert.equal(t.el('townJourney').hidden, false);
+  assert.equal(t.el('townJourneyLabel').textContent, '前往委託告示板');
+  t.el('townJourneyStop').click();
+  t.run(150);
+  assert.equal(t.el('townJourney').hidden, true);
+  assert.equal(t.el('townPanel').hidden, true);
+  assert.equal(t.doc.activeElement, board);
+  board.click();
+  t.run(150);
+  assert.equal(t.el('townPanel').hidden, false);
+  assert.equal(t.el('townPanelTitle').textContent, '委託告示板');
 });

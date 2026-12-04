@@ -66,7 +66,7 @@ function loadFamilyLinkContract() {
 function loadGroupContract() {
   return loadWindowModule(
     "NudgeGroupContract",
-    "assets/group_contract.js?v=2",
+    "assets/group_contract.js?v=3",
     "團體契約模組載入失敗",
   );
 }
@@ -686,35 +686,43 @@ function bindExtensionTools() {
     }
   });
 
-  let challengeText = "";
-  challengeTool?.querySelector('[data-action="generate-challenge"]')?.addEventListener("click", async () => {
-    const group = activeWebGroup?.name ||
-      $('[data-challenge-group]', challengeTool).value.trim() ||
-      "未命名團體";
-    const type = $('[data-challenge-type]', challengeTool).value;
-    const days = Number($('[data-challenge-days]', challengeTool).value || 7);
-    const reward = $('[data-challenge-reward]', challengeTool).value;
-    challengeText = `${group} ${days} 日${type}\n獎勵：${reward}\n規則：每日完成目標得 1 點，連續完成加成，排行榜只顯示前 10 名。`;
-    setOutput(
-      challengeTool,
-      `<strong>${escapeHtml(group)}：${days} 日${escapeHtml(type)}</strong><p>獎勵為 ${escapeHtml(reward)}，系統會自動產生排行榜、提醒節奏與活動週報。</p>`,
-    );
-    if (isPreviewMode()) {
-      saveDemoState("challenge", { group, type, days, reward });
-      toast("展示模式：挑戰草稿已建立");
-      return;
-    }
-    try {
-      await publishCanonicalWebGroupChallenge({ type, days, reward });
-      toast("團體挑戰已同步到成員 App");
-    } catch (error) {
-      console.error(error);
-      toast(error.message || "團體挑戰發布失敗");
-    }
-  });
-  challengeTool?.querySelector('[data-action="download-challenge"]')?.addEventListener("click", () => {
-    downloadTextFile("nudge-group-challenge.txt", challengeText || "請先建立挑戰草稿。");
-  });
+  if (challengeTool) {
+    const publish = $('[data-action="generate-challenge"]', challengeTool);
+    const daysInput = $('[data-challenge-days]', challengeTool);
+    const readChallenge = () => ({
+      group: activeWebGroup?.name || $('[data-challenge-group]', challengeTool).value.trim() || "目前團體",
+      type: $('[data-challenge-type]', challengeTool).value,
+      days: Number(daysInput.value),
+      reward: $('[data-challenge-reward]', challengeTool).value,
+    });
+    publish.addEventListener("click", async () => {
+      if (publish.disabled || !daysInput.reportValidity()) return;
+      const challenge = readChallenge();
+      publish.dataset.pending = "";
+      publish.disabled = true;
+      try {
+        if (isPreviewMode()) saveDemoState("challenge", challenge);
+        else await publishCanonicalWebGroupChallenge(challenge);
+        setOutput(challengeTool, `<strong>${escapeHtml(challenge.type)} · ${challenge.days} 天</strong>
+          <p>${isPreviewMode() ? "預覽已更新。" : "成員可在團體頁加入挑戰。"} 目標獎勵：${escapeHtml(challenge.reward)}</p>`);
+        toast(isPreviewMode() ? "挑戰預覽已更新" : "團體挑戰已發布");
+      } catch (error) {
+        console.error(error);
+        toast(error.message || "團體挑戰發布失敗");
+      } finally {
+        delete publish.dataset.pending;
+        refreshGroupPublishControls();
+      }
+    });
+    $('[data-action="download-challenge"]', challengeTool)?.addEventListener("click", () => {
+      if (!daysInput.reportValidity()) return;
+      const challenge = readChallenge();
+      const rules = [`${challenge.group}｜${challenge.type}`, `期間：${challenge.days} 天`,
+        `目標獎勵：${challenge.reward}`, "成員在團體頁選擇加入，完成任務後可查看自己的進度。"];
+      downloadTextFile("nudge-group-challenge.txt", rules.join("\n"));
+    });
+  }
+
 
   campaignTool?.querySelector('[data-action="generate-campaign"]')?.addEventListener("click", () => {
     const name = $('[data-campaign-name]', campaignTool).value.trim() || "未命名套裝";
@@ -782,10 +790,25 @@ function bindExtensionTools() {
     const list = $(selector);
     if (!list) return;
     const store = JSON.parse(localStorage.getItem("nudgeWebTools") || "{}");
-    const items = store[key] || [];
+    const preview = isPreviewMode();
+    const study = key === "studySchedules";
+    const items = study && !preview && !activeWebGroup ? [] : (store[key] || []);
 
     if (!items.length) {
       list.innerHTML = fallback;
+      return;
+    }
+    if (study) {
+      const canDelete = preview || canManageWebGroup();
+      list.innerHTML = items.map((item, index) => {
+        const buttonClass = !preview && item.id ? "delete-group-schedule-btn" : "delete-btn";
+        const remove = canDelete && (preview || item.id)
+          ? `<button type="button" class="group-button group-danger ${buttonClass}"
+              data-key="${key}" data-index="${index}" data-schedule-id="${escapeHtml(item.id || "")}"
+              aria-label="刪除「${escapeHtml(item.title)}」">刪除</button>`
+          : "";
+        return `<article class="group-schedule-row"><div><strong>${escapeHtml(item.title)}</strong>${webStudyScheduleMeta(item.meta)}</div>${remove}</article>`;
+      }).join("");
       return;
     }
     list.innerHTML = items
@@ -793,7 +816,7 @@ function bindExtensionTools() {
         <article style="position: relative;">
           <strong>${escapeHtml(item.title)}</strong>
           <span>${escapeHtml(item.meta)}</span>
-          <button class="${key === "studySchedules" && item.id && !isPreviewMode() ? "delete-group-schedule-btn" : "delete-btn"}" data-key="${key}" data-index="${index}" data-schedule-id="${escapeHtml(item.id || "")}" style="position: absolute; right: 10px; top: 10px; background: transparent; border: none; color: #ff3b3b; cursor: pointer; font-family: monospace;">[刪除]</button>
+          <button class="delete-btn" data-key="${key}" data-index="${index}" style="position: absolute; right: 10px; top: 10px; background: transparent; border: none; color: #ff3b3b; cursor: pointer; font-family: monospace;">[刪除]</button>
         </article>
       `)
       .join("");
@@ -803,13 +826,15 @@ function bindExtensionTools() {
   // Delegate delete events globally
   document.body.addEventListener("click", (e) => {
     if (e.target.matches(".delete-group-schedule-btn")) {
-      const scheduleId = e.target.dataset.scheduleId;
-      deleteCanonicalWebStudySchedule(scheduleId)
+      const button = e.target;
+      if (button.disabled) return;
+      button.disabled = true;
+      deleteCanonicalWebStudySchedule(button.dataset.scheduleId)
         .then(() => toast("已刪除團體自律時段"))
         .catch(error => {
           console.error(error);
           toast(error.message || "時段刪除失敗");
-        });
+        }).finally(() => { button.disabled = false; });
       return;
     }
     if (e.target.matches(".delete-btn")) {
@@ -949,12 +974,15 @@ function bindExtensionTools() {
     }
   });
 
-  studyScheduleTool?.querySelector('[data-action="save-study-schedule"]')?.addEventListener("click", async () => {
-    const title = $('[data-study-title]', studyScheduleTool).value.trim() || "未命名共讀";
-    const time = $('[data-study-time]', studyScheduleTool).value || "未設定";
+  studyScheduleTool?.addEventListener("submit", async event => {
+    event.preventDefault();
+    const button = event.submitter || studyScheduleTool.querySelector('[data-action="save-study-schedule"]');
+    if (button.disabled || !studyScheduleTool.reportValidity()) return;
+    const title = $('[data-study-title]', studyScheduleTool).value.trim();
+    const time = $('[data-study-time]', studyScheduleTool).value;
+    if (!title) { toast("請輸入名稱"); return; }
     const duration = $('[data-study-duration]', studyScheduleTool).value;
     const room = $('[data-study-room]', studyScheduleTool).value;
-    setOutput(studyScheduleTool, `<strong>${escapeHtml(title)}</strong><p>${escapeHtml(time)}，${escapeHtml(duration)}，將建立${escapeHtml(room)}並排程提醒。</p>`);
     const meta = `${time} / ${duration} / ${room}`;
     if (isPreviewMode()) {
       const store = JSON.parse(localStorage.getItem("nudgeWebTools") || "{}");
@@ -965,12 +993,18 @@ function bindExtensionTools() {
       toast("展示模式：讀書時段已建立");
       return;
     }
+    button.dataset.pending = "";
+    button.disabled = true;
     try {
       await publishCanonicalWebStudySchedule({ title, meta });
-      toast("讀書時段已同步到成員 App");
+      studyScheduleTool.reset();
+      toast("讀書時段已發布");
     } catch (error) {
       console.error(error);
       toast(error.message || "讀書時段發布失敗");
+    } finally {
+      delete button.dataset.pending;
+      refreshGroupPublishControls();
     }
   });
 
@@ -1106,45 +1140,21 @@ function bindPresentation() {
 }
 
 function injectAINavigator() {
-  const container = document.createElement("div");
-  container.className = "ai-navigator";
+  const container = document.getElementById("questBoardAssistant");
+  if (!container) return;
   container.innerHTML = `
-    <div class="ai-chat-panel" id="aiChatPanel">
-      <div class="ai-chat-header">
-        <div class="ai-header-title">Nudge 智慧助理</div>
-        <div>
-          <button class="ai-close-btn" id="aiCloseBtn">✕</button>
-        </div>
-      </div>
-
-      <div class="ai-chat-body" id="aiChatBody">
-        <div class="ai-msg">你好，我可以協助整理頁面重點、說明資料狀態，或建議下一步自律行動。</div>
-      </div>
-      <div class="ai-chat-input">
-        <input type="text" placeholder="輸入指令..." id="aiInput" />
-        <button id="aiSend">發送</button>
-      </div>
+    <div class="town-assistant-messages" id="aiChatBody" role="log">
+      <p class="ai-msg">找不到功能？問我怎麼走。</p>
     </div>
-    <div class="ai-orb" id="aiOrb">
-      <div class="ai-orb-core"></div>
-    </div>
+    <form class="town-assistant-form">
+      <label for="aiInput">你的問題</label>
+      <input type="text" placeholder="例如：去哪裡找好友？" id="aiInput" required />
+      <button type="submit">送出</button>
+    </form>
   `;
-  document.body.appendChild(container);
-
-  const orb = $("#aiOrb", container);
-  const panel = $("#aiChatPanel", container);
-  const closeBtn = $("#aiCloseBtn", container);
+  const form = container.querySelector("form");
   const input = $("#aiInput", container);
-  const send = $("#aiSend", container);
   const body = $("#aiChatBody", container);
-
-  orb.addEventListener("click", () => {
-    panel.classList.toggle("open");
-  });
-
-  closeBtn.addEventListener("click", () => {
-    panel.classList.remove("open");
-  });
 
   const appendMessage = (text, className = "ai-msg") => {
     const message = document.createElement("div");
@@ -1177,7 +1187,7 @@ function injectAINavigator() {
     appendMessage(text, "ai-msg user");
     input.value = "";
 
-    const loadingMsg = appendMessage("[ 系統讀取中... 與中樞神經連線中 ]");
+    const loadingMsg = appendMessage("正在回覆…");
 
     const tasksContext = (currentUserTasks && currentUserTasks.length > 0)
       ? `目前使用者的自律任務列表如下：\n` + currentUserTasks.map(t => `- 任務名稱: "${t.title}" (ID: ${t.id}, 狀態: ${t.isDone || t.done ? '已完成' : '未完成'})`).join('\n')
@@ -1197,7 +1207,7 @@ ${tasksContext}
 
 ${summariesContext}
 
-如果使用者問你怎麼用，請以繁體中文簡要介紹：左側是導航面板，中間是數據儀表板，下方是專屬星球，每天完成任務可以發射衛星環繞星球，右下角可以點擊小球召喚我為您導航。`;
+用繁體中文，說明要去哪一頁、按哪個按鈕。`;
 
     try {
       const apiHost = window.location.protocol === 'file:' ? 'http://127.0.0.1:5001' : '';
@@ -1271,15 +1281,15 @@ ${summariesContext}
         });
       }
     } catch (error) {
-      loadingMsg.textContent = `連線錯誤：${error.message}。請確認您的 API 金鑰是否正確。`;
+      loadingMsg.textContent = "助手暫時連不上，請稍後再試。";
       loadingMsg.style.color = '#ff3333';
     }
     body.scrollTop = body.scrollHeight;
   };
 
-  send.addEventListener("click", sendMsg);
-  input.addEventListener("keypress", (e) => {
-    if (e.key === "Enter") sendMsg();
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    sendMsg();
   });
 }
 
@@ -1701,79 +1711,75 @@ window.bindMissions = function() {
 };
 
 function bindExamTemplates() {
-  const templateListContainer = $("[data-template-list]");
-  if (!templateListContainer) return;
+  const list = $("[data-template-list]");
+  if (!list) return;
+  const form = $("[data-template-form]");
+  const add = form.querySelector('[data-action="add-template"]');
 
-  const loadExamTemplates = () => {
-    const store = JSON.parse(localStorage.getItem("nudgeWebTools") || "{}");
-    return store.groupTemplates || [];
-  };
-
-  const renderExamTemplates = (templates = loadExamTemplates()) => {
-    templateListContainer.innerHTML = templates.length
-      ? templates.map(tpl => `
-      <article>
-        <button type="button" class="delete-template-btn" data-template-id="${escapeHtml(tpl.id || "")}" title="刪除">×</button>
-        <small>${escapeHtml(`${tpl.days || 7} 天`)}</small>
-        <strong>${escapeHtml(tpl.type || "未命名模板")}</strong>
-        <span>${escapeHtml(tpl.effort || "")}</span>
-        <span>${escapeHtml(tpl.strategy || "")}</span>
-      </article>
-    `).join("")
-      : `<article><small>尚未發布</small><strong>建立第一個團體模板</strong><span>發布後，成員 App 會讀取同一份團體資料。</span></article>`;
-
-    $$(".delete-template-btn", templateListContainer).forEach(btn => {
-      btn.addEventListener("click", async (e) => {
-        const templateId = e.currentTarget.dataset.templateId;
-        if (isPreviewMode() || !templateId) {
-          toast("展示模式不會刪除正式資料");
-          return;
-        }
-        try {
-          await deleteCanonicalWebGroupTemplate(templateId);
-          toast("已刪除團體模板");
-        } catch (error) {
-          console.error(error);
-          toast(error.message || "模板刪除失敗");
-        }
-      });
-    });
-  };
+  function renderExamTemplates(templates = []) {
+    const canDelete = canManageWebGroup();
+    list.innerHTML = templates.length ? templates.map(template => {
+      const remove = canDelete && template.id
+        ? `<button type="button" class="group-button group-danger" data-template-id="${escapeHtml(template.id)}" aria-label="刪除「${escapeHtml(template.type)}」">刪除</button>`
+        : "";
+      return `<article class="group-schedule-row"><div>
+        <strong>${escapeHtml(template.type || "未命名模板")}</strong>
+        <span>${escapeHtml(template.days || 7)} 天 · ${escapeHtml(template.effort || "")}</span>
+        <span>${escapeHtml(template.strategy || "")}</span>
+      </div>${remove}</article>`;
+    }).join("") : '<p class="group-muted">還沒有發布的模板</p>';
+  }
   window.renderCanonicalGroupTemplates = renderExamTemplates;
-
   renderExamTemplates();
 
-  const addBtn = $('[data-action="add-template"]');
-  if (addBtn) {
-    addBtn.addEventListener("click", async () => {
-      const daysInput = $('[data-template-days]');
-      const typeInput = $('[data-template-title]');
-      const effortInput = $('[data-template-desc]');
-      const strategyInput = $('[data-template-strategy]');
-      const payload = {
-        type: typeInput.value.trim(),
-        days: Number(daysInput.value || 7),
-        effort: effortInput.value.trim(),
-        strategy: strategyInput.value.trim(),
-      };
+  list.addEventListener("click", async event => {
+    const button = event.target.closest("[data-template-id]");
+    if (!button || button.disabled || !canManageWebGroup()) return;
+    button.disabled = true;
+    try {
+      await deleteCanonicalWebGroupTemplate(button.dataset.templateId);
+      toast("已刪除團體模板");
+    } catch (error) {
+      console.error(error);
+      toast(error.message || "模板刪除失敗");
+    } finally {
+      button.disabled = false;
+    }
+  });
 
-      if (isPreviewMode()) {
-        toast("展示模式：模板預覽已建立，不會寫入正式資料");
-        return;
-      }
-      try {
-        await publishCanonicalWebGroupTemplate(payload);
-        typeInput.value = "";
-        effortInput.value = "";
-        strategyInput.value = "";
-        toast("團體模板已同步到成員 App");
-      } catch (error) {
-        console.error(error);
-        toast(error.message || "模板發布失敗");
-      }
-    });
-  }
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (add.disabled || !form.reportValidity()) return;
+    const payload = {
+      type: $("[data-template-title]", form).value.trim(),
+      days: Number($("[data-template-days]", form).value),
+      effort: $("[data-template-desc]", form).value.trim(),
+      strategy: $("[data-template-strategy]", form).value.trim(),
+    };
+    if (!payload.type || !payload.effort || !payload.strategy) {
+      toast("請填寫模板名稱、核心任務與複習安排");
+      return;
+    }
+    if (isPreviewMode()) {
+      toast("模板預覽已建立");
+      return;
+    }
+    add.dataset.pending = "";
+    add.disabled = true;
+    try {
+      await publishCanonicalWebGroupTemplate(payload);
+      form.reset();
+      toast("團體模板已發布");
+    } catch (error) {
+      console.error(error);
+      toast(error.message || "模板發布失敗");
+    } finally {
+      delete add.dataset.pending;
+      refreshGroupPublishControls();
+    }
+  });
 }
+
 
 window.addEventListener("DOMContentLoaded", () => {
   if (document.querySelector("[data-growth-museum], [data-town-gate], [data-town-tool]")) return;
@@ -4083,7 +4089,28 @@ function effectiveWebGroupProfile() {
   };
 }
 
+function webStudyScheduleMeta(meta) {
+  const display = window.NudgeGroupContract?.studyScheduleDisplay(meta) || { details: meta };
+  const time = display.dateTime ? `<time datetime="${escapeHtml(display.dateTime)}">${escapeHtml(display.label)}</time>` : "";
+  return time + (display.details ? `<span>${escapeHtml(display.details)}</span>` : "");
+}
+
+function canManageWebGroup() {
+  const uid = typeof firebase !== "undefined" ? firebase.auth().currentUser?.uid : null;
+  return Boolean(uid && activeWebGroup && activeWebMembership("group", activeWebGroup.id, uid)?.role === "manager");
+}
+
+function refreshGroupPublishControls() {
+  const button = document.querySelector("[data-group-publish]");
+  if (!button) return;
+  const canPublish = isPreviewMode() || canManageWebGroup();
+  button.disabled = !canPublish || button.hasAttribute("data-pending");
+  document.querySelector("[data-group-publish-note]").textContent =
+    canPublish ? "" : "發布限團體管理者";
+}
+
 function refreshCanonicalGroupUi() {
+  refreshGroupPublishControls();
   const groupNameInput = document.querySelector("[data-challenge-group]");
   if (groupNameInput && activeWebGroup) {
     groupNameInput.value = activeWebGroup.name;
@@ -4099,8 +4126,8 @@ function refreshCanonicalGroupUi() {
   const groupSummary = document.querySelector("[data-group-summary]");
   if (groupSummary) {
     groupSummary.textContent = activeWebGroup
-      ? `${activeWebGroup.name} 的正式成員名單已同步。`
-      : "等待正式團體資料同步。";
+      ? `${activeWebGroup.memberIds?.length || 0} 位成員`
+      : "建立或加入團體後即可查看活動";
   }
   if (currentWebUserData) {
     updateSidebarProfile(effectiveWebGroupProfile());
@@ -4145,7 +4172,7 @@ function renderCanonicalGroupOverview() {
       : "由你自己決定是否參加";
     challengeList.innerHTML = challenge
       ? `<article><strong>${escapeHtml(challenge.type || "自律挑戰")} · ${escapeHtml(challenge.days || 0)} 天</strong><span>${escapeHtml(challenge.groupName || activeWebGroup?.name || "目前團體")}｜${participants.length} 人參加、${completedCount} 人完成｜${escapeHtml(participationCopy)}</span><small>團體進度不另發個人 XP／自律幣；目標獎勵待團體結算。</small>${challenge.schemaVersion === 2 && !mine ? '<button class="button primary" type="button" data-join-current-challenge>我要參加</button>' : challenge.schemaVersion !== 2 ? '<small>此為舊版挑戰，請管理者重新發布後再參加。</small>' : ""}</article>`
-      : "<article><strong>尚未發布</strong><span>管理者發布後會同步顯示。</span></article>";
+      : "<article><strong>尚未發布</strong><span></span></article>";
     challengeList
       .querySelector("[data-join-current-challenge]")
       ?.addEventListener("click", async event => {
@@ -4168,10 +4195,10 @@ function renderCanonicalGroupOverview() {
       ? schedules
           .map(
             schedule =>
-              `<article><strong>${escapeHtml(schedule.title || "共同自律時段")}</strong><span>${escapeHtml(schedule.meta || "由成員自行開始與完成")}</span></article>`,
+              `<article class="group-schedule-row"><div><strong>${escapeHtml(schedule.title || "讀書時段")}</strong>${webStudyScheduleMeta(schedule.meta)}</div></article>`,
           )
           .join("")
-      : "<article><strong>尚未排程</strong><span>成員仍可依自己的時間開始活動。</span></article>";
+      : "<article><strong>尚未排程</strong><span></span></article>";
   }
 
   const templateList = document.querySelector("[data-group-template-list]");
@@ -4183,7 +4210,7 @@ function renderCanonicalGroupOverview() {
               `<article><strong>${escapeHtml(template.type || "自律")} · ${escapeHtml(template.days || 0)} 天</strong><span>${escapeHtml(template.effort || "未設定核心任務")}｜${escapeHtml(template.strategy || "未設定準備策略")}</span></article>`,
           )
           .join("")
-      : "<article><strong>尚未發布</strong><span>正式模板會同步到 Web 與 App。</span></article>";
+      : "<article><strong>尚未發布</strong><span></span></article>";
   }
 }
 
@@ -4514,21 +4541,11 @@ function renderGroupRelationshipOutcome() {
   });
   const surfaceTitle = document.querySelector("[data-group-surface-title]");
   if (surfaceTitle) {
-    surfaceTitle.textContent = isManager
-      ? "團體管理與共同進度"
-      : activeWebGroup
-        ? "我的團體任務與共同進度"
-        : "團體共同進度中心";
+    surfaceTitle.textContent = activeWebGroup?.name || "我的團體";
   }
-  const surfaceDescription = document.querySelector(
-    "[data-group-surface-description]",
-  );
+  const surfaceDescription = document.querySelector("[data-group-surface-description]");
   if (surfaceDescription) {
-    surfaceDescription.textContent = isManager
-      ? "管理者可以發布規則與模板，但不能替成員開始或完成活動。"
-      : activeWebGroup
-        ? "你自行選擇參與並完成活動，團體只彙整已同意分享的成果。"
-        : "登入後會依正式團體 Membership 顯示管理者或成員介面。";
+    surfaceDescription.textContent = activeWebGroup ? (isManager ? "管理者" : "成員") : "";
   }
 
   const outcome = currentGroupRelationshipOutcome;
@@ -4536,12 +4553,12 @@ function renderGroupRelationshipOutcome() {
   const description = root.querySelector("[data-group-outcome-description]");
   const metrics = root.querySelector("[data-group-outcome-metrics]");
   if (title) {
-    title.textContent = outcome?.characterOutcome?.title || "團體星球尚未生成";
+    title.textContent = outcome?.characterOutcome?.title || "團體成果";
   }
   if (description) {
     description.textContent =
       outcome?.characterOutcome?.description ||
-      "團體星球由有效成員、主動分享與目前挑戰參與紀錄生成。";
+      "查看成員分享的成果。";
   }
   if (metrics) {
     const growth = outcome?.growth || {};
@@ -7371,29 +7388,16 @@ function renderWebGroupInfo(data) {
   const groupName = groupProfile.groupName || "自律小組";
   const groupId = groupProfile.groupId || "";
 
-  const cardHtml = `
-    <div id="webGroupInfoCard" class="web-binding-gated-wrapper" style="text-align: left; max-width: 800px; margin-top: 10px; margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between; gap: 20px; background: rgba(20, 184, 166, 0.08); border: 1px solid rgba(20, 184, 166, 0.25); box-shadow: var(--shadow); border-radius: 16px; padding: 20px 24px;">
-      <div>
-        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
-          <span style="background: rgba(20, 184, 166, 0.2); color: #14b8a6; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; border: 1px solid rgba(20, 184, 166, 0.3);">
-            ${isOwner ? '👑 團體建立者 (房主)' : '👥 團體成員'}
-          </span>
-          <span style="font-family: monospace; font-size: 11px; color: var(--muted);">ID: ${escapeHtml(groupId)}</span>
-        </div>
-        <h3 style="margin: 0; font-size: 18px; color: #fff; font-weight: 800;">當前關聯團體：${escapeHtml(groupName)}</h3>
+  const settings = document.getElementById("groupSettings");
+  if (!settings) return;
+  settings.innerHTML = groupId ? `
+    <details id="webGroupInfoCard">
+      <summary>團體設定</summary>
+      <div class="group-outcome">
+        <p>團體 ID <strong>${escapeHtml(groupId)}</strong></p>
+        <button class="group-button group-danger" id="webGroupLeaveBtn" type="button">${isOwner ? "解散團體" : "退出團體"}</button>
       </div>
-      <button id="webGroupLeaveBtn" style="background: transparent; border: 1px solid #ef4444; color: #ef4444; padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.2s;">
-        ${isOwner ? '解散此團體' : '退出此小組'}
-      </button>
-    </div>
-  `;
-
-  const header = main.querySelector("header");
-  if (header) {
-    header.insertAdjacentHTML("afterend", cardHtml);
-  } else {
-    main.insertAdjacentHTML("afterbegin", cardHtml);
-  }
+    </details>` : "";
 
   document.getElementById("webGroupLeaveBtn")?.addEventListener("click", () => {
     if (confirm(`確定要${isOwner ? '解散' : '退出'}當前團體【${groupName}】嗎？`)) {
@@ -7541,7 +7545,7 @@ function renderWebGroupCreationPage(data) {
               <span class="eyebrow">Invite Member</span>
               <h3 style="font-size: 16px; margin-bottom: 8px;">邀請新成員加入</h3>
               <div style="display: flex; flex-direction: column; gap: 12px;">
-                <input type="text" id="webGroupInviteInput" class="web-binding-input" placeholder="輸入要邀請的 Nudge ID" style="width: 100%;">
+                <input type="text" id="webGroupInviteInput" aria-label="要邀請的 Nudge ID" class="web-binding-input" placeholder="輸入要邀請的 Nudge ID" style="width: 100%;">
                 <button id="webGroupInviteBtn" class="button primary" style="width: 100%; font-weight: 700;">發送團隊邀請</button>
               </div>
             </div>
@@ -7680,16 +7684,14 @@ function renderCanonicalGroupRanking() {
       rankingCopy.textContent = `0 / ${memberCount} 位成員已同意分享。`;
     }
     rankingList.innerHTML = `
-      <div class="center-node">
-        <div class="node-label">等待成員同意</div>
-      </div>`;
+      <p class="group-empty">目前還沒有成員分享成果</p>`;
     if (summaryCopy) {
       summaryCopy.textContent =
-        "目前沒有可驗證的團體成果資料。未分享的成員不會以 0 分列入排行。";
+        `已分享 0／${memberCount} 位`;
     }
     if (exportButton) {
       exportButton.disabled = true;
-      exportButton.textContent = "尚無可匯出摘要";
+      exportButton.textContent = "匯出";
       exportButton.onclick = null;
     }
     return;
@@ -7708,22 +7710,17 @@ function renderCanonicalGroupRanking() {
     rankingCopy.textContent =
       `${top.summary?.disciplineScore || 0} 分・僅計入 ${ranked.length} 位已同意成員。`;
   }
-  rankingList.innerHTML = `
-    <div class="saved-list" style="width:min(100%,680px);max-height:360px;">
-      ${ranked
-        .map((item, index) => {
-          const summary = item.summary || {};
-          const total = Number(summary.totalTasks || 0);
-          const completed = Number(summary.completedTasks || 0);
-          const rate = total > 0 ? Math.round((completed / total) * 100) : 0;
-          return `<article style="display:grid;grid-template-columns:48px 1fr auto;align-items:center;gap:12px;">
-            <strong style="font-size:20px;color:var(--page-accent);">#${index + 1}</strong>
-            <span><strong>${escapeHtml(item.displayName || item.memberId)}</strong><span>${escapeHtml(summary.focusMinutes || 0)} 分鐘專注・${escapeHtml(summary.steps || 0)} 步・任務 ${escapeHtml(rate)}%</span></span>
-            <strong>${escapeHtml(summary.disciplineScore || 0)} 分</strong>
-          </article>`;
-        })
-        .join("")}
-    </div>`;
+  rankingList.innerHTML = `<ol class="group-rank-list">
+    ${ranked.map((item, index) => {
+      const summary = item.summary || {};
+      return `<li>
+        <span class="group-rank-number">${index + 1}</span>
+        <span><strong>${escapeHtml(item.displayName || item.memberId)}</strong>
+          <small>${escapeHtml(summary.focusMinutes || 0)} 分鐘專注</small></span>
+        <strong>${escapeHtml(summary.disciplineScore || 0)} 分</strong>
+      </li>`;
+    }).join("")}
+  </ol>`;
 
   const averageScore = Math.round(
     ranked.reduce(
@@ -7733,11 +7730,11 @@ function renderCanonicalGroupRanking() {
   );
   if (summaryCopy) {
     summaryCopy.textContent =
-      `${ranked.length} / ${memberCount} 位成員已同意分享，目前平均紀律分數 ${averageScore} 分。未分享者不列入分母或排行。`;
+      `已分享 ${ranked.length}／${memberCount} 位 · 平均 ${averageScore} 分`;
   }
   if (exportButton) {
     exportButton.disabled = false;
-    exportButton.textContent = "匯出已同意成果摘要";
+    exportButton.textContent = "匯出";
     exportButton.onclick = () => {
       const header =
         "排名,顯示名稱,紀律分數,專注分鐘,步數,睡眠時數,完成任務,任務總數";
@@ -9548,13 +9545,13 @@ function renderWebProfilePage(data, isFriend, friendUid) {
       });
     });
 
-    if (!welcomePost.isDeleted) {
+    if (welcomePost.customText && !welcomePost.isDeleted) {
       allPosts.push({
         id: 'welcome',
         isWelcome: true,
         timestamp: 0, // Always oldest
         dateStr: '剛剛',
-        content: welcomePost.customText || '今天正式啟用了 Nudge 自律名片！目前已設定自律目標，並準備在手機 App 端同步專注、睡眠與步數進度，開啟自律宇宙的全新生活！ 🪐✨',
+        content: welcomePost.customText,
         likes: welcomePost.likes || 0,
         likedBy: welcomePost.likedBy || [],
         comments: welcomePost.comments || [],
@@ -9615,10 +9612,10 @@ function renderWebProfilePage(data, isFriend, friendUid) {
         const postFlags = `${post.isWelcome === true}, ${post.isCustom === true}`;
         const dropdownHtml = isOwner ? `
           <div class="fb-post-dropdown-container">
-            <div style="color: var(--muted); font-size: 18px; cursor: pointer; padding: 0 8px;" onclick="window.togglePostMenu(${postIdArg})">•••</div>
+            <button type="button" class="fb-post-menu-toggle" aria-label="貼文選項" onclick="window.togglePostMenu(${postIdArg})">⋯</button>
             <div class="fb-post-dropdown-menu" id="post-menu-${escapeHtml(post.id)}">
-              <div class="fb-post-dropdown-item" onclick="window.editPost(${postIdArg}, ${postFlags})">✏️ 修改貼文</div>
-              <div class="fb-post-dropdown-item delete" onclick="window.deletePost(${postIdArg}, ${postFlags})">🗑️ 刪除貼文</div>
+              <button type="button" class="fb-post-dropdown-item" onclick="window.editPost(${postIdArg}, ${postFlags})">編輯</button>
+              <button type="button" class="fb-post-dropdown-item delete" onclick="window.deletePost(${postIdArg}, ${postFlags})">刪除</button>
             </div>
           </div>
         ` : ``;

@@ -43,11 +43,12 @@ void Scenario::next(std::uint32_t now) {
   }
 }
 std::uint32_t Scenario::duration() const {
+  constexpr auto focusMs = contract::sample::focusPreviewSeconds * 1000U;
   if (mode_ == Mode::p0a) {
     if (scene_ == Scene::boot) return 1500;
-    return scene_ == Scene::focus ? 20000 : 5000;
+    return scene_ == Scene::focus ? focusMs : 5000;
   }
-  static constexpr std::uint32_t durations[] = {1500, 4000, 3000, 20000, 5000, 4000, 5000, 8000};
+  static constexpr std::uint32_t durations[] = {1500, 4000, 3000, focusMs, 5000, 4000, 5000, 8000};
   return durations[static_cast<unsigned>(scene_)];
 }
 void Scenario::tick(std::uint32_t now) {

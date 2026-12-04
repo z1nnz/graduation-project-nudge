@@ -1,3 +1,4 @@
+import '../theme/game_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -25,7 +26,7 @@ class AvatarExperiencePage extends StatelessWidget {
     final appState = context.watch<AppState>();
     final primaryText = AppUI.textPrimaryOf(context);
     final secondaryText = AppUI.textSecondaryOf(context);
-    final accentColor = appState.currentIconColor;
+    final accentColor = GamePalette.copper;
     final todayProgress =
         (appState.todayAvatarExperience /
                 (AppState.avatarDailyScoreExperienceCap +
@@ -62,7 +63,7 @@ class AvatarExperiencePage extends StatelessWidget {
                   icon: Icons.checklist_rounded,
                   title: '補今日任務',
                   subtitle: '提高任務 EXP',
-                  color: const Color(0xFF7C6AE6),
+                  color: GamePalette.copper,
                   onTap: () {
                     Navigator.push(
                       context,
@@ -426,7 +427,7 @@ class _AutoSourceCard extends StatelessWidget {
                 '${summary.sleepHours.toStringAsFixed(1)} / ${AppState.avatarAutoSleepFullHours.toStringAsFixed(0)} 小時',
             value: (summary.sleepHours * 10).round(),
             max: (AppState.avatarAutoSleepFullHours * 10).round(),
-            color: AppUI.purple,
+            color: GamePalette.copper,
           ),
           const SizedBox(height: 12),
           _ProgressRuleRow(
@@ -594,10 +595,10 @@ class _ExperienceSuggestionCard extends StatelessWidget {
           Container(
             width: 38,
             height: 38,
-            decoration: AppUI.softCardOf(context, const Color(0xFF7C6AE6)),
+            decoration: AppUI.softCardOf(context, GamePalette.copper),
             child: const Icon(
               Icons.tips_and_updates_outlined,
-              color: Color(0xFF7C6AE6),
+              color: GamePalette.copper,
               size: 20,
             ),
           ),

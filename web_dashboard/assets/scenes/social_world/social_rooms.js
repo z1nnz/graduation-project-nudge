@@ -132,7 +132,7 @@
     }),
     'groups-link': hall('入會大門', { door: { section: '#groupsLinkContainer', panelTitle: '加入或建立團體' } }),
     'groups-ranking': hall('成果之書', { book: { section: 'main > section.two-col', panelTitle: '團體成果與同意摘要' } }),
-    'groups-challenge': hall('團體挑戰拼圖', { mural: { section: 'main > section.tool-panel', panelTitle: '團體挑戰建立器' } }),
+    'groups-challenge': hall('團體挑戰拼圖', { mural: { section: 'main > section.tool-panel', panelTitle: '建立團體挑戰' } }),
     'groups-study-schedule': hall('共讀大日曆', { notices: { section: 'main > section.workspace-layout', panelTitle: '共同自律時段' } }),
     'groups-templates': hall('倒數模板書架', { shelf: { section: 'main > section.program-builder', panelTitle: '考試倒數模板' } }),
 
@@ -232,10 +232,9 @@
     friend: {
       title: '好友廣場', npc: 'letty', layouts: PLAZA, far: { band: [0, 0.12], kind: 'clouds' }, near: { plants: true, petals: 'petal' },
       greeting: () => ['好友都在這裡！看看大家今天過得怎麼樣。'],
-      hide: ['#friendHeroHeader'],
       pages: [
         { id: 'board', label: '好友列表', selector: '#friendsListContainer' },
-        { id: 'presence', label: '好友動態', selector: '[data-friend-presence]' },
+        { id: 'presence', label: '好友近況', selector: '[data-friend-presence]' },
         { id: 'requests', label: '好友申請', selector: '#requestsListContainer' },
         { id: 'add', label: '搜尋好友', selector: '#searchContainer' },
         { id: 'fountain', label: '拜訪好友', href: 'friend-visits.html' },

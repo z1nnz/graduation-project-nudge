@@ -161,7 +161,7 @@ class _FriendsPageState extends State<FriendsPage> {
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
-    final accentColor = appState.currentIconColor;
+    final accentColor = GamePalette.copper;
     final primaryText = AppUI.textPrimaryOf(context);
     final secondaryText = AppUI.textSecondaryOf(context);
 
@@ -189,14 +189,13 @@ class _FriendsPageState extends State<FriendsPage> {
           LivingSceneBanner(
             art: 'assets/scenes/town_plaza/plaza.webp',
             aspect: 1.5,
-            tallArt: 'assets/scenes/town_plaza/plaza_tall.webp',
-            tallAspect: 2 / 3,
-            tallNpcAt: const Offset(0.14, 0.78),
-            tallHome: const Offset(0.5, 0.75),
             title: '好友長椅',
+            characterSize: 80,
+            home: const Offset(.48, .84),
+            showSceneTitle: false,
             npc: GameCharacters.letty,
             npcAt: const Offset(0.72, 0.5),
-            npcLine: '好友都在下面，點一位就能去拜訪他的小屋。',
+            npcLine: '點好友的名字，就能打開名片。',
             spots: [
               const LivingSpot(
                 id: 'bench',
@@ -217,51 +216,12 @@ class _FriendsPageState extends State<FriendsPage> {
               ),
             ],
           ),
-          const SizedBox(height: AppUI.sectionGap),
-          Card(
-            shape: AppUI.cardShape(),
-            child: Padding(
-              padding: const EdgeInsets.all(AppUI.innerPadding),
-              child: Row(
-                children: [
-                  Container(
-                    width: 56,
-                    height: 56,
-                    decoration: AppUI.softCardOf(context, accentColor),
-                    child: Icon(Icons.group_outlined, color: accentColor),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${friends.length} 位好友',
-                          style: TextStyle(
-                            fontSize: 19,
-                            fontWeight: FontWeight.bold,
-                            color: primaryText,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '目前有 $studyingCount 位好友正在專注，好友卡會同步顯示角色穿搭與公開頁狀態。',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: secondaryText,
-                            height: 1.45,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
+          const SizedBox(height: 16),
+          Text(
+            '${friends.length} 位好友 · $studyingCount 位正在專注',
+            style: AppUI.sectionTitleOf(context),
           ),
-
-          const SizedBox(height: AppUI.sectionGap),
-
+          const SizedBox(height: 10),
           TextField(
             controller: _searchController,
             onChanged: (value) {
@@ -312,7 +272,7 @@ class _FriendsPageState extends State<FriendsPage> {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      '目前沒有符合條件的好友',
+                      friends.isEmpty ? '好友列表是空的' : '找不到符合條件的好友',
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
@@ -321,7 +281,7 @@ class _FriendsPageState extends State<FriendsPage> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      '你可以調整篩選條件，或直接加入新的好友。',
+                      '用 Nudge ID 或掃描 QR 碼加好友。',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 13,
@@ -375,16 +335,13 @@ class _FriendsPageState extends State<FriendsPage> {
                             children: [
                               AvatarPreview(
                                 profile: avatar,
-                                size: 64,
+                                size: (width * .78).clamp(76.0, 128.0),
                                 showBackgroundRing: false,
                               ),
                               DecoratedBox(
                                 decoration: BoxDecoration(
-                                  color: palette.wood,
-                                  border: Border.all(
-                                    color: palette.panelBorder,
-                                    width: 2,
-                                  ),
+                                  color: GamePalette.woodDark,
+                                  borderRadius: BorderRadius.circular(4),
                                 ),
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(

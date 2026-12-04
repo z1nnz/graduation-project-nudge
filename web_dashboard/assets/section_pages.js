@@ -26,7 +26,7 @@
     node.append(svg);
   }
 
-  function addBanner({ main, label, art, back, icon = 'sparkles' }) {
+  function addBanner({ main, label, art, back }) {
     const doc = main.ownerDocument;
     const row = doc.createElement('header');
     row.className = 'section-page-header';
@@ -35,7 +35,6 @@
     const title = doc.createElement('h2');
     title.textContent = label;
     row.append(back, title);
-    addIcon(row, icon);
     main.prepend(row);
   }
 
@@ -95,7 +94,7 @@
           if (heading.textContent.trim() === selected.label) heading.hidden = true;
         }
       }
-      addBanner({ main, label: selected.label, back, art, icon: selected.icon || icons[selected.id] });
+      addBanner({ main, label: selected.label, back, art });
       doc.title = selected.label + '｜Nudge';
     } else {
       const nav = doc.createElement('nav');
@@ -109,6 +108,7 @@
           const link = doc.createElement('a');
           link.href = hrefFor(entry.id);
           addIcon(link, entry.icon || icons[entry.id] || 'sparkles');
+          link.dataset.sectionLink = entry.id;
           const label = doc.createElement('span');
           label.textContent = entry.label;
           link.append(label);

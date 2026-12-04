@@ -1,33 +1,30 @@
 <!doctype html>
 <html lang="zh-Hant">
-  <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Nudge 團體挑戰建立器</title><link rel="stylesheet" href="assets/styles.css?v=17" />
-    <link rel="stylesheet" href="assets/social_scene.css?v=1" />
-    <link rel="stylesheet" href="assets/world_ui.css?v=3&amp;rev=2&amp;sections=1&amp;flow=5" />
-    <link rel="stylesheet" href="assets/scene_room.css?v=3&amp;inline=1" />
-    <link rel="stylesheet" href="assets/game_panel_content.css?v=2" />
-    <link rel="stylesheet" href="assets/scenes/social_world/living_room.css?v=1" /><link rel="stylesheet" href="assets/section_pages.css?v=7" /></head>
-  <body class="w-page world-page" data-page="groups" data-social-facility="guild" data-living-room="groups-challenge">
-    <header class="w-hud"><a data-town-return href="town.html">← 回小鎮</a><h1>團體挑戰建立器</h1></header>
-    <main class="main w-main" id="sceneMain" tabindex="-1">
-        <a class="w-btn community-return" href="groups.html">← 回團體</a>
-        <header class="hero scene-hero"><div><h1>企業、班級、讀書會挑戰在這裡建立。</h1><p>管理者設定共同目標與規則；每位成員仍由自己決定是否加入及完成。</p></div><div class="hero-card"><span>團體成員</span><strong data-count="0">0</strong><p>由正式團體資料同步。</p></div></header>
-        <section class="tool-panel" data-tool="challenge-builder">
-          <div class="tool-copy"><h2>團體挑戰建立器</h2><p>包含排行榜規則、提醒節奏與獎勵條件。</p></div>
-          <div class="tool-grid"><label class="field"><span>發布到團體</span><input data-challenge-group value="載入目前團體…" readonly /></label><label class="field"><span>挑戰類型</span><select data-challenge-type><option value="專注挑戰">專注挑戰</option><option value="步數挑戰">步數挑戰</option><option value="早睡挑戰">早睡挑戰</option><option value="期末衝刺">期末衝刺</option></select></label><label class="field"><span>活動天數</span><input data-challenge-days type="number" min="3" max="30" value="7" /></label><label class="field"><span>獎勵</span><select data-challenge-reward><option value="限定徽章">限定徽章</option><option value="商城折扣券">商城折扣券</option><option value="班級排行榜稱號">班級排行榜稱號</option></select></label></div>
-          <div class="generated-card blue" data-output="challenge-preview"><strong>尚未發布挑戰</strong><p>設定完成後發布，成員 App 會讀取同一份團體挑戰。</p></div>
-          <div class="button-row"><button class="button primary" data-action="generate-challenge" type="button">發布並同步到成員 App</button><button class="button ghost" data-action="download-challenge" type="button">下載活動規則</button></div>
-        </section>
-      </main>    <script src="assets/town_routes.js?v=7"></script>
+  <head>
+    <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Nudge · 建立團體挑戰</title>
+    <link rel="stylesheet" href="assets/styles.css?v=17">
+    <link rel="stylesheet" href="assets/world_ui.css?v=3&amp;rev=2&amp;flow=6">
+    <link rel="stylesheet" href="assets/group_workspaces.css?v=4">
+  </head>
+  <body class="w-page world-page" data-page="groups" data-group-workspace="groups-challenge">
+    <header class="w-hud"><a href="groups.html">← 團體</a><h1>建立團體挑戰</h1></header>
+    <main class="main w-main group-workspace" id="sceneMain" tabindex="-1">
+
+<section class="group-form" data-tool="challenge-builder" aria-label="挑戰設定">
+  <div class="group-form-fields">
+    <label class="group-full"><span>發布到</span><input data-challenge-group placeholder="讀取團體中" readonly></label>
+    <label><span>挑戰類型</span><select data-challenge-type><option value="專注挑戰">專注挑戰</option><option value="步數挑戰">步數挑戰</option><option value="早睡挑戰">早睡挑戰</option><option value="期末衝刺">期末衝刺</option></select></label>
+    <label><span>天數</span><input data-challenge-days type="number" min="3" max="30" value="7" required></label>
+    <label class="group-full"><span>獎勵</span><select data-challenge-reward><option value="限定徽章">限定徽章</option><option value="商城折扣券">商城折扣券</option><option value="班級排行榜稱號">班級排行榜稱號</option></select></label>
+  </div>
+  <div class="group-form-actions"><button class="group-button group-primary" data-action="generate-challenge" data-group-publish disabled type="button">發布挑戰</button><button class="group-button" data-action="download-challenge" type="button">下載規則</button></div>
+  <p class="group-publish-note" data-group-publish-note role="status">正在確認團體權限…</p>
+  <div class="group-preview" data-output="challenge-preview" role="status"></div>
+</section>
+    </main>
+    <script src="assets/town_routes.js?v=7"></script>
     <script src="assets/town_return.js?v=2"></script>
-    <script src="assets/social_scene.js?v=1"></script>
-<script src="assets/app.js?v=32&amp;relationship=1"></script>
-    <script src="assets/sprite_player.js?v=1"></script>
-    <script src="assets/npc_dialog.js?v=1"></script>
-    <script src="assets/scene_room.js?v=6&amp;inline=1"></script>
-    <script src="assets/scenes/social_world/living_room.js?v=1"></script>
-    <script src="assets/scenes/social_world/social_rooms.js?v=1"></script>
-    <script src="assets/section_pages.js?v=5"></script>
-    <script src="assets/scenes/social_world/living_page.js?v=7"></script>
-      <script src="assets/game_sfx.js?v=1"></script>
-</body>
+    <script src="assets/app.js?v=35&amp;relationship=1"></script>
+  </body>
 </html>

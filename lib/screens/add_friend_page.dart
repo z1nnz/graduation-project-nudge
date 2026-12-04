@@ -76,7 +76,7 @@ class _AddFriendPageState extends State<AddFriendPage> {
     final appState = context.watch<AppState>();
     final primaryText = AppUI.textPrimaryOf(context);
     final secondaryText = AppUI.textSecondaryOf(context);
-    final accentColor = appState.currentIconColor;
+    final accentColor = GamePalette.copper;
 
     return Scaffold(
       backgroundColor: AppUI.scaffoldBackgroundOf(context),
@@ -92,11 +92,10 @@ class _AddFriendPageState extends State<AddFriendPage> {
           LivingSceneBanner(
             art: 'assets/scenes/town_plaza/plaza.webp',
             aspect: 1.5,
-            tallArt: 'assets/scenes/town_plaza/plaza_tall.webp',
-            tallAspect: 2 / 3,
-            tallNpcAt: const Offset(0.14, 0.78),
-            tallHome: const Offset(0.5, 0.75),
             title: '好友邀請郵筒',
+            characterSize: 80,
+            home: const Offset(.48, .84),
+            showSceneTitle: false,
             npc: GameCharacters.letty,
             npcAt: const Offset(0.72, 0.5),
             npcLine: '把邀請投進郵筒，對方同意後才會成為好友。',
@@ -129,11 +128,6 @@ class _AddFriendPageState extends State<AddFriendPage> {
                   ),
                 ),
             ],
-          ),
-          const SizedBox(height: AppUI.sectionGap),
-          _MyFriendCodeCard(
-            nudgeId: appState.myNudgeId,
-            accentColor: accentColor,
           ),
           const SizedBox(height: AppUI.sectionGap),
           _SearchByIdCard(
@@ -201,10 +195,16 @@ class _AddFriendPageState extends State<AddFriendPage> {
             title: '已送出的邀請',
             emptyText: '還沒有送出的邀請。',
             requests: appState.outgoingFriendRequests,
-            accentColor: const Color(0xFF7C6AE6),
+            accentColor: GamePalette.copper,
             primaryText: primaryText,
             secondaryText: secondaryText,
           ),
+          const SizedBox(height: AppUI.sectionGap),
+          _MyFriendCodeCard(
+            nudgeId: appState.myNudgeId,
+            accentColor: accentColor,
+          ),
+          const SizedBox(height: AppUI.sectionGap),
         ],
       ),
     );
@@ -477,7 +477,7 @@ class _CandidateCard extends StatelessWidget {
       actionWidget = Text(
         '已邀請',
         style: TextStyle(
-          color: appState.currentIconColor,
+          color: GamePalette.copper,
           fontWeight: FontWeight.bold,
           fontSize: 14,
         ),

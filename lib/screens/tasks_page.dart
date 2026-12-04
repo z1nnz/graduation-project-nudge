@@ -1,3 +1,4 @@
+import '../theme/game_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -65,14 +66,14 @@ class _TasksPageState extends State<TasksPage> {
       case '專題':
         return const Color(0xFF6366F1);
       case '考試準備':
-        return const Color(0xFF8B5CF6);
+        return GamePalette.copper;
       case '工作期限':
       case '申請':
         return const Color(0xFFF59E0B);
       case '運動':
         return const Color(0xFF10B981);
       case '睡眠':
-        return const Color(0xFF8B5CF6);
+        return GamePalette.copper;
       case '工作':
         return const Color(0xFF6366F1);
       case '家事':
@@ -469,7 +470,7 @@ class _TasksPageState extends State<TasksPage> {
     Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (context) {
-          final accentColor = context.read<AppState>().currentIconColor;
+          final accentColor = GamePalette.copper;
           final primaryText = AppUI.textPrimaryOf(context);
           final secondaryText = AppUI.textSecondaryOf(context);
 
@@ -887,7 +888,7 @@ class _TasksPageState extends State<TasksPage> {
     Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (context) {
-          final accentColor = context.read<AppState>().currentIconColor;
+          final accentColor = GamePalette.copper;
           final primaryText = AppUI.textPrimaryOf(context);
           final secondaryText = AppUI.textSecondaryOf(context);
 
@@ -984,7 +985,7 @@ class _TasksPageState extends State<TasksPage> {
                                 label: '睡眠',
                                 selected:
                                     selectedSource == TaskSourceType.sleepHours,
-                                color: const Color(0xFF8B5CF6),
+                                color: GamePalette.copper,
                                 onTap: () {
                                   setDialogState(() {
                                     selectedSource = TaskSourceType.sleepHours;
@@ -1667,7 +1668,7 @@ class _TasksPageState extends State<TasksPage> {
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
-    final accentColor = appState.currentIconColor;
+    final accentColor = GamePalette.copper;
     final secondaryText = AppUI.textSecondaryOf(context);
 
     final allTasks = appState.taskModels;
@@ -2182,7 +2183,7 @@ class _TaskRewardPreviewCard extends StatelessWidget {
               _PreviewPill(text: dueDateText, color: AppUI.blue),
               _PreviewPill(
                 text: isDeadline ? '額外自律幣' : '約 $potentialScore 分',
-                color: AppUI.purple,
+                color: GamePalette.copper,
               ),
             ],
           ),

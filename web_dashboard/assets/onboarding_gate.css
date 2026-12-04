@@ -56,3 +56,38 @@ body[data-town-gate="login"] .gate-top { background: #211823; border-bottom: 1px
   .gate-illustration { min-height: 165px; }
   .gate-illustration img { object-position: 50% 55%; }
 }
+
+/* The form and the gate share one page, with a readable paper surface. */
+.gate-content { width: min(100%, 640px); }
+.gate-content .gate-login { color: #372528; }
+.gate-content { background: #fff1da; }
+.gate-content .gate-intro h2 { color: #3a272d; }
+.gate-content .gate-notice { color: #674943; border-color: #9d6937; }
+.gate-content .gate-error { color: #8b291d; border-color: #9c392b; }
+.gate-content .gate-divider { border-color: #bba07d; }
+.gate-content .gate-divider a { color: #603b31; text-underline-offset: 4px; }
+.gate-content .gate-login button:disabled { opacity: .72; }
+.gate-content .gate-login input { background: #fffaf0; }
+@media (max-width:720px) {
+  [data-town-gate="login"] #gateMain { grid-template-rows: 148px auto; }
+  .gate-illustration { min-height: 0; }
+  .gate-content { align-self: stretch; max-width: none; padding: 24px 20px; }
+  .gate-content #loginForm, .gate-content #groupConfirm { min-width: 0; }
+  .gate-content .gate-login input { box-sizing: border-box; }
+}
+
+body[data-town-gate="login"] #gateMain { align-items: stretch; }
+.gate-content {
+  display: flex; flex-direction: column; justify-content: center;
+  max-width: none; width: 100%; align-self: stretch;
+  background: linear-gradient(135deg,#fff4df,#f0ddc2);
+}
+.gate-content .gate-login input { background: #fff9ec; }
+.gate-content .gate-login input:focus-visible { outline-color: #815331; }
+.gate-content :is(.gate-divider a,.gate-login button) { text-underline-offset: 4px; }
+.gate-content .gate-login input, .gate-content .gate-login button { box-sizing: border-box; }
+@media (max-width: 720px) {
+  .gate-content .gate-notice { font-size: .86rem; }
+  .gate-content .gate-login label { margin-top: 12px; }
+  .gate-auth-options { gap: 8px; margin: 12px 0; }
+}

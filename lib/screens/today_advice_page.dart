@@ -362,7 +362,7 @@ class TodayAdvicePage extends StatelessWidget {
                     _DetailPill(
                       label: '來源',
                       value: sourceLabel,
-                      color: GamePalette.violet,
+                      color: GamePalette.copper,
                     ),
                     _DetailPill(
                       label: '狀態',

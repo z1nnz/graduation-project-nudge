@@ -1,3 +1,4 @@
+import 'package:cloud_functions/cloud_functions.dart';
 import '../services/device_hug_gateway.dart';
 import 'package:flutter/material.dart';
 
@@ -7,14 +8,15 @@ import '../widgets/friend_plaza_actions.dart';
 import '../theme/game_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 
 import '../models/avatar_catalog.dart';
 import '../models/avatar_profile.dart';
 import '../models/study_room_models.dart';
 import '../models/social_friend_profile.dart';
 import '../state/app_state.dart';
+import '../services/friend_mail_service.dart';
 import '../theme/app_ui.dart';
-import '../widgets/avatar_preview.dart';
 import 'study_room_detail_page.dart';
 
 class FriendPublicProfilePage extends StatelessWidget {
@@ -124,6 +126,46 @@ class FriendPublicProfilePage extends StatelessWidget {
     );
   }
 
+  Future<void> _sendEncouragement(
+    BuildContext context,
+    String friendName,
+  ) async {
+    final type = await _pickEncouragementType(context);
+    if (type == null || !context.mounted) return;
+    if (context.read<AppState>().currentUser == null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('登入後就能寄鼓勵給好友。')));
+      return;
+    }
+    try {
+      await FriendMailService.sendPreset(recipient: friendId, message: type);
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('已寄給 $friendName')));
+      }
+    } on FirebaseFunctionsException catch (error) {
+      if (context.mounted) {
+        final text = switch (error.code) {
+          'already-exists' => '今天已寄過一張卡給這位好友。',
+          'resource-exhausted' => '今天的寄件額度已用完。',
+          'permission-denied' => '目前無法寄給這位好友。',
+          _ => '寄送失敗，請再試一次。',
+        };
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(text)));
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('寄送失敗，請再試一次。')));
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
@@ -138,10 +180,12 @@ class FriendPublicProfilePage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('好友公開頁')),
       body: StreamBuilder<DocumentSnapshot>(
-        stream: FirebaseFirestore.instance
-            .collection('public_profiles')
-            .doc(friendId)
-            .snapshots(),
+        stream: Firebase.apps.isEmpty
+            ? null
+            : FirebaseFirestore.instance
+                  .collection('public_profiles')
+                  .doc(friendId)
+                  .snapshots(),
         builder: (context, snapshot) {
           int planetCount = 0;
           String currentName = name;
@@ -175,16 +219,7 @@ class FriendPublicProfilePage extends StatelessWidget {
               .clamp(0, 100)
               .round();
           final isFriend = friend != null;
-          final incomingReqs = appState.incomingFriendRequests
-              .where(
-                (req) =>
-                    (currentNudgeId.isNotEmpty &&
-                        req.nudgeId == currentNudgeId) ||
-                    req.id.contains(friendId),
-              )
-              .toList();
-          final canViewDetails =
-              isCurrentUser || isFriend || incomingReqs.isNotEmpty;
+          final canViewDetails = isCurrentUser || isFriend;
 
           return ListView(
             padding: const EdgeInsets.all(AppUI.pagePadding),
@@ -192,11 +227,11 @@ class FriendPublicProfilePage extends StatelessWidget {
               LivingSceneBanner(
                 art: 'assets/scenes/friend_cabin.webp',
                 aspect: 1.5,
-                tallArt: 'assets/scenes/cabin/room_base_mid.webp',
-                tallAspect: 720 / 1279,
-                tallNpcAt: const Offset(0.82, 0.82),
-                tallHome: const Offset(0.45, 0.8),
                 title: isCurrentUser ? '我的小屋' : '$currentName的小屋',
+                characterSize: 156,
+                characterProfile: currentProfile,
+                showSceneTitle: false,
+                home: const Offset(.52, .93),
                 npc: GameCharacters.letty,
                 npcAt: const Offset(0.88, 0.9),
                 npcLine: '這裡是好友的小屋。只會看到對方願意分享的內容。',
@@ -222,32 +257,84 @@ class FriendPublicProfilePage extends StatelessWidget {
                   ),
                   LivingSpot(
                     id: 'guestbook',
-                    label: '留言簿',
+                    label: isFriend ? '寄鼓勵' : '留言簿',
                     rect: const Rect.fromLTWH(0.8, 0.36, 0.18, 0.22),
                     tallRect: const Rect.fromLTWH(0.55, 0.55, 0.3, 0.12),
                     change: LivingChange.open,
-                    line: '留言簿會放好友間的小禮物，開放前先用廣場的鼓勵郵筒吧。',
+                    onArrive: isFriend
+                        ? () => _sendEncouragement(context, currentName)
+                        : null,
+                    line: isFriend ? null : '加為好友，就能在這裡寄鼓勵。',
                   ),
                 ],
               ),
-              const SizedBox(height: AppUI.sectionGap),
+              const SizedBox(height: 12),
               _FriendShowcaseHero(
                 key: _CabinKey('card', this),
                 name: isCurrentUser ? '$currentName（你）' : currentName,
                 signature: currentSignature,
-                avatarColor: avatarColor,
-                avatarProfile: currentProfile,
-                fallbackText: roomNickname.isNotEmpty
-                    ? roomNickname[0]
-                    : (currentName.isNotEmpty
-                          ? currentName.characters.first
-                          : '?'),
                 statusText: _statusText(),
                 focusText: '今日 ${_formatMMSS(currentFocusSeconds)}',
                 scoreText: '$currentScore 分',
                 roomName: roomName,
               ),
 
+              if (isFriend)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      FilledButton.icon(
+                        onPressed: () =>
+                            _sendEncouragement(context, currentName),
+                        icon: const Icon(Icons.mail_outline),
+                        label: const Text('寄鼓勵'),
+                      ),
+                      OutlinedButton.icon(
+                        key: const Key('friend-send-hug'),
+                        onPressed: () async {
+                          final messenger = ScaffoldMessenger.of(context);
+                          try {
+                            final problem = await DeviceHugGateway.firebase()
+                                .send(friendId);
+                            if (context.mounted) {
+                              messenger.showSnackBar(
+                                SnackBar(content: Text(problem ?? '已送出擁抱')),
+                              );
+                            }
+                          } catch (_) {
+                            if (context.mounted) {
+                              messenger.showSnackBar(
+                                const SnackBar(content: Text('擁抱未送出，請稍後再試。')),
+                              );
+                            }
+                          }
+                        },
+                        icon: const Icon(Icons.favorite_border_rounded),
+                        label: const Text('抱抱'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () => openPlazaCabin(
+                          context,
+                          friendId: friendId,
+                          friendName: currentName,
+                        ),
+                        icon: const Icon(Icons.cottage_outlined),
+                        label: const Text('拜訪小屋'),
+                      ),
+                      TextButton(
+                        onPressed: () => openPlazaThankYouCard(
+                          context,
+                          friendId: friendId,
+                          friendName: currentName,
+                        ),
+                        child: const Text('寫感謝卡'),
+                      ),
+                    ],
+                  ),
+                ),
               const SizedBox(height: AppUI.sectionGap),
 
               if (canViewDetails) ...[
@@ -293,7 +380,7 @@ class FriendPublicProfilePage extends StatelessWidget {
                                 'faceShape',
                                 currentProfile?.faceShapeIndex ?? 0,
                               ),
-                              color: const Color(0xFF7C6AE6),
+                              color: GamePalette.copper,
                             ),
                             _OutfitPart(
                               icon: Icons.storefront_outlined,
@@ -334,11 +421,11 @@ class FriendPublicProfilePage extends StatelessWidget {
                           height: 50,
                           decoration: AppUI.softCardOf(
                             context,
-                            const Color(0xFFA855F7),
+                            GamePalette.copper,
                           ),
                           child: const Icon(
                             Icons.blur_circular_outlined,
-                            color: Color(0xFFA855F7),
+                            color: GamePalette.copper,
                           ),
                         ),
                         const SizedBox(width: 14),
@@ -375,7 +462,7 @@ class FriendPublicProfilePage extends StatelessWidget {
                                   children: [
                                     Icon(
                                       Icons.auto_awesome,
-                                      color: Color(0xFFA855F7),
+                                      color: GamePalette.copper,
                                     ),
                                     SizedBox(width: 8),
                                     Text('自律星球參觀指引'),
@@ -511,50 +598,6 @@ class FriendPublicProfilePage extends StatelessWidget {
                   ),
                 )
               else if (isFriend) ...[
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    key: const Key('friend-send-hug'),
-                    onPressed: () async {
-                      final messenger = ScaffoldMessenger.of(context);
-                      final problem = await DeviceHugGateway.firebase().send(
-                        friendId,
-                      );
-                      messenger.showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            problem ?? '已送出擁抱！$currentName 桌上的夥伴會亮起粉紅色的光。',
-                          ),
-                        ),
-                      );
-                    },
-                    icon: const Icon(Icons.favorite_rounded),
-                    label: const Text('送一個擁抱'),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                GameButton(
-                  label: '送感謝卡',
-                  icon: Icons.mail_outline,
-                  expand: true,
-                  onPressed: () => openPlazaThankYouCard(
-                    context,
-                    friendId: friendId,
-                    friendName: currentName,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                GameButton(
-                  label: '拜訪小屋',
-                  icon: Icons.cottage_outlined,
-                  expand: true,
-                  onPressed: () => openPlazaCabin(
-                    context,
-                    friendId: friendId,
-                    friendName: currentName,
-                  ),
-                ),
-                const SizedBox(height: 10),
                 Row(
                   children: [
                     Expanded(
@@ -596,27 +639,6 @@ class FriendPublicProfilePage extends StatelessWidget {
                               : Icons.person_add_alt_1,
                         ),
                         label: Text(isFollowing ? '已追蹤' : '追蹤'),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        onPressed: () async {
-                          final type = await _pickEncouragementType(context);
-                          if (type == null || !context.mounted) return;
-
-                          await context
-                              .read<AppState>()
-                              .sendEncouragementToFriend(friendId, type: type);
-
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('已送出$type給 $currentName')),
-                            );
-                          }
-                        },
-                        icon: const Icon(Icons.favorite_border),
-                        label: const Text('送出鼓勵'),
                       ),
                     ),
                   ],
@@ -772,162 +794,55 @@ class FriendPublicProfilePage extends StatelessWidget {
   }
 }
 
-class _HeroTag extends StatelessWidget {
-  final String text;
-
-  const _HeroTag({required this.text});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.18),
-        borderRadius: BorderRadius.circular(AppUI.radiusPill),
-      ),
-      child: Text(
-        text,
-        style: const TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-          color: Colors.white,
-        ),
-      ),
-    );
-  }
-}
-
 class _FriendShowcaseHero extends StatelessWidget {
-  final String name;
-  final String signature;
-  final Color avatarColor;
-  final AvatarProfile? avatarProfile;
-  final String fallbackText;
-  final String statusText;
-  final String focusText;
-  final String scoreText;
-  final String? roomName;
-
   const _FriendShowcaseHero({
     super.key,
     required this.name,
     required this.signature,
-    required this.avatarColor,
-    required this.avatarProfile,
-    required this.fallbackText,
     required this.statusText,
     required this.focusText,
     required this.scoreText,
     required this.roomName,
   });
 
+  final String name, signature, statusText, focusText, scoreText;
+  final String? roomName;
+
   @override
   Widget build(BuildContext context) {
-    final profile = avatarProfile;
-
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: AppUI.heroGradient(avatarColor),
+    final palette = GamePalette.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(28),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 24,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        signature,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 13,
-                          height: 1.45,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          _HeroTag(text: statusText),
-                          _HeroTag(text: focusText),
-                          _HeroTag(text: scoreText),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Container(
-                  width: 136,
-                  height: 168,
-                  decoration: BoxDecoration(
-                    color: (profile?.backgroundColor ?? Colors.white)
-                        .withValues(alpha: 0.96),
-                    borderRadius: BorderRadius.circular(32),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: 0.62),
-                      width: 2,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.16),
-                        blurRadius: 22,
-                        offset: const Offset(0, 12),
-                      ),
-                    ],
-                  ),
-                  child: profile != null
-                      ? AvatarPreview(
-                          profile: profile,
-                          size: 136,
-                          showBackgroundRing: false,
-                        )
-                      : Center(
-                          child: Text(
-                            fallbackText,
-                            style: const TextStyle(
-                              color: Color(0xFF111827),
-                              fontSize: 30,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        ),
-                ),
-              ],
-            ),
-          ),
-          if (roomName != null && roomName!.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            _ShowcasePill(
-              icon: Icons.meeting_room_outlined,
-              text: '正在活躍於 $roomName',
-              color: Colors.white,
-              forceLightText: true,
+          Text(name, style: AppUI.sectionTitleOf(context)),
+          if (signature.trim().isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              signature,
+              style: AppUI.bodyOf(context),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
           ],
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 12,
+            runSpacing: 6,
+            children: [
+              for (final label in [statusText, focusText, scoreText])
+                Text(
+                  label,
+                  style: TextStyle(
+                    color: palette.inkMuted,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              if (roomName case final activeRoom? when activeRoom.isNotEmpty)
+                Text(activeRoom, style: TextStyle(color: palette.inkMuted)),
+            ],
+          ),
         ],
       ),
     );
@@ -1005,53 +920,6 @@ class _OutfitBreakdownGrid extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-}
-
-class _ShowcasePill extends StatelessWidget {
-  final IconData icon;
-  final String text;
-  final Color color;
-  final bool forceLightText;
-
-  const _ShowcasePill({
-    required this.icon,
-    required this.text,
-    required this.color,
-    this.forceLightText = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final foreground = forceLightText ? Colors.white : color;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: forceLightText ? 0.15 : 0.10),
-        borderRadius: BorderRadius.circular(AppUI.radiusPill),
-        border: Border.all(color: color.withValues(alpha: 0.25)),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, color: foreground, size: 18),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              text,
-              style: TextStyle(
-                color: forceLightText
-                    ? Colors.white
-                    : AppUI.textPrimaryOf(context),
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

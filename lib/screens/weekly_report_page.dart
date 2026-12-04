@@ -332,7 +332,7 @@ class WeeklyReportPage extends StatelessWidget {
                     title: '平均自律分數',
                     value: '$avgScore 分',
                     icon: Icons.insights_outlined,
-                    color: GamePalette.violet,
+                    color: GamePalette.copper,
                   ),
                 ],
               );
@@ -363,7 +363,7 @@ class WeeklyReportPage extends StatelessWidget {
                     title: '平均自律分數',
                     value: '$avgScore 分',
                     icon: Icons.insights_outlined,
-                    color: GamePalette.violet,
+                    color: GamePalette.copper,
                   ),
                 ),
               ],
@@ -579,7 +579,7 @@ class _WeeklyScoreDigestCard extends StatelessWidget {
               children: [
                 const Icon(
                   Icons.manage_search,
-                  color: GamePalette.violet,
+                  color: GamePalette.copper,
                   size: 20,
                 ),
                 const SizedBox(width: 8),
@@ -650,7 +650,7 @@ class _WeeklyScoreDigestCard extends StatelessWidget {
                       label: '自動追蹤',
                       value:
                           '${summary!.autoTrackedCompleted}/${summary!.autoTrackedTotal}',
-                      color: GamePalette.violet,
+                      color: GamePalette.copper,
                     ),
                   ),
                 ] else
@@ -882,7 +882,7 @@ class _WeeklyScoreDetailPage extends StatelessWidget {
                         _DigestChip(
                           label: '本週平均',
                           value: '$averageScore 分',
-                          color: GamePalette.violet,
+                          color: GamePalette.copper,
                         ),
                         if (summary != null) ...[
                           _DigestChip(
@@ -897,13 +897,13 @@ class _WeeklyScoreDetailPage extends StatelessWidget {
                             label: '自動追蹤',
                             value:
                                 '${summary!.autoTrackedCompleted}/${summary!.autoTrackedTotal}',
-                            color: GamePalette.violet,
+                            color: GamePalette.copper,
                           ),
                           _DigestChip(
                             label: '健康',
                             value:
                                 '${summary!.healthCompleted}/${summary!.healthTotal}',
-                            color: GamePalette.violet,
+                            color: GamePalette.copper,
                           ),
                           _DigestChip(
                             label: '自律房',

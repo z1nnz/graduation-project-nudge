@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Nudge · 夥伴小鎮</title>
   <meta name="description" content="從一個做得到的下一步開始，走進 Nudge 夥伴小鎮。">
-  <link rel="stylesheet" href="assets/world_ui.css?v=3&amp;rev=2&amp;flow=5">
-  <link rel="stylesheet" href="assets/landing.css?v=5">
+  <link rel="stylesheet" href="assets/world_ui.css?v=3&amp;rev=2&amp;flow=6">
+  <link rel="stylesheet" href="assets/landing.css?v=10">
   <script defer src="assets/town_routes.js?v=7"></script>
   <script defer src="assets/town_return.js?v=2"></script>
   <script defer src="assets/sprite_player.js?v=1"></script>
   <script defer src="assets/landing.js?v=1"></script>
-  <script type="module" src="assets/landing_town.js?v=2"></script>
+  <script type="module" src="assets/landing_town.js?v=15"></script>
 </head>
 <body class="landing" data-town-gate="welcome">
   <a class="ls-skip" href="#lsTitle">跳到首頁內容</a>
@@ -23,7 +23,7 @@
     </nav>
   </header>
   <main id="lsMain">
-    <section class="ls-scene ls-open" data-scene="open" aria-labelledby="lsTitle">
+    <section class="ls-scene ls-open" id="lsPreview" data-scene="open" aria-labelledby="lsTitle">
       <div class="ls-stage">
         <picture class="ls-gate-art" aria-hidden="true">
           <source media="(max-width: 680px)" srcset="assets/scenes/gate/gate.webp">
@@ -33,26 +33,57 @@
           <span class="ls-actor" data-who="companion" data-path="0.67,0.88 0.74,0.87" data-span="0,0.82" data-end="wave"></span>
         </div>
         <div class="ls-fireflies" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="ls-model-stage">
+          <canvas id="landingTown" tabindex="-1" aria-label="夥伴小鎮 3D 場景"></canvas>
+          <div class="ls-tour-controls">
+            <button type="button" id="lsTourPause" aria-label="暫停動畫">暫停動畫</button>
+          </div>
+          <div id="lsLandmarks" class="ls-landmarks"></div>
+          <div class="ls-world-top ls-world-interface">
+            <details class="ls-world-menu">
+              <summary><svg aria-hidden="true"><use href="assets/town_icons.svg?v=2#map"></use></svg> 小鎮地圖</summary>
+              <div id="lsPlaceList" class="ls-world-list"></div>
+            </details>
+            <div class="ls-world-camera" aria-label="鏡頭">
+              <button type="button" data-camera="tour" aria-pressed="false">觀看動畫</button>
+              <button type="button" data-camera="overview" aria-pressed="true">俯瞰</button>
+              <button type="button" data-camera="follow" aria-pressed="false">跟隨</button>
+              <button type="button" data-zoom="-1" aria-label="縮小"><svg aria-hidden="true"><use href="assets/town_icons.svg?v=2#minus"></use></svg></button>
+              <button type="button" data-zoom="1" aria-label="放大"><svg aria-hidden="true"><use href="assets/town_icons.svg?v=2#plus"></use></svg></button>
+              <button type="button" id="lsFullscreen" aria-pressed="false">全螢幕</button>
+            </div>
+          </div>
+          <div class="ls-world-bottom ls-world-interface">
+            <div class="ls-world-location">
+              <span class="ls-world-status" id="lsPlaceStatus" role="status">你在星光廣場</span>
+              <strong id="lsPlaceName">星光廣場</strong>
+              <p id="lsPlaceNote">在噴水池旁走走，或挑一個地方出發。</p>
+              <div class="ls-world-actions">
+                <button type="button" id="lsPlaceAction">走到噴水池</button>
+                <a id="landingDestination" href="town.html?at=board">進入設施</a>
+              </div>
+            </div>
+            <p id="lsWorldHelp"><kbd>W A S D</kbd> 或點地面移動 <span>·</span> 拖曳轉視角 <span>·</span> <kbd>E</kbd> 互動</p>
+          </div>
+        </div>
         <div class="ls-copy ls-copy--hero">
           <h1 id="lsTitle" tabindex="-1">夥伴小鎮</h1>
           <p>在小鎮排好這週要做的事。<br>準備好了，就打開 App 跟夥伴一起專注。</p>
-          <a class="ls-cta" href="town.html">探索小鎮</a>
+          <a class="ls-cta" href="town.html" id="lsExplore">探索小鎮</a>
         </div>
       </div>
     </section>
-    <section class="ls-guide" id="lsPreview" aria-labelledby="lsGuideTitle">
-      <nav class="ls-destinations" aria-label="小鎮設施">
+    <section class="ls-guide" aria-labelledby="lsGuideTitle">
+      <div class="ls-guide-heading">
         <h2 id="lsGuideTitle">今天想去哪裡？</h2>
+      </div>
+      <nav class="ls-destinations" aria-label="小鎮設施捷徑">
         <ul>
-          <li><svg aria-hidden="true"><use href="assets/town_icons.svg?v=2#clipboard-list"></use></svg><a href="weekly-planner.html">排這週的任務</a></li>
-          <li><svg aria-hidden="true"><use href="assets/town_icons.svg?v=2#users"></use></svg><a href="rooms.html">自習大廳</a></li>
-          <li><svg aria-hidden="true"><use href="assets/town_icons.svg?v=2#book-open"></use></svg><a href="personal.html">成長紀錄館</a></li>
+          <li><a href="weekly-planner.html"><svg aria-hidden="true"><use href="assets/town_icons.svg?v=2#clipboard-list"></use></svg>排這週的任務</a></li>
+          <li><a href="rooms.html"><svg aria-hidden="true"><use href="assets/town_icons.svg?v=2#users"></use></svg>自習大廳</a></li>
+          <li><a href="personal.html"><svg aria-hidden="true"><use href="assets/town_icons.svg?v=2#book-open"></use></svg>成長紀錄館</a></li>
         </ul>
       </nav>
-      <div class="ls-model-stage">
-        <img src="assets/scenes/landing/town_wide.webp" alt="" aria-hidden="true" loading="lazy">
-        <canvas id="landingTown" aria-hidden="true"></canvas>
-      </div>
     </section>
   </main>
 

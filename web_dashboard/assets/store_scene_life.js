@@ -109,8 +109,6 @@
     const label = make('p', 'ss-unbox-text', `打開包裹：${item.name}！`);
     stage.append(gift, prize, label);
     room.stage.append(stage);
-    root.NudgeSfx?.play('open');
-    root.setTimeout(() => root.NudgeSfx?.play('sparkle'), 900);
     root.setTimeout(() => stage.remove(), reduced ? 1800 : 3000);
     stage.addEventListener('click', () => stage.remove());
   }
@@ -131,7 +129,7 @@
     for (const o of A.MANIFEST.layers.outfit) {
       const b = make('button', 'w-btn', o.name);
       b.type = 'button';
-      b.addEventListener('click', () => { p.setLook({ outfit: o.id }, { spin: true }); root.NudgeSfx?.play('sparkle'); });
+      b.addEventListener('click', () => { p.setLook({ outfit: o.id }, { spin: true }); });
       rail.append(b);
     }
     for (const h of A.MANIFEST.layers.headwear) {

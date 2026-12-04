@@ -3,7 +3,11 @@
   const { el, mount } = root.NudgeFacilityScene,
     world = root.NudgeGrowthWorld,
     core = root.NudgeLibrarySceneCore;
-  const tools = document.getElementById("libraryTools");
+  const recent = document.getElementById("libraryRecent");
+  const earlier = document.getElementById("libraryEarlier");
+  const archive = document.getElementById("libraryEarlierList");
+  const shortDate = value => value.slice(5).split("-").map(Number).join("/");
+  const weekLabel = book => shortDate(book.start) + " – " + shortDate(book.end);
   const bookView = document.getElementById("libraryBook");
   const bookContent = document.getElementById("libraryBookContent");
   const bookTitle = document.getElementById("libraryBookTitle");
@@ -11,28 +15,22 @@
   if (selectedWeek) document.body.dataset.libraryView = "week";
   const scene = mount({
     title: "紀錄館・每週藏書",
-    background: "assets/scenes/library/library_room.webp",
+    background: "assets/scenes/library/library_wide.webp",
     npc: "inky",
     content: null,
     host: document.getElementById("libraryScene"),
-    objects: [{ label: "其他紀錄", symbol: "▤", x: 52, y: 82, onSelect: () => {
-      tools.focus();
-      tools.scrollIntoView({ block: "start" });
-    } }],
+    objects: [],
   });
-  const shelf = el("div", null, {
-      class: "library-shelf",
-      "aria-label": "每週冒險書架",
-    }),
-    status = document.getElementById("growthStatus");
+  const status = document.getElementById("growthStatus");
   status.className = "facility-status";
-  scene.stage.append(shelf);
   bookView.hidden = !selectedWeek;
   let ctx = null,
     version = 0;
   function clear() {
     ++version;
-    shelf.replaceChildren();
+    recent.replaceChildren();
+    archive.replaceChildren();
+    earlier.hidden = true;
     bookContent.replaceChildren();
     bookTitle.textContent = "每週紀錄";
   }
@@ -147,7 +145,7 @@
       scope = ctx;
     if (!scope?.user) {
       status.textContent = "登入後即可查看紀錄。";
-      (selectedWeek ? bookContent : shelf).append(
+      (selectedWeek ? bookContent : recent).append(
         el("a", "登入", { href: "login.html?next=personal", class: "w-btn" }),
       );
       return;
@@ -172,17 +170,17 @@
           : bookPage(book, model.maxima));
         return;
       }
-      for (const book of model.books) {
-        const b = el("a", null, {
+      const latest = [...model.books].sort((left, right) => right.start.localeCompare(left.start));
+      for (const [index, book] of latest.entries()) {
+        const link = el("a", null, {
           href: "personal.html?week=" + encodeURIComponent(book.start),
-          class: "library-book",
-          "aria-label": "翻開 " + book.start + " 至 " + book.end + " 的冒險書",
-          title: book.start + " 至 " + book.end,
+          class: "library-week",
+          "aria-label": weekLabel(book) + (book.empty ? "，無紀錄" : "，查看紀錄"),
         });
-        b.style.setProperty("--book-thickness", book.thickness + "px");
-        b.append(el("span", book.start.slice(5) + "—" + book.end.slice(5)));
-        shelf.append(b);
+        link.append(el("strong", weekLabel(book)), el("small", index === 0 ? "本週" : (book.empty ? "無紀錄" : "查看")));
+        (index < 4 ? recent : archive).append(link);
       }
+      earlier.hidden = latest.length <= 4;
       const comparison = root.NudgeGrowthReview.summarize(
         rows,
         root.NudgeGrowthReview.period("week", now),
@@ -194,7 +192,7 @@
           comparison.previous.focusMinutes +
           " 分鐘。每一筆真實的行動，都留在自己的書裡。",
       );
-      status.textContent = "最近 12 週";
+      status.textContent = "";
     } catch (_) {
       if (!scope.alive() || own !== version) return;
       clear();
@@ -204,7 +202,7 @@
         class: "w-btn",
       });
       retry.addEventListener("click", load);
-      (selectedWeek ? bookContent : shelf).append(retry);
+      (selectedWeek ? bookContent : recent).append(retry);
     }
   }
   world.connect((c) => {

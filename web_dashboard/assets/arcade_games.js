@@ -383,43 +383,6 @@
     let ctx = null;
     let s = null;
 
-    function songTime() {
-      if (!s) return 0;
-      if (s.audio) return s.audio.currentTime - s.t0;
-      return s.clock;
-    }
-    function makeAudio(chart, songDef) {
-      const AC = root.AudioContext || root.webkitAudioContext;
-      if (!AC) return null;
-      let ac;
-      try { ac = new AC(); } catch { return null; }
-      const master = ac.createGain();
-      master.gain.value = 0.32;
-      master.connect(ac.destination);
-      const t0 = ac.currentTime + 0.15;
-      const voice = (ev, type, vol) => {
-        const osc = ac.createOscillator();
-        const gain = ac.createGain();
-        osc.type = type;
-        osc.frequency.value = ev.hz;
-        const start = t0 + ev.t;
-        gain.gain.setValueAtTime(0, start);
-        gain.gain.linearRampToValueAtTime(vol, start + 0.005);
-        gain.gain.setValueAtTime(vol, start + Math.max(0.01, ev.dur - 0.03));
-        gain.gain.linearRampToValueAtTime(0, start + ev.dur);
-        osc.connect(gain); gain.connect(master);
-        osc.start(start); osc.stop(start + ev.dur + 0.02);
-      };
-      for (const ev of chart.melody) voice(ev, songDef.wave, 0.22);
-      for (const ev of chart.bass) voice(ev, 'triangle', 0.3);
-      // a soft tick on each beat helps keep time
-      const beat = 60 / songDef.bpm;
-      for (let t = rhythmCore.LEAD_IN_S - beat * 4; t < chart.duration - 1; t += beat) {
-        if (t < 0) continue;
-        voice({ t, dur: 0.03, hz: 1800 }, 'square', 0.04);
-      }
-      return { ac, t0 };
-    }
     function renderSongs() {
       const list = els('rhythmSongs');
       list.textContent = '';
@@ -433,7 +396,7 @@
         const best = rec[songDef.id];
         btn.innerHTML = '';
         const t = doc.createElement('b'); t.textContent = songDef.title;
-        const d = doc.createElement('span'); d.textContent = `${songDef.blurb}（${Math.round(chart.duration)} 秒・${chart.notes.length} 個音符）`;
+        const d = doc.createElement('span'); d.textContent = `${songDef.blurb}（${Math.round(chart.duration)} 秒・${chart.notes.length} 個方塊）`;
         const b = doc.createElement('span'); b.className = 'arcade-song-best';
         b.textContent = best ? `最佳 ${best.score} 分・${best.grade}・最大連擊 ${best.maxCombo}` : '尚無紀錄';
         btn.append(t, d, b);
@@ -447,21 +410,19 @@
       els('rhythmPlay').hidden = true;
       ctx.setPlaying(false);
       ctx.setScore('');
-      ctx.setHint('選一首曲子。選曲時不會用到休息券的時間。');
+      ctx.setHint('先選關卡。遊戲開始後才計時。');
       renderSongs();
       els('rhythmSongs').querySelector('button')?.focus({ preventScroll: true });
     }
     function start(songDef) {
       const chart = rhythmCore.buildChart(songDef);
-      s = { song: songDef, chart, run: rhythmCore.newRun(chart.notes), clock: 0, flash: [0, 0, 0], judge: '', done: false, audio: null, t0: 0 };
-      const audio = makeAudio(chart, songDef);
-      if (audio) { s.audio = audio.ac; s.t0 = audio.t0; }
+      s = { song: songDef, chart, run: rhythmCore.newRun(chart.notes), clock: 0, flash: [0, 0, 0], judge: '', done: false };
       els('rhythmPick').hidden = true;
       els('rhythmPlay').hidden = false;
       els('rhythmJudge').textContent = '';
       scaleCanvas(canvas, ctx, 16, true);
       els('rhythmJudge').scrollIntoView?.({ block: 'end', behavior: 'auto' });
-      ctx.setHint(`${songDef.title}：音符碰到金色判定線時按 J、K、L 或點軌道。Perfect ±60 ms、Good ±120 ms。`);
+      ctx.setHint(`${songDef.title}：等方塊落到金線，再點對應的軌道。`);
       ctx.setPlaying(true);
       hud();
       canvas.focus?.({ preventScroll: true });
@@ -469,7 +430,7 @@
     function hud() { ctx.setScore(`${s.run.score} 分 · 連擊 ${s.run.combo}`); }
     function hit(lane) {
       if (!s || s.done || els('rhythmPlay').hidden) return;
-      const t = songTime();
+      const t = s.clock;
       s.flash[lane] = t + 0.12;
       const out = rhythmCore.press(s.run, s.chart.notes, lane, t);
       if (out) {
@@ -514,9 +475,8 @@
     function finish(reason) {
       if (!s || s.done) return;
       s.done = true;
-      try { s.audio?.close(); } catch { /* already closed */ }
       ctx.setPlaying(false);
-      if (reason === 'time' || reason === 'exit') rhythmCore.sweep(s.run, s.chart.notes, songTime());
+      if (reason === 'time' || reason === 'exit') rhythmCore.sweep(s.run, s.chart.notes, s.clock);
       const played = s.run.counts.perfect + s.run.counts.good + s.run.counts.miss;
       const complete = played >= s.run.total;
       const grade = rhythmCore.grade(s.run.counts, s.run.total);
@@ -540,7 +500,7 @@
       id: 'rhythm',
       title: '鐘塔節奏',
       cabinet: 'gold',
-      desc: '黃昏的鐘塔裡有三條黃銅軌道。音符落到判定線時按下對應的鍵：Perfect ±60 ms、Good ±120 ms。三首自製 8-bit 短曲，結算評級 S／A／B／C。',
+      desc: '看準落下的方塊，在碰到金線時點對應的軌道。',
       controls: 'J、K、L 對應左、中、右軌道，也可以直接點軌道。Esc 或 P 暫停。',
       bestLines(rec) {
         return rhythmCore.SONGS.filter(x => rec[x.id]).map(x => `${x.title}：${rec[x.id].score} 分・${rec[x.id].grade}`);
@@ -554,19 +514,17 @@
         if (type === 'down' && !event.repeat) hit(lane);
         return true;
       },
-      pause() { if (s?.audio && !s.done) s.audio.suspend?.(); },
-      resume() { if (s?.audio && !s.done) s.audio.resume?.(); },
       tick(now, dtMs) {
         if (!s || s.done) return;
-        if (!s.audio) s.clock += dtMs / 1000;
-        const t = songTime();
+        s.clock += dtMs / 1000;
+        const t = s.clock;
         const missed = rhythmCore.sweep(s.run, s.chart.notes, t);
         if (missed.length) { els('rhythmJudge').textContent = 'Miss'; hud(); }
         draw(t);
         if (t >= s.chart.duration) finish('song');
       },
       end(reason) { finish(reason); },
-      leave() { if (s && !s.done) { s.done = true; try { s.audio?.close(); } catch { /* closed */ } } },
+      leave() { if (s) s.done = true; },
     };
   })();
 

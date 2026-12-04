@@ -323,7 +323,7 @@ class _DressingRoomPageState extends State<DressingRoomPage> {
     final mirror = _abs(art, _places['mirror']!.of(wide));
     final rack = _abs(art, _places['rack']!.of(wide));
     final pillar = _abs(art, _places['pillar']!.of(wide));
-    final ps = (art.width / 1000).roundToDouble().clamp(1.0, 2.0);
+    final ps = (art.width / 260).clamp(1.25, 2.3);
     final glass = Rect.fromLTWH(
       mirror.left + mirror.width * 0.18,
       mirror.top + mirror.height * 0.09,
@@ -431,7 +431,7 @@ class _RingPainter extends CustomPainter {
     final c = size.center(Offset.zero);
     for (var i = 0; i < 12; i++) {
       final a = (i / 12 + frame / 96) * 2 * math.pi;
-      p.color = i.isEven ? const Color(0xCCFFE7A8) : const Color(0x998B6CF0);
+      p.color = i.isEven ? const Color(0xCCFFE7A8) : const Color(0x99D59045);
       canvas.drawRect(
         Rect.fromCenter(
           center:
@@ -484,7 +484,7 @@ class _PillarPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(
       Offset.zero & size,
-      Paint()..color = const Color(0xAA140A22),
+      Paint()..color = const Color(0xAA23160F),
     );
     final w = size.width * (0.22 + 0.04 * math.sin(frame / 3));
     final x = size.width / 2;
@@ -498,7 +498,7 @@ class _PillarPainter extends CustomPainter {
         ),
         Paint()
           ..color = Color.lerp(
-            const Color(0x338B6CF0),
+            const Color(0x33D59045),
             const Color(0xCCFFF3CF),
             i / 3,
           )!,

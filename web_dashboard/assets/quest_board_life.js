@@ -147,7 +147,7 @@
     }
     fill();
     new root.MutationObserver(fill).observe(doc.getElementById('dailyActionTitle') || doc.body, { childList: true, characterData: true, subtree: true });
-    root.setTimeout(() => { slip.classList.add('is-given'); life.npcAct('wave'); life.emote(room.npcButton, 'note'); }, reduced() ? 0 : 700);
+    root.setTimeout(() => slip.classList.add('is-given'), reduced() ? 0 : 700);
     slip.addEventListener('click', () => {
       life.player()?.play('happy');
       const link = doc.getElementById('dailyActionLink');

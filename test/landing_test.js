@@ -61,3 +61,29 @@ test('reduced motion shows finished scenes instead of an animation', () => {
   const js = fs.readFileSync(path.join(web, 'assets', 'landing.js'), 'utf8');
   assert.match(js, /done \? 1 : progress/);
 });
+
+test('every 3D town landmark has a reachable entrance and an existing page', async () => {
+  const core = require('../web_dashboard/assets/town_core.js');
+  const { places, spawn, blockers, bounds, playerRadius } = await import('../web_dashboard/assets/town_3d_plan.mjs');
+  assert.equal(new Set(places.map(place => place.id)).size, places.length);
+  for (const place of places) {
+    assert.ok(fs.statSync(path.join(web, place.href)).isFile(), place.href);
+    const [x, y] = place.door;
+    const route = core.walkPath(spawn, { x, y }, blockers, bounds, playerRadius);
+    assert.deepEqual(route.at(-1), { x, y }, place.id);
+  }
+});
+
+test('small town movement crosses the bridge and stops at the nearby riverbank', async () => {
+  const core = require('../web_dashboard/assets/town_core.js');
+  const { bounds, blockers, playerRadius } = await import('../web_dashboard/assets/town_3d_plan.mjs');
+  const advance = (x, y) => {
+    let position = { x, y };
+    for (let i = 0; i < 64; i++) {
+      position = core.step(position, { x: 0, y: 1 }, .035, 8.6, blockers, bounds, playerRadius);
+    }
+    return position.y;
+  };
+  assert.ok(advance(-23.35, 16) > 20.9);
+  assert.ok(advance(-26.8, 14.6) < 17.7);
+});

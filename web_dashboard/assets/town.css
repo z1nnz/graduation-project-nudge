@@ -190,8 +190,6 @@ kbd { font-size: 11px; padding: 1px 5px; border-radius: 4px; background: rgba(25
 .town-directory a { color: var(--town-ink); }
 .town-directory-settings { margin-block-start: 12px; border-block-start: 1px solid rgba(255, 215, 122, .28); }
 .town-directory-settings summary { padding: 12px 0; cursor: pointer; }
-#townAudioSettings { display: grid; gap: 8px; padding-block-end: 8px; accent-color: var(--town-gold); }
-#townAudioSettings label { display: flex; align-items: center; gap: 8px; min-height: 40px; }
 .town-tool-list a { display: inline-block; min-height: 32px; padding: 4px 0; }
 .town-skip { position: absolute; left: -999px; top: 8px; z-index: 30; background: var(--town-gold); color: #2a1600; padding: 8px 12px; border-radius: 8px; }
 .town-skip:focus { left: 8px; }
@@ -392,3 +390,33 @@ body[data-town-layout="tall"] .town-prompt button { min-height: 52px; font-size:
 #townQuestNext { display: block; color: #ffe0a0; padding-block: .45rem; text-decoration: none; }
 #townQuestNext:hover, #townQuestNext:focus-visible { text-decoration: underline; }
 .town-emote-wheel .town-icon { color: #ffda86; width: 17px; height: 17px; }
+
+.town-hotbar {
+  position: absolute; z-index: 5; display: flex; align-items: stretch; justify-content: center;
+  left: 50%; right: auto; bottom: max(18px, env(safe-area-inset-bottom));
+  width: min(540px, calc(100% - 24px)); transform: translateX(-50%);
+  padding: 5px; gap: 2px; background: #291a20ef;
+  border: 1px solid #d89753; border-radius: 12px; box-shadow: 0 4px 0 #130e18ad;
+}
+.town-hotbar button {
+  display: flex; flex: 1; justify-content: center; align-items: center; gap: 6px;
+  min-width: 0; min-height: 47px; padding: 3px 5px; border: 1px solid transparent;
+  border-radius: 7px; font: inherit; font-weight: 650; background: none; color: #ffd590; cursor: pointer;
+}
+.town-hotbar button span { color: #fff0cd; font-size: .85rem; white-space: nowrap; }
+.town-hotbar button .town-icon { width: 18px; height: 18px; }
+.town-hotbar button:is(:hover, .is-tracking) { background: #583e2c; border-color: #d39155; }
+.town-hotbar button:focus-visible { outline: 2px solid #ffe2a9; outline-offset: -2px; }
+.town-journey {
+  position: absolute; z-index: 6; left: 50%; bottom: max(88px, calc(70px + env(safe-area-inset-bottom)));
+  transform: translateX(-50%); display: flex; gap: 14px; align-items: center;
+  max-width: calc(100% - 24px); padding: 4px 6px 4px 14px; background: #291a20f5;
+  border: 1px solid #d89753; border-radius: 9px; color: #fff0cd;
+}
+.town-journey button { min-height: 44px; border: 0; border-radius: 5px; padding: 1px 12px; background: #65412f; color: #ffe4ae; font: inherit; cursor: pointer; white-space: nowrap; }
+.town-panel-entry.is-login { border-color: #a98152; }
+@media (max-width: 680px) {
+  .town-hotbar { bottom: max(12px, env(safe-area-inset-bottom)); }
+  .town-hotbar button { flex-direction: column; gap: 3px; min-height: 50px; }
+  .town-hotbar button span { font-size: .74rem; }
+}

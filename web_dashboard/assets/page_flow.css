@@ -1,12 +1,12 @@
 /* The town's content pages share one reading surface and a row style. */
 :is(.w-main, .workbench-main) {
-  --flow-line: color-mix(in srgb, var(--w-frame) 42%, transparent);
+  --flow-line: var(--w-scene-line, #b18a6461);
 }
 
 body.w-page:has(.section-page-header, .section-page-directory),
 body.w-page[data-page="room-chat"], body.w-page[data-friend-view="detail"] {
   --page-gutter: max(clamp(16px, 4vw, 48px), calc((100vw - 1260px) / 2));
-  background: radial-gradient(ellipse at 76% 15%, #5030434d, transparent 40rem), #211823 !important;
+  background: var(--w-scene-ground) !important;
 }
 
 body.w-page:has(.section-page-header, .section-page-directory) > .w-hud {
@@ -32,7 +32,6 @@ body.w-page:has(.section-page-header, .section-page-directory) > .w-hud h1 {
   font-size: clamp(16px, 2.3vw, 23px);
 }
 
-body.w-page:has(.section-page-repeated-title) > .w-hud .sfx-toggle { margin-inline-start: auto; }
 
 body.w-page:has(.section-page-header, .section-page-directory) :is(main.w-main, main.w-main.main),
 body.w-page:is([data-page="room-chat"], [data-friend-view="detail"]) main.w-main {

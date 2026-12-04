@@ -1,8 +1,24 @@
-/* Park map in front of the arcade (park_scene.js). The cabinet list stays for
-   screen readers and keyboard users; the rides are the visible entrances. */
+/* Use the ride signs or the game list to enter a game. */
 body[data-park-scene] .arcade-hall > h2,
 body[data-park-scene] .arcade-hall > .w-subtitle { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-body[data-park-scene] .arcade-stage { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+body[data-park-scene] .arcade-stage {
+  width: 100%; height: auto; margin: 10px auto 12px; background: none; border: 0; box-shadow: none;
+}
+body[data-park-scene] .arcade-cabinets {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
+}
+body[data-park-scene] .arcade-cabinet-slot { position: static; width: auto; }
+body[data-park-scene] .arcade-cabinet { min-height: 44px; padding: 5px; background: var(--w-wood-deep); border-radius: 7px; justify-content: center; }
+body[data-park-scene] .arcade-cabinet:hover { background: var(--w-wood-dark); }
+body[data-park-scene] .arcade-cabinet img { display: none; }
+body[data-park-scene] .arcade-cabinet-label {
+  margin: 0; border: 0; background: none; color: var(--w-ink); font: 650 14px/1.25 var(--w-text); white-space: normal;
+}
+body[data-park-scene] .arcade-canvas { max-width: 100%; height: auto; }
+@media (min-width: 750px) {
+  body[data-park-scene] .arcade-cabinets { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+
 body[data-park-scene] .arcade-main { padding-top: 0; }
 body[data-park-scene] .arcade-status { margin: 8px auto 0; max-width: 720px; text-align: center; }
 

@@ -660,15 +660,13 @@ mixin PlayerWalkMixin<T extends StatefulWidget> on State<T> {
     Rect art, {
     Widget? fallback,
     Key key = const Key('room-player'),
+    double characterScale = 1,
   }) {
-    final ps = (art.width / 400).roundToDouble().clamp(2.0, 3.0);
     final p = Offset(
       art.left + playerAt.dx * art.width,
       art.top + playerAt.dy * art.height,
     );
-    // Rooms show the user's own companion; the layered character is for
-    // the dressing room and try-on mirrors.
-    final size = companionHeight * ps;
+    final size = roomCompanionSize(art, scale: characterScale);
     return AnimatedPositioned(
       key: key,
       duration: _walkTime,
@@ -685,6 +683,11 @@ mixin PlayerWalkMixin<T extends StatefulWidget> on State<T> {
 
 /// Height of a room companion per scale step (rooms size it by art width).
 const double companionHeight = 62;
+
+double roomCompanionSize(Rect art, {double scale = 1}) {
+  final steps = (art.width / 400).roundToDouble().clamp(2.0, 3.0);
+  return math.min(companionHeight * steps * scale, art.height * .46);
+}
 
 /// The user's own companion (their chosen character, CompanionSprite) acting
 /// out a scene action. Rooms use this; the layered [PlayerAvatar] is for the

@@ -187,7 +187,7 @@ class ScoreExplanationPage extends StatelessWidget {
                       subtitle: '最高 30 分',
                       score: taskScore,
                       maxScore: 30,
-                      color: GamePalette.violet,
+                      color: GamePalette.copper,
                     ),
                     const SizedBox(height: 12),
                     _ScoreRow(
@@ -195,7 +195,7 @@ class ScoreExplanationPage extends StatelessWidget {
                       subtitle: '最高 30 分',
                       score: focusScore,
                       maxScore: 30,
-                      color: GamePalette.violet,
+                      color: GamePalette.copper,
                     ),
                     const SizedBox(height: 12),
                     _ScoreRow(
@@ -203,7 +203,7 @@ class ScoreExplanationPage extends StatelessWidget {
                       subtitle: '最高 15 分',
                       score: sleepScore,
                       maxScore: 15,
-                      color: GamePalette.violet,
+                      color: GamePalette.copper,
                     ),
                     const SizedBox(height: 12),
                     _ScoreRow(

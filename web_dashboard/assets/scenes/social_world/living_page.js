@@ -21,7 +21,7 @@
     { id: 'table', label: '自習座位', selector: '.room-stage-panel' },
     { id: 'clock', label: '一起專注', selector: '[data-focus-round], [data-round-unavailable]' },
     { id: 'door', label: '聊天室', href: 'room-chat.html?room=' + encodeURIComponent(roomId) },
-    { id: 'roster', label: '成員與管理', selector: '.room-interaction-grid > aside' },
+    { id: 'roster', label: '房間成員', selector: '.room-interaction-grid > aside' },
     { id: 'manage', label: '管理房間', selector: '[data-room-moderation]', linkOnIndex: false },
     { id: 'window', label: '語音自習室', selector: '[data-voice-room], [data-voice-unavailable]' },
     { id: 'lamp', label: '分享近況', selector: '.room-resonance-panel' },
@@ -121,7 +121,7 @@
     const label = doc.querySelector('.w-hud h1')?.textContent.trim();
     if (back && label) {
       back.classList.remove('w-btn', 'community-return');
-      root.NudgeSectionPages.addBanner({ main, label, back, art, icon: key.startsWith('guardian-') ? 'heart' : 'users' });
+      root.NudgeSectionPages.addBanner({ main, label, back, art });
     }
   }
   const arrive = new URLSearchParams(root.location.search).get('open') || config.openOnArrive;

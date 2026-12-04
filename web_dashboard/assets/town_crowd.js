@@ -148,7 +148,6 @@
     state.sayAt = Date.now();
     // The next allowed send (at most a second away) carries the phrase;
     // sending sooner would only be dropped by the server's throttle.
-    root.NudgeSfx?.play('page');
   }
 
   async function setSharing(on) {
@@ -301,7 +300,7 @@
     if (action.say) say(action.say);
     if (action.id === 'photo') postcard(person);
     if (action.id === 'hug' && state.hug) {
-      try { await state.hug(fid); root.NudgeSfx?.play('heart'); } catch { /* the device service explains refusals */ }
+      try { await state.hug(fid); } catch { /* the device service explains refusals */ }
     }
     closeMenu();
   }

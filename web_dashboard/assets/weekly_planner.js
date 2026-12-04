@@ -9,10 +9,13 @@
   const days = core.weekDays(start);
   const labels = ['週一', '週二', '週三', '週四', '週五', '週六', '週日'];
   const status = byId('plannerStatus');
+  const statusHome = status.parentElement;
+  const statusTarget = byId('plannerStatusTarget');
   const saveButton = byId('plannerSave');
   const dayNav = byId('plannerDayNav');
   const board = byId('plannerDays');
-  let selectedDay = core.taskDay(now);
+  const today = core.taskDay(now);
+  let selectedDay = today;
   const dayButtons = days.map((day, index) => {
     const button = doc.createElement('button');
     button.type = 'button';
@@ -43,6 +46,7 @@
   let slots = {};
   let revision = 0;
   let saving = false;
+  let dirty = false;
   let loaded = false;
   byId('plannerWeek').textContent = `${start} — ${days[6]}`;
   function setStatus(message, kind = '') { status.textContent = message; status.dataset.kind = kind; }
@@ -69,19 +73,53 @@
     select.disabled = saving;
     select.addEventListener('change', () => {
       try {
-        if (select.value) slots = core.assign(slots, task.id, select.value, start);
+        if (select.value) {
+          slots = core.assign(slots, task.id, select.value, start);
+          selectedDay = select.value;
+        }
         else slots = Object.fromEntries(Object.entries(slots).map(([day, ids]) => [day, ids.filter(id => id !== task.id)]));
+        dirty = hasPlanChanges();
         render();
         focusTask(task.id);
-        setStatus('有變更，記得儲存。', 'draft');
+        setStatus(dirty ? '有變更，記得儲存。' : '', dirty ? 'draft' : 'ready');
       } catch (error) { setStatus(error.message, 'error'); render(); focusTask(task.id); }
     });
     label.append(select);
-    card.append(title, label);
-    if (task._draft) { const note = doc.createElement('small'); note.textContent = '每日任務 · 未儲存'; card.append(note); }
+    const controls = doc.createElement('div');
+    controls.className = 'planner-task-controls';
+    controls.append(label);
+    card.append(title, controls);
+    if (task._draft) {
+      const discard = doc.createElement('button');
+      discard.type = 'button';
+      discard.className = 'planner-discard';
+      discard.textContent = '移除草稿';
+      discard.setAttribute('aria-label', `移除草稿「${task.title}」`);
+      discard.disabled = saving;
+      discard.addEventListener('click', () => {
+        draftTasks = draftTasks.filter(item => item.id !== task.id);
+        slots = Object.fromEntries(Object.entries(slots).map(([day, ids]) => [day, ids.filter(id => id !== task.id)]));
+        dirty = hasPlanChanges();
+        render();
+        byId('plannerTaskTitle').focus();
+        setStatus(dirty ? '草稿已移除，記得儲存其他變更。' : '草稿已移除。', dirty ? 'draft' : 'ready');
+      });
+      controls.append(discard);
+    }
     return card;
   }
+  let savedSlots = {};
+  function hasPlanChanges() {
+    return draftTasks.length > 0 || days.some(day => {
+      const before = savedSlots[day] || [];
+      const after = slots[day] || [];
+      return before.length !== after.length || before.some((id, index) => id !== after[index]);
+    });
+  }
+
   function render() {
+    const statusParent = loaded ? statusTarget : statusHome;
+    if (status.parentElement !== statusParent) statusParent.append(status);
     const tray = byId('plannerTasks');
     byId('plannerTaskTitle').disabled = !loaded || saving;
     byId('plannerAddTask').disabled = !loaded || saving;
@@ -99,7 +137,7 @@
     const loads = core.workload(slots, start);
     for (const [index, load] of loads.entries()) {
       const day = doc.createElement('section');
-      day.className = 'planner-day'; day.dataset.day = load.day;
+      day.className = 'planner-day'; day.dataset.day = load.day; day.dataset.today = String(load.day === today);
       const heading = doc.createElement('h3');
       const date = doc.createElement('span');
       date.textContent = load.day.slice(5);
@@ -115,7 +153,7 @@
         event.preventDefault(); day.classList.remove('is-dragover');
         const id = event.dataTransfer.getData('text/plain');
         if (saving || !all.some(task => task.id === id)) return;
-        try { slots = core.assign(slots, id, load.day, start); render(); setStatus('有變更，記得儲存。', 'draft'); }
+        try { slots = core.assign(slots, id, load.day, start); dirty = hasPlanChanges(); render(); setStatus(dirty ? '有變更，記得儲存。' : '', dirty ? 'draft' : 'ready'); }
         catch (error) { setStatus(error.message, 'error'); }
       });
       board.append(day);
@@ -123,7 +161,7 @@
     selectDay();
     byId('plannerLogin').hidden = Boolean(user && !user.isAnonymous);
     byId('plannerWorkspace').hidden = !loaded;
-    saveButton.disabled = !user || saving || !loaded;
+    saveButton.disabled = !user || saving || !loaded || !dirty;
   }
   async function load() {
     const request = ++generation;
@@ -141,6 +179,8 @@
       const plan = data.webWeeklyPlans?.[start];
       revision = Number.isSafeInteger(plan?.revision) ? plan.revision : 0;
       slots = core.normalizeSlots(plan?.slots, tasks.map(task => task.id), start);
+      savedSlots = slots;
+      dirty = false;
       loaded = true;
       render(); setStatus('', 'ready');
     } catch (error) { if (request === generation) setStatus(error.message || '讀取失敗，請稍後重試。', 'error'); }
@@ -154,10 +194,10 @@
     const id = root.crypto?.randomUUID?.();
     if (!id) { setStatus('瀏覽器無法建立安全的任務識別碼，請更新瀏覽器。', 'error'); return; }
     draftTasks.push({ id, userId: user.uid, title, _draft: true });
-    input.value = ''; render(); setStatus('已加入，記得儲存。', 'draft');
+    input.value = ''; dirty = true; render(); setStatus('已加入，記得儲存。', 'draft');
   });
   saveButton.addEventListener('click', async () => {
-    if (saving || !loaded || !user || user.isAnonymous) return;
+    if (saving || !dirty || !loaded || !user || user.isAnonymous) return;
     const uid = user.uid;
     const request = generation;
     const pending = draftTasks.map(({ id, title }) => ({ id, title }));
@@ -167,7 +207,7 @@
     try {
       const db = root.firebase.firestore();
       const ref = db.collection('users').doc(uid);
-      await db.runTransaction(async transaction => {
+      const published = await db.runTransaction(async transaction => {
         const snap = await transaction.get(ref);
         if (!snap.exists) throw new Error('找不到使用者資料。');
         const data = snap.data();
@@ -187,17 +227,22 @@
           ...(additions.length ? { tasks: [...remoteTasks, ...additions] } : {}),
           [`webWeeklyPlans.${start}`]: { revision: expected + 1, slots: safeSlots, updatedAt: now },
         });
+        return { slots: safeSlots, tasks: core.availableTasks([...remoteTasks, ...additions], uid) };
       });
       if (request !== generation) return;
-      revision += 1; tasks.push(...draftTasks.map(({ _draft, ...task }) => task));
-      draftTasks = []; render(); setStatus('本週計畫已儲存。', 'ready');
+      revision += 1;
+      tasks = published.tasks;
+      savedSlots = slots = published.slots;
+      draftTasks = [];
+      dirty = false;
+      render(); setStatus('本週計畫已儲存。', 'ready');
     } catch (error) { if (request === generation) setStatus(error.message || '儲存失敗，草稿還在此頁。', 'error'); }
     finally { if (request === generation) { saving = false; render(); } }
   });
   function connect() {
     if (connected || !root.firebase?.apps?.length) return;
     connected = true;
-    root.firebase.auth().onAuthStateChanged(next => { user = next; loaded = false; saving = false; tasks = []; draftTasks = []; slots = {}; render(); load(); });
+    root.firebase.auth().onAuthStateChanged(next => { user = next; loaded = false; saving = false; tasks = []; draftTasks = []; savedSlots = slots = {}; dirty = false; render(); load(); });
   }
   doc.addEventListener('firebase-ready', connect); connect(); render();
 })(typeof globalThis !== 'undefined' ? globalThis : this);

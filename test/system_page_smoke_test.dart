@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nudge/main.dart';
+import 'package:nudge/screens/garden_park_pages.dart';
 import 'package:nudge/screens/add_friend_page.dart';
 import 'package:nudge/screens/avatar_codex_page.dart';
 import 'package:nudge/screens/avatar_editor_page.dart';
@@ -103,7 +105,6 @@ void main() {
       (const StudyRoomListPage(), '我的房間'),
       (const PersonalAnalysisPage(), '每週報告'),
       (const LeaderboardPage(), '今日專注'),
-      (const EncouragementPage(), '送出的鼓勵'),
       (const SettingsPage(), '外觀模式'),
     ]) {
       await tester.pumpWidget(shell(state, root, GlobalKey(), false));
@@ -120,6 +121,75 @@ void main() {
     }
     state.dispose();
   });
+
+  testWidgets('the post office opens the sent mail page from the scene', (
+    tester,
+  ) async {
+    final state = StudioTestState();
+    await tester.pumpWidget(
+      shell(state, const EncouragementPage(), GlobalKey(), false),
+    );
+    final sendBox = find.byKey(const ValueKey('living-spot-sent-mail'));
+    await tester.tap(sendBox);
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, '送出的鼓勵'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(sendBox, findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    state.dispose();
+  });
+
+  testWidgets('main navigation stays available within the social routes', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final state = StudioTestState();
+    await tester.pumpWidget(
+      shell(state, const MainShell(), GlobalKey(), false),
+    );
+    await tester.tap(find.widgetWithText(NavigationDestination, '社交'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, '社交廣場'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('living-spot-bench')));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, '好友列表'), findsOneWidget);
+    expect(find.byType(NavigationBar), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, '社交廣場'), findsOneWidget);
+    await tester.tap(find.widgetWithText(NavigationDestination, '商城'));
+    await tester.pumpAndSettle();
+    expect(find.byType(StoreScenePage), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    state.dispose();
+  });
+
+  testWidgets(
+    'each garden bed shows its current plant and opens weekly history',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 650);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final state = _GardenTestState();
+      await tester.pumpWidget(
+        shell(state, const GardenScenePage(), GlobalKey(), false),
+      );
+      await tester.pumpAndSettle();
+      for (final id in ['flower', 'tree', 'moonflower', 'meadow']) {
+        expect(find.byKey(ValueKey('garden-$id')), findsOneWidget);
+      }
+      await tester.tap(find.byKey(const ValueKey('garden-flower')));
+      await tester.pumpAndSettle();
+      expect(find.text('先前的成長'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+      state.dispose();
+    },
+  );
 
   testWidgets('a daily task opens a full form and returns after save', (
     tester,
@@ -144,4 +214,9 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     state.dispose();
   });
+}
+
+class _GardenTestState extends StudioTestState {
+  @override
+  int get avatarLevel => 10;
 }

@@ -119,6 +119,7 @@
   }
   let frameNo = 0;
   function paint() {
+    if (!stage.clientWidth || !stage.clientHeight) return;
     const S = SPOTS[wide() ? 'wide' : 'tall'];
     const gs = sky.getContext('2d');
     if (gs && life) { const [w, h] = fit(sky); life.drawSky(gs, w, h, frameNo, { hour: hour(), skyRect: S.sky, hills: S.sky[1] + S.sky[3] * 0.95 }); }
@@ -161,17 +162,16 @@
     const label = t.getAttribute('aria-label') || '';
     if (label.startsWith('窗戶')) {
       curtainOpen = !(curtainOpen ?? core.daylight(hour()) > 0.2);
-      root.NudgeSfx?.play('open');
     } else if (label.startsWith('書架')) {
       const books = stage.querySelector('img[data-slot="books"]');
       if (books && !reduced()) { books.classList.remove('cl-pull'); void books.offsetWidth; books.classList.add('cl-pull'); }
-      root.NudgeSfx?.play('page');
-    } else if (label.startsWith('檯燈')) {
-      root.NudgeSfx?.play('tap');
     }
     root.setTimeout(paint, 30);
   }, true);
 
+  if (root.ResizeObserver) new root.ResizeObserver(() => {
+    if (reduced()) paint();
+  }).observe(stage);
   doc.addEventListener('visibilitychange', sync);
   media?.addEventListener?.('change', sync);
   root.addEventListener('resize', () => root.setTimeout(paint, 150));

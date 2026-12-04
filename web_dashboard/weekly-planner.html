@@ -4,9 +4,9 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>週計畫桌｜Nudge</title>
-  <link rel="stylesheet" href="assets/world_ui.css?v=3&amp;rev=2&amp;flow=5" />
+  <link rel="stylesheet" href="assets/world_ui.css?v=3&amp;rev=2&amp;flow=6" />
   <link rel="stylesheet" href="assets/story_world.css?v=1" />
-  <link rel="stylesheet" href="assets/weekly_planner.css?v=8" />
+  <link rel="stylesheet" href="assets/weekly_planner.css?v=9" />
 </head>
 <body data-page="weekly-planner" data-town-tool="weekly-planner">
   <a class="story-skip" href="#plannerContent">跳到週計畫</a>
@@ -16,14 +16,17 @@
       <img class="planner-guide" src="assets/town/guide.png" alt="" width="80" height="80" />
       <div>
         <h1 id="plannerTitle">排這週的任務</h1>
-        <p>在這裡排一週，打開 App 就知道今天要做什麼。</p>
+        <p>排好一週，到 App 開始做。</p>
         <div class="story-status" id="plannerStatus" role="status" aria-live="polite">正在確認登入…</div>
         <a class="story-button" id="plannerLogin" href="login.html?next=weekly-planner" target="_top" hidden>登入排計畫</a>
       </div>
     </section>
     <section class="story-panel" id="plannerWorkspace" aria-label="本週計畫" hidden>
       <div class="story-section-heading planner-header">
-        <span class="story-eyebrow" id="plannerWeek"></span>
+        <div class="planner-date-line">
+          <span class="story-eyebrow" id="plannerWeek"></span>
+          <div id="plannerStatusTarget"></div>
+        </div>
         <button class="story-button" id="plannerSave" type="button" disabled>儲存計畫</button>
       </div>
       <div class="planner-day-nav" id="plannerDayNav" role="group" aria-label="選擇日期"></div>
@@ -43,9 +46,9 @@
       </div>
     </section>
   </main>
-  <script src="assets/weekly_planner_core.js?v=2"></script>
-  <script src="assets/weekly_planner.js?v=4"></script>
-  <script src="assets/app.js?v=32&amp;surface=weekly-planner-2"></script>
+  <script src="assets/weekly_planner_core.js?v=3"></script>
+  <script src="assets/weekly_planner.js?v=5"></script>
+  <script src="assets/app.js?v=35&amp;surface=weekly-planner-2"></script>
   <script src="assets/town_routes.js?v=8"></script>
   <script src="assets/town_return.js?v=2"></script>
 </body>

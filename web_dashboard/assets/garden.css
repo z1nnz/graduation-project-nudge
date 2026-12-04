@@ -28,72 +28,51 @@
 }
 .g-sprite-icon { --g-scale: 1; flex: none; }
 
-/* ---------- the garden stage ---------- */
+/* Six equal week columns stay inside the flowerbed on narrow phones. */
 .g-stage {
-  position: relative;
   overflow: hidden;
-  height: 360px;
-  border: 3px solid var(--w-frame);
-  border-radius: var(--w-radius);
-  box-shadow: var(--w-shadow);
-  background: var(--w-green) url("garden/garden_plot_bg.png") center top / 640px 360px no-repeat;
-  image-rendering: pixelated;
+  border: 1px solid var(--w-frame);
+  border-radius: 10px;
+  background: var(--w-wood-dark);
 }
-.g-stage::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  mix-blend-mode: soft-light;
-}
-.g-stage[data-season="spring"]::after { background: color-mix(in srgb, var(--w-parchment-hi) 30%, transparent); }
-.g-stage[data-season="summer"]::after { background: color-mix(in srgb, var(--w-gold) 35%, transparent); }
-.g-stage[data-season="autumn"]::after { background: color-mix(in srgb, var(--w-gold-deep) 45%, transparent); }
-.g-stage[data-season="winter"]::after { background: color-mix(in srgb, var(--w-violet-deep) 55%, transparent); }
-
 .g-grid {
-  --g-cell: 48px;
-  --g-scale: 1;
-  position: absolute;
-  z-index: 1;
-  /* The first plant row starts on the painted soil (native y 38 x2). */
-  top: 52px;
-  left: 0;
-  right: 0;
+  --g-scale: .7;
   display: grid;
-  justify-content: center;
-  grid-template-columns: 20px repeat(var(--g-weeks, 6), var(--g-cell));
-  grid-template-rows: 22px;
-  grid-auto-rows: calc(64px * var(--g-scale));
-  gap: 2px 2px;
-  align-items: end;
+  grid-template-columns: 1.7rem repeat(var(--g-weeks, 6), minmax(0, 1fr));
+  gap: 3px;
+  align-items: stretch;
+  padding: 6px;
 }
 .g-week, .g-row-label {
-  font-family: var(--w-pixel);
-  font-size: 12px;
-  color: var(--w-ink);
-  text-shadow: 0 2px 0 var(--w-wood-deep);
-  text-align: center;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  color: var(--w-parchment-hi);
+  line-height: 1.25;
+  font-size: clamp(.65rem, 2.9vw, .9rem);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.g-row-label { align-self: center; }
+.g-week { min-height: 28px; }
 .g-plot {
   position: relative;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
-  width: var(--g-cell);
-  min-height: max(44px, calc(64px * var(--g-scale)));
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
   padding: 0;
-  border: 2px solid transparent;
+  border: 1px solid color-mix(in srgb, var(--w-wood) 85%, transparent);
   border-radius: 6px;
-  background: transparent;
+  background: var(--w-wood-deep);
   cursor: pointer;
-  transition: background-color 0.15s ease-out, transform 0.15s ease-out;
 }
+.g-plot[data-current-week="true"] { border-color: var(--w-gold-deep); }
+.g-current-week { color: var(--w-gold); }
 .g-plot .g-sprite { --g-scale: inherit; }
-.g-plot:hover:not(:disabled) { background: color-mix(in srgb, var(--w-gold) 22%, transparent); transform: translateY(-2px); }
-.g-plot:focus-visible { outline: 3px solid var(--w-gold); outline-offset: 0; background: color-mix(in srgb, var(--w-gold) 22%, transparent); }
+.g-plot:hover:not(:disabled), .g-plot:focus-visible { background: var(--w-wood); }
+.g-plot:focus-visible { outline: 2px solid var(--w-gold); outline-offset: -2px; }
 .g-plot:disabled { cursor: progress; }
 
 .g-help { margin: 0; color: var(--w-parchment); font-size: 14px; }
@@ -152,13 +131,6 @@
 @keyframes g-drop { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(96px); } }
 @keyframes g-sway { from { transform: rotate(0deg); } to { transform: rotate(-3deg); } }
 
-/* ---------- wider screens: 2x plants on the full-size garden ---------- */
-@media (min-width: 900px) {
-  .g-stage { height: 720px; background-size: 1280px 720px; }
-  .g-grid { --g-cell: 96px; --g-scale: 2; top: 118px; grid-template-columns: 32px repeat(var(--g-weeks, 6), var(--g-cell)); grid-template-rows: 26px; gap: 4px 6px; }
-  .g-week, .g-row-label { font-size: 16px; }
-}
-
 /* ---------- small screens ---------- */
 @media (max-width: 520px) {
   .g-dialog { grid-template-columns: 1fr; }
@@ -176,3 +148,57 @@
 }
 body[data-page="garden"]:not([data-garden-guide]) .g-legend { display: none; }
 body[data-garden-guide] :is(#gardenRoomArt, #gardenStage, #gardenStageHelp, #gardenGuideLink, .g-toolbar) { display: none; }
+
+.g-toolbar { gap: 12px; }
+.g-legend { max-width: 650px; padding-block: 18px; }
+.g-legend h2 { margin: 8px 0 4px; }
+.g-legend-list li { padding-block: 9px; gap: 15px; border-block-end: 1px solid color-mix(in srgb, var(--w-frame) 35%, transparent); }
+.g-legend-list li div { display: grid; gap: 3px; min-width: 0; line-height: 1.5; }
+.g-legend-list li div span { overflow-wrap: anywhere; }
+body[data-garden-guide] #gardenStatus,
+body[data-garden-guide] #gardenRoomArt { display: none; }
+.g-main, .g-scene { min-width: 0; }
+
+
+.g-legend #gardenGuideBack {
+  width: fit-content; min-height: 44px; padding: 5px 12px;
+  background: transparent; color: var(--w-gold); box-shadow: none;
+}
+
+body[data-page="garden"] { background: var(--w-night); }
+.g-main { box-sizing: border-box; width: min(100%, 760px); margin: 0 auto; padding: 12px clamp(12px, 3vw, 20px) 20px; }
+.g-status { font-size: .9rem; margin-bottom: 8px; }
+.g-status:empty { display: none; }
+.garden-banner { display: block; border-radius: 10px; overflow: hidden; }
+.garden-banner img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 1; object-fit: cover; object-position: center 36%; }
+.g-toolbar { justify-content: space-between; }
+.garden-links { display: flex; justify-content: space-between; gap: 8px; }
+.garden-links a, .garden-walk > a { display: inline-flex; align-items: center; min-height: 44px; color: var(--w-gold); text-underline-offset: 4px; }
+.garden-walk > a { margin-bottom: 2px; }
+[data-garden-guide] :is(.garden-banner, .garden-links),
+[data-garden-walk] #gardenScene { display: none; }
+#gardenRoomArt { margin-inline: 0; border: 1px solid var(--w-frame); border-radius: 10px; overflow: hidden; }
+#gardenRoomArt > .room-stage { width: 100%; max-width: 100%; margin-inline: 0; }
+#gardenRoomArt .room-stage[data-layout="tall"] { height: auto !important; aspect-ratio: 2 / 3; }
+#gardenRoomArt .room-stage[data-layout="wide"] { height: auto !important; aspect-ratio: 3 / 2; }
+
+@media (min-width: 920px) {
+  .g-main { width: min(calc(100% - 48px), 1140px); }
+  .g-scene { gap: 13px; }
+  .garden-banner img { aspect-ratio: 4.8 / 1; object-position: center 42%; }
+  .g-grid { --g-scale: 1; gap: 5px; grid-template-columns: 3rem repeat(var(--g-weeks, 6), minmax(0, 1fr)); padding: 9px; }
+  .g-plot { min-height: 60px; }
+  .g-legend { max-width: none; }
+  .g-legend-list { grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 32px; }
+  .garden-walk { max-width: 1020px; margin-inline: auto; }
+  #gardenRoomArt .room-stage[data-layout="wide"] { max-height: 76svh; }
+}
+
+body[data-page="garden"] { background: var(--w-scene-ground); }
+.g-stage { background: linear-gradient(130deg,var(--w-wood-dark),var(--w-scene-header)); border-color: var(--w-scene-line); }
+.g-plot { background: linear-gradient(165deg,var(--w-wood-dark),var(--w-wood-deep)); border-color: var(--w-scene-line); }
+.g-plot[data-current-week="true"] { background: linear-gradient(165deg,color-mix(in srgb,var(--w-wood) 72%,var(--w-wood-dark)),var(--w-wood-dark)); border-color: var(--w-scene-accent); }
+.g-plot .g-sprite { flex: none; max-inline-size: 100%; }
+.g-week.g-current-week { color: var(--w-scene-accent); font-weight: 760; }
+.g-dialog-stage { color: var(--w-scene-accent); }
+.g-plant-detail .g-dialog h2 { margin-block: 2px 6px; }

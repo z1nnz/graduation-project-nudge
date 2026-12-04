@@ -152,7 +152,7 @@ class _AvatarEditorPageState extends State<AvatarEditorPage> {
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
-    final accentColor = appState.currentIconColor;
+    final accentColor = GamePalette.copper;
     final selectedCategory = categories[selectedCategoryIndex];
     final screen = MediaQuery.sizeOf(context);
     final avatarSize = (screen.shortestSide * .38).clamp(105.0, 180.0);
@@ -264,9 +264,9 @@ class _DressDrawer extends StatelessWidget {
     final primaryText = AppUI.textPrimaryOf(context);
     final secondaryText = AppUI.textSecondaryOf(context);
     final isDark = AppUI.isDark(context);
-    final tileColor = isDark ? const Color(0xFF1F2937) : Colors.white;
+    final tileColor = isDark ? const Color(0xFF3A251C) : Colors.white;
     final mutedColor = isDark
-        ? const Color(0xFF111827).withValues(alpha: 0.82)
+        ? const Color(0xFF2A1A14).withValues(alpha: 0.82)
         : Colors.white.withValues(alpha: 0.74);
 
     final List<int> itemIndexes;
@@ -278,60 +278,62 @@ class _DressDrawer extends StatelessWidget {
 
     return Column(
       children: [
-        SizedBox(
-          height: 72,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            itemCount: categories.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 10),
-            itemBuilder: (context, index) {
-              final category = categories[index];
-              final selected = index == selectedCategoryIndex;
-              return GestureDetector(
-                onTap: () => onCategoryChanged(index),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 160),
-                  width: 66,
-                  padding: const EdgeInsets.symmetric(vertical: 7),
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? accentColor.withValues(alpha: isDark ? 0.18 : 0.12)
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
+        if (categories.length > 1)
+          SizedBox(
+            height: 72,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              itemCount: categories.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 10),
+              itemBuilder: (context, index) {
+                final category = categories[index];
+                final selected = index == selectedCategoryIndex;
+                return GestureDetector(
+                  onTap: () => onCategoryChanged(index),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    width: 66,
+                    padding: const EdgeInsets.symmetric(vertical: 7),
+                    decoration: BoxDecoration(
                       color: selected
-                          ? accentColor.withValues(alpha: 0.42)
+                          ? accentColor.withValues(alpha: isDark ? 0.18 : 0.12)
                           : Colors.transparent,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: selected
+                            ? accentColor.withValues(alpha: 0.42)
+                            : Colors.transparent,
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          category.icon,
+                          color: selected ? accentColor : secondaryText,
+                          size: 24,
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          category.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: selected ? accentColor : secondaryText,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        category.icon,
-                        color: selected ? accentColor : secondaryText,
-                        size: 24,
-                      ),
-                      const SizedBox(height: 5),
-                      Text(
-                        category.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: selected ? accentColor : secondaryText,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
+                );
+              },
+            ),
           ),
-        ),
-        Divider(height: 1, color: Theme.of(context).dividerColor),
+        if (categories.length > 1)
+          Divider(height: 1, color: Theme.of(context).dividerColor),
         Padding(
           padding: const EdgeInsets.fromLTRB(18, 10, 18, 8),
           child: Text(

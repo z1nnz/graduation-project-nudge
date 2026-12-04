@@ -40,11 +40,14 @@
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return result;
     for (const [day, entries] of Object.entries(raw)) {
       if (!days.has(day) || !Array.isArray(entries)) continue;
-      result[day] = entries.filter(id => {
-        if (typeof id !== 'string' || !ids.has(id) || seen.has(id)) return false;
+      const accepted = [];
+      for (const id of entries) {
+        if (accepted.length === 12) break;
+        if (typeof id !== 'string' || !ids.has(id) || seen.has(id)) continue;
         seen.add(id);
-        return true;
-      }).slice(0, 12);
+        accepted.push(id);
+      }
+      result[day] = accepted;
     }
     return result;
   }

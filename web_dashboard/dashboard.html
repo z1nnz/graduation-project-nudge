@@ -8,47 +8,43 @@
     <meta name="theme-color" content="#7c6ae6" />
     <link rel="apple-touch-icon" href="assets/landing/nudge_icon_180.png" />
     <link rel="stylesheet" href="assets/styles.css?v=17" />
-    <link rel="stylesheet" href="assets/world_ui.css?v=3&amp;rev=2&amp;flow=5" />
+    <link rel="stylesheet" href="assets/world_ui.css?v=3&amp;rev=2&amp;flow=6" />
     <link rel="stylesheet" href="assets/scene_room.css?v=4" />
     <link rel="stylesheet" href="assets/game_panel_content.css?v=2" />
     <link rel="stylesheet" href="assets/page_room.css?v=4" />
     <link rel="stylesheet" href="assets/scenes/stage/world_life.css?v=1&amp;rev=2" />
     <link rel="stylesheet" href="assets/quest_board_life.css?v=1&amp;rev=2" />
     <link rel="stylesheet" href="assets/companion_install.css?v=1" />
-    <link rel="stylesheet" href="assets/quest_board.css?v=1" />
-    <link rel="stylesheet" href="assets/section_pages.css?v=7" />
+    <link rel="stylesheet" href="assets/quest_board.css?v=5" />
+    <link rel="stylesheet" href="assets/section_pages.css?v=10" />
   </head>
   <body class="w-page world-page" data-page="home">
     <header class="w-hud"><a data-town-return href="town.html">← 回小鎮</a><h1>委託告示板</h1></header>
     <div class="world-shell">
       <main class="w-main quest-board">
-        <header class="quest-board-heading">
-          <div><span class="quest-board-kicker">THE DAILY QUEST</span><h2>今天，先完成一小步</h2></div>
-          <img class="quest-board-guide" src="assets/town/guide.png" alt="" width="54" height="69" />
-        </header>
         <section class="quest-board-feature" aria-labelledby="dailyActionTitle" aria-live="polite">
           <span class="quest-board-pin" aria-hidden="true"></span>
-          <h3 id="dailyActionTitle">讓今天從一件小事開始</h3>
-          <p id="dailyActionDetail">登入後，夥伴會從你自己的清單整理一個可行動的起點。</p>
+          <h3 id="dailyActionTitle">今天的任務</h3>
+          <p id="dailyActionDetail">登入後就能看到你的任務。</p>
           <div class="quest-board-action-row">
             <a id="dailyActionLink" class="button primary" href="login.html">登入帳號</a>
             <span id="dailyActionStatus" role="status">尚未讀取個人資料</span>
           </div>
-          <details class="quest-board-receipt"><summary>查看雲端確認狀態</summary><p id="dailyActivityFeedback">登入後查看雲端活動確認</p></details>
+          <details class="quest-board-receipt"><summary>同步狀態</summary><p id="dailyActivityFeedback">登入後查看雲端活動確認</p></details>
         </section>
         <section class="quest-board-paths" aria-labelledby="questLinksTitle">
-          <div class="quest-board-section-head"><span>下一站</span><h3 id="questLinksTitle">想從哪裡開始？</h3></div>
+          <div class="quest-board-section-head"><h3 id="questLinksTitle">捷徑</h3></div>
           <div class="quest-board-slips">
-            <a href="planet.html"><span class="quest-board-slip-icon" aria-hidden="true">✦</span><span><strong>今日任務</strong><small>打開任務簿</small></span><span aria-hidden="true">↗</span></a>
-            <a href="weekly-planner.html"><span class="quest-board-slip-icon" aria-hidden="true">▦</span><span><strong>七日規劃</strong><small>安排接下來的小步驟</small></span><span aria-hidden="true">↗</span></a>
-            <a href="focus-desk.html"><span class="quest-board-slip-icon" aria-hidden="true">◷</span><span><strong>專注書桌</strong><small>在 App 開始</small></span><span aria-hidden="true">↗</span></a>
-            <a href="rooms.html"><span class="quest-board-slip-icon" aria-hidden="true">♜</span><span><strong>專注塔</strong><small>和夥伴一起學習</small></span><span aria-hidden="true">↗</span></a>
+            <a href="planet.html"><span class="quest-board-slip-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="assets/town_icons.svg?v=3#clipboard-list"></use></svg></span><span><strong>今日任務</strong><small>打開任務簿</small></span><span aria-hidden="true">↗</span></a>
+            <a href="weekly-planner.html"><span class="quest-board-slip-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="assets/town_icons.svg?v=3#calendar"></use></svg></span><span><strong>七日規劃</strong><small>排接下來一週</small></span><span aria-hidden="true">↗</span></a>
+            <a href="focus-desk.html"><span class="quest-board-slip-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="assets/town_icons.svg?v=3#clock"></use></svg></span><span><strong>專注書桌</strong><small>在 App 開始</small></span><span aria-hidden="true">↗</span></a>
+            <a href="rooms.html"><span class="quest-board-slip-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="assets/town_icons.svg?v=3#users"></use></svg></span><span><strong>專注塔</strong><small>和夥伴一起學習</small></span><span aria-hidden="true">↗</span></a>
           </div>
         </section>
         <section class="quest-board-more" aria-label="其他設施與使用說明">
           <div class="quest-board-more-inner">
             <nav aria-label="小鎮其他去處">
-              <h3>其他去處</h3>
+
               <div class="quest-board-more-links">
                 <a href="profile.html">夥伴名片</a><a href="operations.html">雜貨店</a><a href="planet.html">天文台</a>
                 <a href="friend.html">好友</a><a href="guardian.html">家庭庭院</a><a href="groups.html">團體會館</a>
@@ -66,7 +62,7 @@
                 <p>查看個人資料時需要連線。</p>
               </div>
             </section>
-            <section aria-label="智慧助理"><h3>需要協助？</h3><div id="questBoardAssistant"></div></section>
+            <section id="questBoardAssistant" aria-label="小鎮助手"></section>
           </div>
         </section>
       </main>
@@ -76,35 +72,16 @@
     <script src="assets/daily_next_action.js?v=2"></script>
     <script src="assets/town_routes.js?v=7"></script>
     <script src="assets/town_return.js?v=2"></script>
-    <script src="assets/app.js?v=32"></script>
-    <script>
-      window.addEventListener('DOMContentLoaded', () => {
-        const assistant = document.querySelector('.ai-navigator');
-        const slot = document.getElementById('questBoardAssistant');
-        if (assistant && slot) slot.appendChild(assistant);
-        const orb = document.getElementById('aiOrb');
-        if (!orb) return;
-        orb.setAttribute('role', 'button');
-        orb.setAttribute('tabindex', '0');
-        orb.setAttribute('aria-label', '開啟智慧助理');
-        orb.addEventListener('keydown', event => {
-          if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            orb.click();
-          }
-        });
-      });
-    </script>
+    <script src="assets/app.js?v=35"></script>
       <script src="assets/sprite_player.js?v=1"></script>
     <script src="assets/npc_dialog.js?v=1"></script>
     <script src="assets/scene_room.js?v=6&amp;inline=1&amp;framing=4"></script>
-    <script src="assets/page_rooms_home.js?v=2&amp;inline=1"></script>
-    <script src="assets/section_pages.js?v=5"></script>
-    <script src="assets/page_room.js?v=7"></script>
+    <script src="assets/page_rooms_home.js?v=3&amp;inline=1"></script>
+    <script src="assets/section_pages.js?v=6"></script>
+    <script src="assets/page_room.js?v=8"></script>
     <script src="assets/avatar_layers.js?v=1&amp;rev=2"></script>
     <script src="assets/scenes/stage/world_life_core.js?v=1"></script>
     <script src="assets/scenes/stage/world_life.js?v=1&amp;rev=2"></script>
-    <script src="assets/quest_board_life.js?v=1&amp;rev=2"></script>
-      <script src="assets/game_sfx.js?v=1"></script>
+    <script src="assets/quest_board_life.js?v=3"></script>
 </body>
 </html>

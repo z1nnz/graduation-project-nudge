@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nudge/screens/coin_wallet_page.dart';
-import 'package:nudge/widgets/world_life.dart';
 
 Future<void> _pump(
   WidgetTester tester,
@@ -24,18 +23,20 @@ Future<void> _pump(
 
 void main() {
   for (final size in const [Size(390, 844), Size(1280, 800)]) {
-    testWidgets('the cash box shows the balance as a pile on ${size.width}px', (
-      tester,
-    ) async {
-      await _pump(
-        tester,
-        const CashBoxScene(coins: 320, todayEarned: 6, dailyLimit: 15),
-        size: size,
-      );
-      expect(find.byKey(const Key('wallet-cashbox')), findsOneWidget);
-      expect(find.text('320 枚 · 今天 +6／15'), findsOneWidget);
-      expect(find.bySemanticsLabel(RegExp('錢箱裡有 320 枚')), findsOneWidget);
-    });
+    testWidgets(
+      'the wallet shows balance and daily earnings on ${size.width}px',
+      (tester) async {
+        await _pump(
+          tester,
+          const CashBoxScene(coins: 320, todayEarned: 6, dailyLimit: 15),
+          size: size,
+        );
+        expect(find.byKey(const Key('wallet-cashbox')), findsOneWidget);
+        expect(find.text('320 枚'), findsOneWidget);
+        expect(find.text('今日獲得 6／15 枚'), findsOneWidget);
+        expect(find.bySemanticsLabel('今日自律幣'), findsOneWidget);
+      },
+    );
   }
 
   testWidgets('the ledger writes one line per day, newest first', (
@@ -51,15 +52,16 @@ void main() {
     expect(find.textContaining('還沒有入帳'), findsOneWidget);
   });
 
-  testWidgets('reduced motion: coins stop falling', (tester) async {
+  testWidgets('the wallet renders its earnings without animation', (
+    tester,
+  ) async {
     await _pump(
       tester,
       const CashBoxScene(coins: 10, todayEarned: 3, dailyLimit: 15),
       still: true,
     );
     await tester.pump(const Duration(seconds: 1));
-    final clock = tester.state(find.byType(WorldClock));
-    expect(clock, isNotNull);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
     expect(tester.hasRunningAnimations, isFalse);
   });
 }

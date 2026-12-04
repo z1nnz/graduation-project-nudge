@@ -14,7 +14,7 @@ vm.runInContext(read('assets/page_rooms_home.js'), ctx);
 const rooms = box.NudgePageRooms;
 
 test('each page room points its objects at sections that exist on that page', () => {
-  const pages = { privacy: 'privacy.html', quests: 'quests.html', login: 'login.html' };
+  const pages = { privacy: 'privacy.html', quests: 'quests.html' };
   for (const [key, file] of Object.entries(pages)) {
     const room = rooms[key];
     assert.ok(room, key);

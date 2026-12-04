@@ -1,13 +1,13 @@
-:is(#friendDetailView, body[data-page="profile"]) .profile-container .fb-cover-banner {
+body[data-page="profile"] .profile-container .fb-cover-banner {
   height: clamp(92px, 15vw, 172px);
   background: url("scenes/town_plaza/plaza.webp") center 40% / cover;
 }
 
-:is(#friendDetailView, body[data-page="profile"]) .profile-container .fb-cover-banner .glowing-orb, :is(#friendDetailView, body[data-page="profile"]) .profile-container .fb-cover-banner::before {
+body[data-page="profile"] .profile-container .fb-cover-banner .glowing-orb, body[data-page="profile"] .profile-container .fb-cover-banner::before {
   display: none;
 }
 
-:is(#friendDetailView, body[data-page="profile"]) .profile-container .fb-profile-header-bar {
+body[data-page="profile"] .profile-container .fb-profile-header-bar {
   padding: 14px 18px;
   gap: 12px;
   align-items: center;
@@ -15,8 +15,8 @@
   color: var(--w-ink-dark);
 }
 
-:is(#friendDetailView, body[data-page="profile"]) .profile-container .fb-profile-avatar-wrapper { margin: -28px 0 0; }
-:is(#friendDetailView, body[data-page="profile"]) .profile-container .fb-avatar {
+body[data-page="profile"] .profile-container .fb-profile-avatar-wrapper { margin: -28px 0 0; }
+body[data-page="profile"] .profile-container .fb-avatar {
   width: 80px;
   height: 80px;
   border: 3px solid var(--w-frame);
@@ -24,10 +24,10 @@
   font-size: 36px;
 }
 
-:is(#friendDetailView, body[data-page="profile"]) .profile-container .fb-profile-name { color: var(--w-ink-dark); overflow-wrap: anywhere; }
-:is(#friendDetailView, body[data-page="profile"]) .profile-container .fb-profile-signature { color: var(--w-ink-soft); font-style: normal; }
-:is(#friendDetailView, body[data-page="profile"]) .profile-container .fb-profile-subnav { padding: 0 8px; flex-wrap: wrap; }
-:is(#friendDetailView, body[data-page="profile"]) .profile-container .fb-profile-subnav a { padding: 10px 12px; min-height: 44px; align-content: center; }
+body[data-page="profile"] .profile-container .fb-profile-name { color: var(--w-ink-dark); overflow-wrap: anywhere; }
+body[data-page="profile"] .profile-container .fb-profile-signature { color: var(--w-ink-soft); font-style: normal; }
+body[data-page="profile"] .profile-container .fb-profile-subnav { padding: 0 8px; flex-wrap: wrap; }
+body[data-page="profile"] .profile-container .fb-profile-subnav a { padding: 10px 12px; min-height: 44px; align-content: center; }
 
 #friendDetailBody { padding-inline: 0; }
 #friendDetailView .fb-profile-header-bar { flex-direction: row; flex-wrap: wrap; text-align: start; }
@@ -36,3 +36,74 @@
 #friendDetailView .fb-profile-actions { justify-content: start; margin: 0; }
 #friendDetailView .fb-profile-subnav { padding-inline: 8px; }
 #friendDetailView .fb-profile-subnav a { padding: 10px 12px; }
+
+[data-section-view="posts"] #profilePosts { width: 100%; max-width: 640px; margin: 0 auto; min-width: 0; }
+[data-section-view="posts"] .fb-profile-body { display: block; }
+#profilePosts .fb-create-post-input { color: #382731; background: #f7e6c8; font: inherit; text-align: start; min-height: 44px; }
+#profilePosts :is(.fb-post-card, .fb-create-post-card) {
+  color: #fff1dc; background: #332630; border: 1px solid #946b52; border-radius: 12px;
+}
+#profilePosts .fb-post-content { white-space: pre-wrap; overflow-wrap: anywhere; }
+#profilePosts .fb-post-time { color: #dfc6ac; }
+
+#profilePosts .fb-post-dropdown-container { position: relative; }
+#profilePosts .fb-post-menu-toggle,
+#profilePosts .fb-post-dropdown-item {
+  min-height: 44px; padding: 7px 12px; border: 1px solid #8b6851;
+  border-radius: 6px; background: #443138; color: #fff0d8; font: inherit; cursor: pointer;
+}
+#profilePosts .fb-post-dropdown-menu {
+  position: absolute; right: 0; z-index: 3; display: none; min-width: 95px; padding: 4px;
+  background: #39262f; border: 1px solid #8b6851; border-radius: 8px;
+}
+#profilePosts .fb-post-dropdown-menu.show { display: grid; gap: 4px; }
+#profilePosts .fb-post-dropdown-item.delete { color: #ffd0c8; }
+
+body[data-page="profile"] .post-modal-overlay {
+  position: fixed; inset: 0; z-index: 1100; display: none;
+  align-items: end; justify-items: center; padding: 16px 14px max(16px, env(safe-area-inset-bottom));
+  background: #211620bb;
+}
+body[data-page="profile"] .post-modal-overlay.show { display: grid; }
+.post-modal-box {
+  width: min(100%, 540px); max-height: calc(100dvh - 32px); overflow: auto;
+  padding: 18px; border: 1px solid #a57e64; border-radius: 12px;
+  background: #fff1d9; color: #31242b;
+}
+.post-modal-title { margin-block-end: 12px; font-size: 1.15rem; font-weight: 700; }
+.post-modal-textarea {
+  box-sizing: border-box; width: 100%; min-height: 96px; padding: 10px;
+  border: 1px solid #977459; border-radius: 7px; resize: vertical;
+  color: #31242b; background: #fffbf3; font: inherit;
+}
+.post-modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.post-modal-btn { min-height: 44px; padding: 7px 15px; border: 1px solid #947255; border-radius: 7px; color: #36222a; background: #f8e7c8; font: inherit; cursor: pointer; }
+.post-modal-btn.submit { background: #e9bb76; }
+@media (min-width: 650px) { body[data-page="profile"] .post-modal-overlay { align-items: center; } }
+
+body[data-page="profile"] .profile-container .fb-cover-banner {
+  height: clamp(106px, 25vw, 178px);
+  background: linear-gradient(0deg, #2b1d2b62, transparent 65%),
+    url("scenes/social_world/cabin_wide.webp") center 44% / cover #3c2838 !important;
+}
+
+body[data-page="profile"][data-section-view] .section-page-header {
+  min-height: 0;
+  background: transparent;
+  padding-block: 3px 12px;
+  border-bottom: 1px solid #a77c63;
+}
+body[data-page="profile"][data-section-view] .section-page-header::before,
+body[data-page="profile"][data-section-view] .section-page-header::after { display: none; }
+body[data-page="profile"][data-section-view="card"] .fb-profile-body { display: block; }
+body[data-page="profile"][data-section-view="shelf"] .profile-extras:not([open]) > #profileGrowthTracks { display: block; }
+body[data-page="profile"][data-section-view="shelf"] .profile-extras > summary { display: none; }
+.profile-extras summary { color: #ffe1b0; display: list-item; cursor: pointer; min-height: 44px; padding: 10px 0; }
+
+body.world-page[data-page="profile"][data-section-view="card"] .fb-profile-actions .button { width: auto; min-height: 44px; }
+
+@media (min-width: 920px) {
+  body[data-page="profile"] .profile-container { max-width: 980px; margin-inline: auto; }
+  body[data-page="profile"] .profile-container .fb-cover-banner { height: clamp(150px, 20vw, 248px); }
+  #profilePosts { max-width: 720px; }
+}

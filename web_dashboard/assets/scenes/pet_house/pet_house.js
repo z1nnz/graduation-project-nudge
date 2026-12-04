@@ -172,7 +172,6 @@
     }
     function choose(species) {
       choice = Pets.saveChoice(species);
-      root.NudgeSfx?.play('heart');
       const p = pets[species];
       p.player.play('happy', { onEnd: () => p.player.play('idle') });
       life?.emote(p.node, 'heart');
@@ -194,7 +193,6 @@
       const p = pets[choice.species];
       p.player.play('cuddle');
       life?.emote(p.node, 'heart');
-      root.NudgeSfx?.play('heart');
       root.setTimeout(() => p.player.play('sleep'), 3200);
     }
     for (const [id, p] of Object.entries(pets)) {
