@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../models/avatar_profile.dart';
 import '../models/friend_request.dart';
@@ -158,8 +159,8 @@ class _AddFriendPageState extends State<AddFriendPage> {
                 context,
                 MaterialPageRoute(
                   builder: (context) => Scaffold(
-                    appBar: AppBar(title: const Text('掃描好友 QR Code')),
-                    body: MobileScanner(
+                    appBar: AppBar(title: const Text('掃描好友 QR 碼')),
+                    body: FriendQrScanner(
                       onDetect: (capture) {
                         if (scanned || !context.mounted) return;
                         final code = capture.barcodes
@@ -344,6 +345,95 @@ class _HeroActionButton extends StatelessWidget {
   }
 }
 
+/// The camera view, with a way back in when the camera cannot be opened.
+class FriendQrScanner extends StatefulWidget {
+  const FriendQrScanner({super.key, required this.onDetect});
+
+  final void Function(BarcodeCapture capture) onDetect;
+
+  @override
+  State<FriendQrScanner> createState() => _FriendQrScannerState();
+}
+
+class _FriendQrScannerState extends State<FriendQrScanner> {
+  int _attempt = 0;
+
+  @override
+  Widget build(BuildContext context) => MobileScanner(
+    key: ValueKey(_attempt),
+    onDetect: widget.onDetect,
+    errorBuilder: (context, error) => CameraProblem(
+      denied: error.errorCode == MobileScannerErrorCode.permissionDenied,
+      onRetry: () => setState(() => _attempt++),
+    ),
+  );
+}
+
+class CameraProblem extends StatelessWidget {
+  const CameraProblem({super.key, required this.denied, required this.onRetry});
+
+  final bool denied;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final openSettings =
+        denied && Theme.of(context).platform == TargetPlatform.iOS;
+    return ColoredBox(
+      color: AppUI.scaffoldBackgroundOf(context),
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.no_photography_outlined,
+                size: 56,
+                color: AppUI.textSecondaryOf(context),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                denied ? '還不能使用相機' : '相機打不開',
+                style: TextStyle(
+                  color: AppUI.textPrimaryOf(context),
+                  fontSize: 20,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                denied
+                    ? '掃描 QR 碼需要相機。請到手機的「設定」找到 Nudge，把「相機」打開，再回來按重試。'
+                    : '請關掉正在使用相機的其他 App，再按重試。',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: AppUI.textSecondaryOf(context),
+                  fontSize: 15,
+                  height: 1.6,
+                ),
+              ),
+              const SizedBox(height: 20),
+              if (openSettings) ...[
+                FilledButton(
+                  onPressed: () => launchUrl(Uri.parse('app-settings:')),
+                  child: const Text('前往設定'),
+                ),
+                const SizedBox(height: 8),
+              ],
+              OutlinedButton(onPressed: onRetry, child: const Text('重試')),
+              TextButton(
+                onPressed: () => Navigator.maybePop(context),
+                child: const Text('改用 ID 加好友'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _SearchByIdCard extends StatelessWidget {
   final TextEditingController controller;
   final SocialFriendProfile? candidate;
@@ -397,6 +487,9 @@ class _SearchByIdCard extends StatelessWidget {
           TextField(
             controller: controller,
             textCapitalization: TextCapitalization.characters,
+            textInputAction: TextInputAction.search,
+            // Keeps the search button above the keyboard.
+            scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 110),
             decoration: InputDecoration(
               hintText: '例如 NDG-MINA01',
               prefixIcon: const Icon(Icons.badge_outlined),

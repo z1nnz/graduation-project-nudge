@@ -3115,7 +3115,7 @@ class AppState extends ChangeNotifier {
     if (task.taskType != TaskType.deadline) return true;
     if (task.dueDate == null) return false;
 
-    final now = DateTime.now();
+    final now = _logicalNow();
     final today = DateTime(now.year, now.month, now.day);
     final due = DateTime(
       task.dueDate!.year,
@@ -3139,7 +3139,7 @@ class AppState extends ChangeNotifier {
       return '已到驗收日，完成可獲得 +$availableReward 自律幣（本月剩 $monthlyRemaining）';
     }
 
-    final now = DateTime.now();
+    final now = _logicalNow();
     final today = DateTime(now.year, now.month, now.day);
     final due = DateTime(
       task.dueDate!.year,
@@ -3294,7 +3294,7 @@ class AppState extends ChangeNotifier {
         if (task.taskType != TaskType.deadline || task.dueDate == null) {
           return false;
         }
-        final now = DateTime.now();
+        final now = _logicalNow();
         final today = DateTime(now.year, now.month, now.day);
         final due = DateTime(
           task.dueDate!.year,
@@ -4057,7 +4057,7 @@ class AppState extends ChangeNotifier {
     final dueDate = _readTaskDueDate(task);
     if (dueDate == null) return false;
 
-    final now = DateTime.now();
+    final now = _logicalNow();
     final today = DateTime(now.year, now.month, now.day);
     final due = DateTime(dueDate.year, dueDate.month, dueDate.day);
     return !today.isBefore(due);

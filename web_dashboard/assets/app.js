@@ -9696,6 +9696,11 @@ function renderWebProfilePage(data, isFriend, friendUid) {
     const activeUserId = localStorage.getItem("nudgeActiveDemoUserId") || "an_nudge";
     const profileUserId = new URLSearchParams(window.location.search).get('userId') || new URLSearchParams(window.location.search).get('id') || activeUserId;
     const isOwner = (activeUserId === profileUserId);
+    const signedInOwner = isOwner && typeof firebase !== "undefined" && Boolean(firebase.auth?.().currentUser);
+    const iconIndex = data.avatarProfile?.avatarIconIndex;
+    const profileFace = Number.isInteger(iconIndex)
+      ? `<img src="assets/avatar/icons/icon_${iconIndex}.png" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" />`
+      : escapeHtml(nickname.substring(0, 1).toUpperCase());
 
     let allPosts = [];
 
@@ -9757,9 +9762,9 @@ function renderWebProfilePage(data, isFriend, friendUid) {
 
     function getSummaryText(summary) {
       const score = summary.disciplineScore || 0;
-      if (score >= 90) return `今天自律狀態爆表！達成了 ${score} 的高分！特別是完成了所有核心挑戰，感覺充滿能量！ 🚀✨`;
-      if (score >= 75) return `今天的自律進度很穩定，得分為 ${score}。番茄鐘專注與健康運動都有乖乖執行，繼續保持這個節奏！ 💪`;
-      return `今天自律得分為 ${score}。雖然有些項目稍微落後，但沒關係，自律是個長跑，明天再接再厲！ 🌟`;
+      if (score >= 90) return `這天的自律分數是 ${score} 分，幾乎都做到了！`;
+      if (score >= 75) return `這天的自律分數是 ${score} 分，步調很穩定。`;
+      return `這天的自律分數是 ${score} 分，有些事留到之後再做也沒關係。`;
     }
 
     if (allPosts.length > 0) {
@@ -9780,17 +9785,18 @@ function renderWebProfilePage(data, isFriend, friendUid) {
         if (post.comments.length > 0) {
           commentsHtml = `<div class="fb-post-comments-section">`;
           post.comments.forEach((c, cIndex) => {
-            const avatarChar = c.author ? c.author.substring(0, 1).toUpperCase() : '👤';
+            // Only the owner can comment on a private post; older ones were stored as 訪客.
+            const author = signedInOwner && c.author === "訪客" ? nickname : c.author;
             const activeUserName = localStorage.getItem("nudgeActiveDemoUserName") || "訪客";
             const canDeleteComment = isOwner || c.author === activeUserName;
             const deleteBtnHtml = canDeleteComment ? `<div style="font-size: 12px; color: var(--muted); cursor: pointer; margin-left: auto; align-self: flex-start; padding: 4px;" onclick="window.deleteComment(${jsStringArg(post.id)}, ${post.isWelcome === true}, ${post.isCustom === true}, ${cIndex})">✕</div>` : '';
 
             commentsHtml += `
               <div class="fb-post-comment-item">
-                <div class="fb-post-comment-avatar" style="background: var(--page-accent, #7c6ae6)">${escapeHtml(avatarChar)}</div>
+                <div class="fb-mini-avatar" style="background: ${accentColor};">${author === nickname ? profileFace : escapeHtml((author || "友").substring(0, 1).toUpperCase())}</div>
                 <div class="fb-post-comment-content" style="display: flex; gap: 8px;">
                   <div style="flex-grow: 1;">
-                    <div class="fb-post-comment-author">${escapeHtml(c.author)}</div>
+                    <div class="fb-post-comment-author">${escapeHtml(author)}</div>
                     <div class="fb-post-comment-text">${escapeHtml(c.text)}</div>
                   </div>
                   ${deleteBtnHtml}
@@ -9813,17 +9819,16 @@ function renderWebProfilePage(data, isFriend, friendUid) {
           </div>
         ` : ``;
 
-        const hasLiked = post.likedBy.includes(activeUserId === profileUserId ? (localStorage.getItem("nudgeActiveDemoUserName") || "訪客") : "訪客"); // Wait, activeUserName is what's used
         const activeUserName = localStorage.getItem("nudgeActiveDemoUserName") || "訪客";
-        const isLiked = post.likedBy.includes(activeUserName);
-        const likeBtnStyle = isLiked ? 'color: var(--page-accent, #a855f7); font-weight: bold; background: rgba(168, 85, 247, 0.1);' : '';
+        const isLiked = signedInOwner ? post.likedBy.length > 0 : post.likedBy.includes(activeUserName);
+        const likeBtnStyle = isLiked ? 'color: #ffd27a; font-weight: bold; background: rgba(255, 210, 122, 0.14);' : '';
         const likeBtnText = isLiked ? '👍 已讚' : '👍 讚';
 
         postsHtml += `
           <article class="fb-post-card">
             <div class="fb-post-header">
               <div class="fb-post-author-info">
-                <div class="fb-mini-avatar" style="background: ${accentColor};">${escapeHtml(nickname.substring(0, 1).toUpperCase())}</div>
+                <div class="fb-mini-avatar" style="background: ${accentColor};">${profileFace}</div>
                 <div>
                   <div style="display: flex; align-items: center; gap: 8px;">
                     <span class="fb-post-author-name">${escapeHtml(nickname)}</span>
@@ -9838,7 +9843,7 @@ function renderWebProfilePage(data, isFriend, friendUid) {
             ${metricsHtml}
             <div class="fb-post-feedback-summary">
               <span>👍 ${Number(post.likes) || 0} 人按讚</span>
-              <span>${post.comments.length} 則留言 • 0 次分享</span>
+              <span>${post.comments.length} 則留言</span>
             </div>
             <div class="fb-post-feedback-actions">
               <button class="fb-post-action-btn" style="${likeBtnStyle}" onclick="window.toggleLikePost(${postIdArg}, ${postFlags})">${likeBtnText}</button>

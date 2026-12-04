@@ -20,6 +20,10 @@ function getProfileUserId() {
 }
 
 function getActiveUserName() {
+  // Signed in: the person's own nickname, as shown on their card.
+  if (typeof firebase !== 'undefined' && firebase.auth?.().currentUser) {
+    return document.getElementById('profileMainName')?.textContent.trim() || '我';
+  }
   return localStorage.getItem('nudgeActiveDemoUserName') || '訪客';
 }
 
@@ -148,10 +152,8 @@ window.toggleLikePost = async function(id, isWelcome, isCustom) {
   const activeUserName = getActiveUserName();
   try {
     const patch = await mutateProfilePost(profileId, id, isWelcome, isCustom, post => {
-      const likedBy = [...(post.likedBy || [])];
-      const index = likedBy.indexOf(activeUserName);
-      if (index === -1) likedBy.push(activeUserName);
-      else likedBy.splice(index, 1);
+      // Only the owner can act here; older likes were stored as 訪客 or under a former nickname.
+      const likedBy = (post.likedBy || []).length ? [] : [activeUserName];
       return { likedBy, likes: likedBy.length };
     });
     toast(patch.likedBy.includes(activeUserName) ? '已按讚動態' : '已取消按讚');
