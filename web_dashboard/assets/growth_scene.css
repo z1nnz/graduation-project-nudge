@@ -65,6 +65,8 @@ button{background:linear-gradient(#705137,#493124);border-color:#c19453;box-shad
 button:hover{background:#795331}button:active{transform:translateY(1px);box-shadow:0 1px #160e17}
 button:disabled{box-shadow:none}
 details{border-radius:6px;padding:8px 12px;background:#1c1822}
+/* Long source ids (activity_sessions/<id>) wrap inside the card on phones. */
+.museum-timeline details{overflow-wrap:anywhere}
 summary{cursor:pointer;min-height:36px;color:#f1cc8b}
 .museum-footer{border-top:2px solid #715235;padding-top:28px}
 [hidden]{display:none!important}
