@@ -126,8 +126,6 @@ void main() {
       final score = '${summary.disciplineScore} 分';
 
       await open(tester, state, const DailyRecordsPage());
-      await tester.tap(find.text('翻開每日紀錄'));
-      await tester.pumpAndSettle();
       final rowDate = find.text(summary.date);
       await tester.scrollUntilVisible(rowDate, 160);
       await tester.tap(rowDate);
@@ -151,8 +149,6 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
 
       await open(tester, state, const CalendarPage());
-      await tester.tap(find.text('翻開月份手札'));
-      await tester.pumpAndSettle();
       final day = find.byKey(ValueKey('journal-day-${summary.date}'));
       await tester.scrollUntilVisible(
         day,
@@ -169,8 +165,6 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
 
       await open(tester, state, const StatisticsPage());
-      await tester.tap(find.text('翻開統計書'));
-      await tester.pumpAndSettle();
       final reasons = find.text('為什麼分數低');
       await tester.scrollUntilVisible(
         reasons,

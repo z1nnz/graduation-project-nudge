@@ -788,18 +788,17 @@ class _ImmersiveHomeState extends State<ImmersiveHome>
         h * box.height,
       );
 
-  /// The wall clock, futon and pet behind the companion.
+  /// The wall clock and the pet beside the companion. Asleep, the companion
+  /// hugs its pillow on the rug, so there is no separate bed.
   List<Widget> _cabinLife(Rect box, Offset feet, double charHeight) {
-    final hour = _hour;
-    final bedtime =
-        hour >= 21 || hour < 6.5 || _brain.pose == CompanionPose.sleep;
-    Widget pixel(String asset, String key) => Image.asset(
-      asset,
-      key: Key(key),
-      fit: BoxFit.fill,
-      filterQuality: FilterQuality.none,
-      errorBuilder: (_, _, _) => const SizedBox.shrink(),
-    );
+    // The pet stands about half as tall as the companion, right beside it, and
+    // moves to the other side when the wall is in the way.
+    final petScale = math.max(2.0, (charHeight / 48).roundToDouble());
+    final petSize = petFrame * petScale;
+    final beside = feet.dx + charHeight * 0.24;
+    final petLeft = beside + petSize <= box.right
+        ? beside
+        : feet.dx - charHeight * 0.24 - petSize;
     return [
       Positioned.fromRect(
         rect: _roomRect(box, 0.455, 0.262, 0.09, 0.05),
@@ -813,36 +812,16 @@ class _ImmersiveHomeState extends State<ImmersiveHome>
           ),
         ),
       ),
-      if (bedtime)
-        Positioned.fromRect(
-          rect: _roomRect(box, 0.29, 0.69, 0.42, 0.06),
-          child: IgnorePointer(
-            child: pixel(
-              'assets/scenes/cabin/futon_open.png',
-              'cabin-futon-open',
-            ),
-          ),
-        )
-      else
-        Positioned.fromRect(
-          rect: _roomRect(box, 0.72, 0.6, 0.15, 0.07),
-          child: IgnorePointer(
-            child: pixel(
-              'assets/scenes/cabin/futon_folded.png',
-              'cabin-futon-folded',
-            ),
-          ),
-        ),
       if (_pet case final pet?)
         Positioned(
-          left: feet.dx + charHeight * 0.18,
-          top: feet.dy - charHeight * 0.32,
+          left: petLeft,
+          top: feet.dy - petSize * 0.94,
           child: IgnorePointer(
             child: PetSprite(
               key: const Key('cabin-pet'),
               species: pet,
               stage: _petStage,
-              scale: math.max(1, (charHeight / 70).roundToDouble()),
+              scale: petScale,
               animation: switch (_brain.pose) {
                 CompanionPose.walk =>
                   _brain.facingLeft
@@ -858,27 +837,11 @@ class _ImmersiveHomeState extends State<ImmersiveHome>
     ];
   }
 
-  /// In front of the companion: the blanket, night light and the near layer.
+  /// In front of the companion: night light and the near layer.
   List<Widget> _cabinFront(Rect box, Offset feet, double charHeight) {
     final hour = _hour;
     final dark = (1 - worldDaylight(hour)) * (_lampOff ? 0.0 : 0.16);
     return [
-      if (_brain.pose == CompanionPose.sleep)
-        Positioned(
-          left: feet.dx - charHeight * 0.45,
-          top: feet.dy - charHeight * 0.22,
-          width: charHeight * 0.75,
-          height: charHeight * 0.26,
-          child: IgnorePointer(
-            child: Image.asset(
-              'assets/scenes/cabin/blanket.png',
-              key: const Key('cabin-blanket'),
-              fit: BoxFit.fill,
-              filterQuality: FilterQuality.none,
-              errorBuilder: (_, _, _) => const SizedBox.shrink(),
-            ),
-          ),
-        ),
       if (dark > 0)
         Positioned.fromRect(
           rect: box,

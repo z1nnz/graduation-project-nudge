@@ -4934,7 +4934,12 @@ function initializeFirebaseWeb() {
                 resetWebProfileSession(user.uid);
                 const cachedProfile = readProfileDisplayCache(user.uid);
                 if (cachedProfile) {
-                  updateSidebarProfile(cachedProfile);
+                  // Never block sign-in on the cached card: the role module loads on its own.
+                  loadRelationshipCapabilities()
+                    .then(() => {
+                      if (auth.currentUser?.uid === user.uid && !currentWebUserData) updateSidebarProfile(cachedProfile);
+                    })
+                    .catch(error => console.warn("Cached profile skipped:", error.message));
                   renderCachedOperationsCoins(cachedProfile.disciplineCoins);
                 } else {
                   clearProfileDisplayCaches();
@@ -5896,6 +5901,61 @@ function showGroupRequiredBanner() {
   main.insertAdjacentElement("beforeend", banner);
 }
 
+// A family link joins one parent and one child, so the page asks which one you are.
+function renderFamilyRoleChoice(userRole) {
+  const form = document.getElementById("webBindingForm");
+  if (!form) return;
+  let choice = document.getElementById("webFamilyRoleChoice");
+  if (!choice) {
+    choice = document.createElement("fieldset");
+    choice.id = "webFamilyRoleChoice";
+    choice.className = "family-role-choice";
+    const legend = document.createElement("legend");
+    legend.textContent = "先選你在家裡的身分";
+    choice.append(legend);
+    for (const [role, label] of [["guardian", "我是家長"], ["child", "我是孩子"]]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "button";
+      button.dataset.familyRole = role;
+      button.textContent = label;
+      button.addEventListener("click", () => saveFamilyRole(role, choice));
+      choice.append(button);
+    }
+    const hint = document.createElement("p");
+    hint.textContent = "連結需要一位家長和一位孩子；對方也要先選好自己的身分。";
+    choice.append(hint);
+    form.before(choice);
+  }
+  const chosen = ["guardian", "child"].includes(userRole);
+  for (const button of choice.querySelectorAll("button")) {
+    button.setAttribute("aria-pressed", String(button.dataset.familyRole === userRole));
+  }
+  const send = document.getElementById("webRelativeBindBtn");
+  if (send) send.disabled = !chosen;
+}
+
+async function saveFamilyRole(role, choice) {
+  const user = firebase.auth().currentUser;
+  if (!user || !db) return;
+  const buttons = [...choice.querySelectorAll("button")];
+  buttons.forEach(button => { button.disabled = true; });
+  try {
+    await db.collection("users").doc(user.uid).update({
+      userRole: role,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+    });
+    await syncWebPublicProfile(user.uid, { ...(currentWebUserData || {}), userRole: role });
+    renderFamilyRoleChoice(role);
+    toast(role === "guardian" ? "已設為家長，可以邀請孩子了" : "已設為孩子，可以邀請家長了");
+  } catch (error) {
+    console.error("Family role update failed:", error);
+    toast("身分沒有存成功，請再試一次");
+  } finally {
+    buttons.forEach(button => { button.disabled = false; });
+  }
+}
+
 function checkPagePermissions(data) {
   const userRole = data.userRole || "personal";
   const capabilities = resolveWebCapabilities(data);
@@ -5989,6 +6049,7 @@ function checkPagePermissions(data) {
         if (descNode) {
           descNode.innerHTML = `🛡️ 當前身分：<strong style="color: #10b981;">${getRoleLabel(userRole)}</strong><br><br>您還未與家人進行親屬綁定。請在下方輸入對方的 Nudge ID 發送申請，或在列表處理待同意的申請。連結後即可查看對方專注、睡眠與健康數據。`;
         }
+        renderFamilyRoleChoice(userRole);
       } else {
         const isOverviewPage = window.location.pathname.endsWith("guardian.html") || window.location.pathname.endsWith("guardian");
         if (isOverviewPage) {
@@ -6699,7 +6760,9 @@ function sendWebGuardianRequest(targetNudgeId) {
           receiverRole,
         });
       } catch (error) {
-        toast("家庭連結必須由一個家長帳號與一個孩子帳號組成");
+        toast(myRole === receiverRole
+          ? "你們兩位選了同一種身分，連結需要一位家長和一位孩子"
+          : "對方還沒選身分，請他先到「親屬帳號連結」選家長或孩子");
         return;
       }
 

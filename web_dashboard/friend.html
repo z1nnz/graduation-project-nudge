@@ -7,13 +7,13 @@
     <link rel="stylesheet" href="assets/styles.css" />
     <link rel="stylesheet" href="assets/social_scene.css?v=1" />
     <link rel="stylesheet" href="assets/plaza_scene.css?v=2" />
-    <link rel="stylesheet" href="assets/world_ui.css?v=3&amp;rev=2&amp;sections=1&amp;flow=6" />
+    <link rel="stylesheet" href="assets/world_ui.css?v=4&amp;rev=2&amp;sections=1&amp;flow=6" />
     <link rel="stylesheet" href="assets/presence.css?v=1" />
     <link rel="stylesheet" href="assets/scene_room.css?v=5&amp;inline=1" />
     <link rel="stylesheet" href="assets/game_panel_content.css?v=2" />
     <link rel="stylesheet" href="assets/scenes/social_world/living_room.css?v=1" />
 
-    <link rel="stylesheet" href="assets/section_pages.css?v=11" />
+    <link rel="stylesheet" href="assets/section_pages.css?v=12" />
     <link rel="stylesheet" href="assets/friends.css?v=5" />
   </head>
   <body class="w-page world-page" data-page="friend" data-social-facility="plaza" data-living-room="friend">
@@ -229,10 +229,10 @@
               }
             }
 
-            renderRequestsList(pendingRequestsList, outgoingRequestsList);
+            renderFriendRequestsList(pendingRequestsList, outgoingRequestsList);
           }, (err) => {
             console.error("Incoming requests listener error:", err);
-            renderRequestsList(pendingRequestsList, outgoingRequestsList);
+            renderFriendRequestsList(pendingRequestsList, outgoingRequestsList);
             toast("無法讀取收到的申請：" + err.message);
           });
         friendSystemUnsubscribers.push(incomingUnsubscribe);
@@ -254,10 +254,10 @@
               const t2 = b.createdAt ? (b.createdAt.toMillis ? b.createdAt.toMillis() : new Date(b.createdAt).getTime()) : 0;
               return t2 - t1;
             });
-            renderRequestsList(pendingRequestsList, outgoingRequestsList);
+            renderFriendRequestsList(pendingRequestsList, outgoingRequestsList);
           }, (err) => {
             console.error("Outgoing requests listener error:", err);
-            renderRequestsList(pendingRequestsList, outgoingRequestsList);
+            renderFriendRequestsList(pendingRequestsList, outgoingRequestsList);
             toast("無法讀取已送出的申請：" + err.message);
           });
         friendSystemUnsubscribers.push(outgoingUnsubscribe);
@@ -270,7 +270,7 @@
           : '<p class="friend-empty">目前沒有好友。 <a href="friend.html?view=add">搜尋好友</a></p>';
       }
 
-      function renderRequestsList(incoming = [], outgoing = []) {
+      function renderFriendRequestsList(incoming = [], outgoing = []) {
         const container = document.getElementById("requestsListContainer");
         if (!incoming.length && !outgoing.length) {
           container.innerHTML = '<p class="friend-empty">目前沒有好友申請。</p>';
@@ -728,7 +728,7 @@
 
           if (friendSystemInitializedFor) {
             if (listStillLoading) renderFriendsList(friendsList);
-            if (requestsStillLoading) renderRequestsList(pendingRequestsList, outgoingRequestsList);
+            if (requestsStillLoading) renderFriendRequestsList(pendingRequestsList, outgoingRequestsList);
           } else {
             renderFriendLoginRequired();
           }

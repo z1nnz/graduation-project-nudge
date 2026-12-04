@@ -724,3 +724,23 @@ body.w-page .w-btn.is-violet { background: linear-gradient(#61516b,#483a53); bor
   body[data-town-gate="login"] .gate-brand { display: none; }
   body[data-town-gate="login"] .gate-top h1 { text-align: end; }
 }
+
+/* ---------- readability: text that had inherited a colour made for the other background ---------- */
+body[data-social-facility] .scene-hero .hero-card :is(span, p) { color: #e9cfa8; }
+body.world-page .planning-ledger, body.world-page .planning-ledger p { color: var(--w-ink-dark); }
+body.world-page[data-page="room-chat"] .room-message-list .room-inline-empty { color: #5a3a1c; }
+body.world-page[data-page="privacy"] .w-main [data-privacy-request-deletion] { color: #ffb4a2; border-color: #d9674f; }
+body.world-page[data-page="privacy"] .w-main p a { color: var(--w-gold); text-decoration: underline; }
+body.world-page[data-page="personal"] .room-float--focus .timer-display { color: var(--w-ink-dark); }
+/* words on a picture sit on their own plate */
+body.world-page #clubDirectory > p { margin: 0; padding: 10px 12px; background: rgb(35 22 16 / 0.86); border-radius: 6px; }
+.w-empty { color: #6b4a33; }
+/* records rooms: the back link is part of the bar, not floating over the title */
+body[data-growth-museum] .w-hud #museumWorld { position: static; padding: 0; min-height: 44px; border: 0; background: none; box-shadow: none; max-width: none; font-size: inherit; }
+body[data-growth-museum] .w-hud h1 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+.family-role-choice { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; padding: 12px; border: 2px solid var(--w-frame); border-radius: 6px; }
+.family-role-choice legend { padding: 0 6px; font-family: var(--w-pixel); color: var(--w-gold); }
+.family-role-choice .button { flex: 1 1 120px; min-height: 44px; }
+.family-role-choice .button[aria-pressed="true"] { background: var(--w-gold); color: #2a1600; border-color: #2a1600; }
+.family-role-choice p { flex-basis: 100%; margin: 0; font-size: 14px; }

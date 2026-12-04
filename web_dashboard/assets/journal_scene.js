@@ -6,6 +6,7 @@
  const scene=mountInline({main,title,background:'assets/scenes/journal/'+room+'.webp',npc,
   line:'這裡可以查看自己的紀錄。',
   objects:[{label,symbol,x:44,y:75,onSelect:()=>visit(main)}]});
+ main.classList.add('journal-page');main.before(scene.stage.parentElement);
  const header=document.querySelector('.museum-header');if(header){const back=document.getElementById('museumWorld');header.className='w-hud';header.replaceChildren(back,el('h1',title),el('a','紀錄館',{href:'personal.html'}));}
  const life=root.NudgeJournalLife.mount(scene.stage),source=document.getElementById('museumStatus')||document.getElementById('growthStatus');
  const host=document.getElementById('museumView')||main;let seenReply='',authOff=null,authStarted=false;
