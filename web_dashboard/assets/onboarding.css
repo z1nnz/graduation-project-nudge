@@ -1,7 +1,7 @@
 .onboarding-banner { display:block; width:320px; max-width:100%; height:auto; margin:12px auto; }
 .onboarding-steps { display:flex; gap:16px; padding:12px 0; list-style:none; flex-wrap:wrap; font-family:var(--w-pixel); }
 .onboarding-steps [aria-current="step"] { color:var(--w-gold); text-decoration:underline; text-underline-offset:8px; }
-.onboarding-card { max-width:880px; margin:0 auto; }
+.onboarding-card { max-width:880px; margin:0 auto; padding:16px; border-radius:var(--w-radius); }
 .onboarding-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
 .onboarding-character { display:grid; justify-items:center; min-width:0; padding:16px 8px; background:var(--w-parchment); color:var(--w-ink-dark); border:4px solid var(--w-wood); cursor:pointer; }
 .onboarding-character[aria-pressed="true"] { border-color:var(--w-gold-deep); background:var(--w-parchment-hi); }
@@ -53,12 +53,12 @@ body[data-growth-museum="onboarding"] .w-main { padding-bottom: 160px; }
 @keyframes ob-flag { 50% { transform: translateY(-3px); } }
 
 /* the card is a parchment notice on the gate */
-.onboarding-card { background: linear-gradient(180deg, #fff6e3, #f0dcb6); color: #3a1d0c; border: 4px solid #6b3f22; box-shadow: 0 8px 0 #2a1600; }
-.onboarding-card h2 { font-family: var(--w-pixel); color: #3a1d0c; }
+.onboarding-card { background: linear-gradient(180deg, #fff6e3, #f0dcb6); color: var(--w-ink-dark); border: 4px solid #6b3f22; box-shadow: 0 8px 0 #2a1600; }
+.onboarding-card h2 { font-family: var(--w-pixel); font-weight: 400; margin: 0 0 8px; }
 
 /* starters line up on pedestals; the chosen one gets a spotlight */
 .onboarding-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); align-items: end; margin-top: 64px; }
-.onboarding-character { position: relative; background: none; border: 0; color: #3a1d0c; padding: 8px 2px 4px; }
+.onboarding-character { position: relative; background: none; border: 0; color: var(--w-ink-dark); padding: 8px 2px 4px; }
 .onboarding-character[aria-pressed="true"] { background: radial-gradient(ellipse 60% 70% at 50% 75%, rgb(255 214 120 / 0.55), transparent 70%); }
 .onboarding-character[aria-pressed="true"] .onboarding-pedestal img { animation: onboarding-hop 0.5s steps(4) 2; }
 .onboarding-pedestal { width: 100%; min-height: 200px; background-size: contain; }
@@ -67,10 +67,10 @@ body[data-growth-museum="onboarding"] .w-main { padding-bottom: 160px; }
 .ob-bubble {
   position: absolute; left: 50%; top: -10px; transform: translate(-50%, -100%); z-index: 2;
   width: max-content; max-width: min(360px, 92%); text-align: center; padding: 6px 10px; font: 14px/1.4 var(--w-text);
-  background: #fff8e6; color: #3a1d0c; border: 2px solid #3a1d0c; border-radius: 8px;
+  background: #fff8e6; color: var(--w-ink-dark); border: 2px solid #3a1d0c; border-radius: 8px;
   animation: ob-pop 0.3s steps(3) both;
 }
-.ob-bubble::after { content: ""; position: absolute; left: 50%; bottom: -8px; border: 6px solid transparent; border-top-color: #3a1d0c; transform: translateX(-50%); }
+.ob-bubble::after { content: ""; position: absolute; left: 50%; bottom: -8px; border: 6px solid transparent; border-top-color: var(--w-ink-dark); transform: translateX(-50%); }
 @keyframes ob-pop { from { scale: 0.3; } }
 .onboarding-line { display: none; }
 
@@ -86,9 +86,11 @@ body[data-growth-museum="onboarding"] .w-main { padding-bottom: 160px; }
 /* the first habit is the first commission pinned to the board */
 .onboarding-habits { border: 0; padding: 0; }
 .onboarding-habits label {
-  padding: 8px 14px; background: #fff8e6; border: 2px solid #8a5a34; box-shadow: 0 3px 0 rgb(0 0 0 / 0.25);
+  padding: 8px 14px; background: #fff8e6; color: var(--w-ink-dark);
+  border: 2px solid #8a5a34; box-shadow: 0 3px 0 rgb(0 0 0 / 0.25);
   font-family: var(--w-pixel); cursor: pointer; rotate: -1.5deg;
 }
+.onboarding-habits label:focus-within { outline: 2px solid #6b3f22; outline-offset: 3px; }
 .onboarding-habits label:nth-of-type(even) { rotate: 1.5deg; }
 .onboarding-habits label:has(input:checked) { background: #ffe3a4; border-color: #c4710b; }
 .onboarding-field textarea { background: #fffaf0; border: 2px dashed #8a5a34; font-size: 18px; }

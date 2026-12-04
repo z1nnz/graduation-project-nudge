@@ -30,6 +30,16 @@
 .town-panel.is-room .town-panel-head h2 { font-family: var(--w-pixel, sans-serif); }
 .town-panel.is-room > p { position: absolute; left: -9999px; }
 .town-hall-host { position: absolute; inset: 0; }
+.town-hall-player {
+  position: absolute;
+  left: 54%;
+  top: min(92%, calc(50% + 50dvh - 18px));
+  height: clamp(62px, 9cqw, 126px);
+  width: auto;
+  translate: -50% -100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
 .town-hall-host .room-stage { height: 100dvh !important; width: 100%; margin: 0; }
 
 /* Spotted entries are pressed through the room's objects; keep them for
