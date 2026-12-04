@@ -89,7 +89,6 @@
     fly.style.setProperty('--cc-x', String(core.CATALOG.indexOf(k) % 6));
     fly.style.setProperty('--cc-y', String(Math.floor(core.CATALOG.indexOf(k) / 6)));
     doc.body.append(box);
-    root.NudgeSfx?.play('open');
     const done = () => {
       box.remove();
       slot.classList.add('is-found', 'is-new');
@@ -103,7 +102,6 @@
       fly.style.left = `${r.left + r.width / 2}px`;
       fly.style.top = `${r.top + r.height / 2}px`;
       box.classList.add('is-flying');
-      root.NudgeSfx?.play('sparkle');
     }, 1100);
     root.setTimeout(done, 1900);
   }

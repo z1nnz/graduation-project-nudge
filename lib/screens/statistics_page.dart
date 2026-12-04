@@ -262,7 +262,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
           title: '還沒有今日資料',
           detail: '完成任務或產生自動追蹤紀錄後，這裡會拆解分數來源。',
           icon: Icons.info_outline,
-          color: GamePalette.violet,
+          color: GamePalette.copper,
         ),
       ];
     }
@@ -309,7 +309,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
           title: '專注分鐘偏少',
           detail: '目前專注 ${summary.focusMinutes} 分鐘，還沒有形成明顯的專注貢獻。',
           icon: Icons.timer_outlined,
-          color: GamePalette.violet,
+          color: GamePalette.copper,
         ),
       );
     }
@@ -365,16 +365,11 @@ class _StatisticsPageState extends State<StatisticsPage> {
   }
 
   void _showScoreReasons(DailySummary? summary) {
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (context) {
-        return _ScoreReasonSheet(
-          summary: summary,
-          reasons: _scoreReasons(summary),
-        );
-      },
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) =>
+            _ScoreReasonPage(summary: summary, reasons: _scoreReasons(summary)),
+      ),
     );
   }
 
@@ -586,7 +581,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
                     _MetricStripItem(
                       label: '完成率',
                       value: '$avgCompletionRate%',
-                      color: GamePalette.violet,
+                      color: GamePalette.copper,
                     ),
                     _MetricStripItem(
                       label: '任務',
@@ -601,7 +596,7 @@ class _StatisticsPageState extends State<StatisticsPage> {
                     _MetricStripItem(
                       label: '追蹤',
                       value: '$totalAutoCompleted/$totalAutoTasks',
-                      color: GamePalette.violet,
+                      color: GamePalette.copper,
                     ),
                   ],
                 ),
@@ -1136,102 +1131,42 @@ class _ScoreReason {
   });
 }
 
-class _ScoreReasonSheet extends StatelessWidget {
+class _ScoreReasonPage extends StatelessWidget {
   final DailySummary? summary;
   final List<_ScoreReason> reasons;
 
-  const _ScoreReasonSheet({required this.summary, required this.reasons});
+  const _ScoreReasonPage({required this.summary, required this.reasons});
 
   @override
   Widget build(BuildContext context) {
     final primaryText = GamePalette.of(context).ink;
     final secondaryText = GamePalette.of(context).inkMuted;
 
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppUI.pagePadding,
-          4,
-          AppUI.pagePadding,
-          AppUI.pagePadding,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              summary == null ? '分數拆解' : '${summary!.date} 分數拆解',
-              style: TextStyle(
-                fontFamily: 'Cubic11',
-                color: primaryText,
-                fontSize: 20,
-                fontWeight: FontWeight.w900,
+    return Scaffold(
+      appBar: AppBar(title: const Text('分數拆解')),
+      body: ListView(
+        padding: const EdgeInsets.all(AppUI.pagePadding),
+        children: [
+          Text(
+            summary == null
+                ? '目前還沒有分數紀錄。'
+                : '${summary!.date}・${summary!.disciplineScore} 分',
+            style: AppUI.cardTitleOf(context),
+          ),
+          const SizedBox(height: 12),
+          for (final reason in reasons) ...[
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(reason.icon, color: reason.color),
+              title: Text(reason.title, style: TextStyle(color: primaryText)),
+              subtitle: Text(
+                reason.detail,
+                style: TextStyle(color: secondaryText),
               ),
             ),
-            const SizedBox(height: 6),
-            Text(
-              summary == null
-                  ? '目前還沒有足夠資料。'
-                  : '自律分數 ${summary!.disciplineScore} 分，自律幣 +${summary!.coinsEarned} 枚。',
-              style: TextStyle(
-                fontFamily: 'Cubic11',
-                color: secondaryText,
-                fontSize: 14,
-                height: 1.45,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 14),
-            Flexible(
-              child: ListView.separated(
-                shrinkWrap: true,
-                itemBuilder: (context, index) {
-                  final reason = reasons[index];
-                  return Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: GameRecordStyle.inset(context, reason.color),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(reason.icon, color: reason.color),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                reason.title,
-                                style: TextStyle(
-                                  fontFamily: 'Cubic11',
-                                  color: primaryText,
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                reason.detail,
-                                style: TextStyle(
-                                  fontFamily: 'Cubic11',
-                                  color: secondaryText,
-                                  fontSize: 14,
-                                  height: 1.45,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-                separatorBuilder: (_, _) => const SizedBox(height: 10),
-                itemCount: reasons.length,
-              ),
-            ),
+            const Divider(height: 1),
           ],
-        ),
+        ],
       ),
     );
   }

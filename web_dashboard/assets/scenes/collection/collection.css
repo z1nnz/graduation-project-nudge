@@ -5,10 +5,11 @@
 .cc-bar h2 { margin: 0; font-size: 1.05rem; }
 /* Web collection case (collection.js). */
 .cc-room { min-height: 100%; display: grid; align-content: start; justify-items: center; gap: 12px; padding: 16px; background: repeating-linear-gradient(#3a2216 0 16px, #2a1a14 16px 18px); position: relative; overflow: hidden; }
-.cc-room::after { content: ""; position: absolute; inset: 0 auto 0 -20%; width: 18px; background: rgb(255 255 255 / 0.08); animation: cc-glint 6s steps(30) infinite; pointer-events: none; }
-@keyframes cc-glint { to { transform: translateX(140vw); } }
+/* A glint sweeps across the glass of the case only. */
+.cc-case::after { content: ""; position: absolute; top: 0; bottom: 0; left: -10%; width: 18px; background: rgb(255 255 255 / 0.1); animation: cc-glint 6s steps(30) infinite; pointer-events: none; }
+@keyframes cc-glint { to { left: 110%; } }
 .cc-status { color: #ffe6a3; margin: 0; }
-.cc-case { display: grid; grid-template-columns: repeat(6, minmax(48px, 96px)); gap: 6px; padding: 10px; background: #8a5a34; border: 4px solid #3a2216; box-shadow: 6px 6px 0 #1a0f0a; }
+.cc-case { position: relative; overflow: hidden; display: grid; grid-template-columns: repeat(6, minmax(48px, 96px)); gap: 6px; padding: 10px; background: #8a5a34; border: 4px solid #3a2216; box-shadow: 6px 6px 0 #1a0f0a; }
 .cc-slot { position: relative; aspect-ratio: 1; padding: 0; border: 3px solid #5a3a26; background: #3a2440; cursor: pointer; }
 .cc-item, .cc-fly { position: absolute; inset: 12%; background: url("keepsakes.png") calc(var(--cc-x) * 20%) calc(var(--cc-y) * 33.333%) / 600% 400% no-repeat; image-rendering: pixelated; filter: brightness(0) opacity(0.55); }
 .cc-slot.is-found .cc-item { filter: none; }
@@ -30,6 +31,6 @@
 .cc-arrive.is-flying .cc-fly { width: 40px; height: 40px; }
 @media (prefers-reduced-motion: reduce) {
   .cc-overlay,
-  .cc-room::after, .cc-box, .cc-lid, .cc-slot.is-new .cc-item { animation: none; }
+  .cc-case::after, .cc-box, .cc-lid, .cc-slot.is-new .cc-item { animation: none; }
   .cc-fly { transition: none; }
 }

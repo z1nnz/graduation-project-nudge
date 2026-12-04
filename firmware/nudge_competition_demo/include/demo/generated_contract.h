@@ -93,5 +93,22 @@ case Pose::complete: return {completeMarks,sizeof(completeMarks)/sizeof(Mark)};
 case Pose::growth: return {growthMarks,sizeof(growthMarks)/sizeof(Mark)};
 } return {nullptr,0}; }
 inline constexpr Pose kScenePoses[] = {Pose::idle,Pose::idle,Pose::ready,Pose::focus,Pose::support,Pose::complete,Pose::growth,Pose::idle};
+namespace sample {
+inline constexpr char userName[] = "小樹";
+inline constexpr char characterName[] = "小芽";
+inline constexpr char primaryTask[] = "完成專題韌體";
+inline constexpr char roomName[] = "期末一起前進";
+inline constexpr char encouragement[] = "今天也慢慢來，我們都在";
+inline constexpr int characterLevel = 7;
+inline constexpr int disciplineScore = 82;
+inline constexpr int focusMinutes = 25;
+inline constexpr int focusPreviewSeconds = 20;
+inline constexpr int demoXp = 10;
+inline constexpr int activeMembers = 3;
+inline constexpr int totalMembers = 5;
+inline constexpr int todayFocusCount = 2;
+inline constexpr int todayFocusMinutes = 50;
+inline constexpr const char* taskLabels[] = {"PROJECT","READ 25 MIN","WALK 3000"};
+}
 }
 }

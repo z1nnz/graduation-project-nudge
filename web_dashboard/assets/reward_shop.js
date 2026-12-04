@@ -10,7 +10,18 @@
   const container = els('shop-items-container');
   if (!container) return;
 
-  const TABS = ['permanent', 'limited', 'event_character', 'decor'];
+  const CATEGORIES = new Map([
+    ['permanent', '常駐角色'], ['limited', '限時角色'],
+    ['event_character', '活動角色'], ['decor', '小屋家具'],
+  ]);
+  const params = new URLSearchParams(root.location.search);
+  const category = params.get('view') || root.location.hash.slice(1);
+  const itemKey = params.get('item');
+  function shopUrl(category, key) {
+    const query = new URLSearchParams({ view: category });
+    if (key) query.set('item', key);
+    return 'operations.html?' + query;
+  }
   const EMPTY = {
     permanent: '目前沒有上架的常駐角色。',
     limited: '目前沒有限時角色。',
@@ -18,7 +29,7 @@
     decor: '家具目錄暫時無法讀取，請重新整理。',
   };
   const state = {
-    tab: TABS.includes((root.location?.hash || '').slice(1)) ? root.location.hash.slice(1) : 'permanent',
+    tab: CATEGORIES.has(category) ? category : null,
     items: null,          // shop_items docs, null until loaded
     itemsError: false,
     catalog: null,
@@ -63,57 +74,56 @@
   }
 
   function render() {
-    doc.querySelectorAll('.shop-tab-btn').forEach(btn => {
-      const active = btn.dataset.tab === state.tab;
-      btn.classList.toggle('active', active);
-      btn.setAttribute('aria-selected', String(active));
-    });
     renderBalance();
+    if (!state.tab) return;
     container.textContent = '';
     const list = listings();
     if (list == null) {
       container.appendChild(message(state.tab !== 'decor' && state.itemsError ? '目前無法讀取正式商城資料，請確認網路後重新整理。' : '載入中…'));
       return;
     }
+    if (itemKey) {
+      const item = list.find(entry => entry.itemKey === itemKey);
+      els('storeShelfTitle').textContent = item?.name || '找不到這件商品';
+      if (item) container.appendChild(product(item));
+      return;
+    }
     if (!list.length) { container.appendChild(message(EMPTY[state.tab])); return; }
-    for (const item of list) container.appendChild(card(item));
+    for (const item of list) {
+      const link = doc.createElement('a');
+      link.className = 'store-item-link';
+      link.href = shopUrl(state.tab, item.itemKey);
+      const name = doc.createElement('span');
+      name.textContent = item.name;
+      const price = doc.createElement('small');
+      price.textContent = item.owned ? '已擁有' : String(item.price) + ' 幣';
+      link.append(imageFor(item), name, price);
+      container.appendChild(link);
+    }
   }
 
-  // One item on a shelf: tap it to lift it up and read it, then buy.
-  function card(item) {
-    const el = doc.createElement('article');
-    el.className = 'shop-item-card store-slot';
-    el.dataset.itemKey = item.itemKey;
-    if (item.owned) el.dataset.owned = '1';
-    const lift = doc.createElement('button');
-    lift.type = 'button';
-    lift.className = 'store-lift';
-    lift.setAttribute('aria-expanded', 'false');
-    lift.setAttribute('aria-label', `拿起來看：${item.name}`);
+  function imageFor(item) {
     const image = doc.createElement('img');
     image.src = item.image;
     image.alt = '';
     image.loading = 'lazy';
     image.addEventListener('error', () => { image.hidden = true; });
-    lift.append(image);
-    lift.addEventListener('click', () => {
-      const lifted = !el.classList.contains('is-lifted');
-      container.querySelectorAll('.store-slot.is-lifted').forEach(n => {
-        n.classList.remove('is-lifted');
-        n.querySelector('.store-lift')?.setAttribute('aria-expanded', 'false');
-      });
-      el.classList.toggle('is-lifted', lifted);
-      lift.setAttribute('aria-expanded', String(lifted));
-      if (lifted) root.dispatchEvent(new root.CustomEvent('nudge-shop-lift', { detail: { item } }));
-    });
+    return image;
+  }
+
+  function product(item) {
+    const el = doc.createElement('article');
+    el.className = 'store-item';
+    el.dataset.itemKey = item.itemKey;
+    const info = doc.createElement('div');
+    info.className = 'store-item-info';
+    if (item.owned) el.dataset.owned = '1';
     if (item.endTime) {
       const badge = doc.createElement('span');
       badge.className = 'expires-badge';
       badge.textContent = `限時到 ${new Date(item.endTime * 1000).toLocaleDateString('zh-TW')}`;
-      el.appendChild(badge);
+      info.appendChild(badge);
     }
-    const name = doc.createElement('strong');
-    name.textContent = item.name;
     const tag = doc.createElement('span');
     tag.className = 'store-price';
     tag.textContent = item.owned ? '已擁有' : `${item.price} 幣`;
@@ -130,6 +140,11 @@
     if (look.reason === 'balance') button.dataset.short = '1';
     button.addEventListener('click', () => {
       if (look.reason === 'balance') {
+        const missing = item.price - balance();
+        const link = doc.createElement('a');
+        link.href = 'quests.html';
+        link.textContent = '前往委託所';
+        note.replaceChildren(`還差 ${missing} 枚自律幣。`, link);
         root.dispatchEvent(new root.CustomEvent('nudge-shop-short', { detail: { item, missing: item.price - balance() } }));
         return;
       }
@@ -140,12 +155,16 @@
     note.setAttribute('role', 'status');
     const saved = state.notes.get(item.itemKey);
     if (saved) { note.textContent = saved.text; note.dataset.tone = saved.tone; }
-    el.append(lift, name, tag, description, button, note);
+    const artwork = doc.createElement('figure');
+    artwork.className = 'store-item-art';
+    artwork.append(imageFor(item));
+    info.append(tag, description, button, note);
+    el.append(artwork, info);
     return el;
   }
 
   function goLogin() {
-    try { root.localStorage.setItem('nudgePostLoginRedirect', `operations.html#${state.tab}`); } catch { /* private mode */ }
+    try { root.localStorage.setItem('nudgePostLoginRedirect', shopUrl(state.tab, itemKey)); } catch { /* private mode */ }
     root.location.href = 'login.html';
   }
 
@@ -182,13 +201,21 @@
   }
 
   function selectTab(tab) {
-    if (!TABS.includes(tab)) return;
-    state.tab = tab;
-    try { root.history?.replaceState?.(null, '', `#${tab}`); } catch { /* file:// */ }
-    render();
+    if (CATEGORIES.has(tab)) root.location.assign(shopUrl(tab));
   }
-  doc.querySelectorAll('.shop-tab-btn').forEach(btn => btn.addEventListener('click', () => selectTab(btn.dataset.tab)));
   root.NudgeRewardShop = Object.freeze({ selectTab, tab: () => state.tab, balance });
+  if (state.tab) {
+    doc.body.dataset.sectionView = itemKey ? 'product' : 'catalog';
+    els('storeEntrance').hidden = true;
+    els('storeShelf').hidden = false;
+    els('storeScene').hidden = true;
+    els('storeLedger').hidden = true;
+    els('storeShelfTitle').textContent = CATEGORIES.get(state.tab);
+    if (itemKey) {
+      els('storeBack').href = shopUrl(state.tab);
+      els('storeBack').textContent = '← 回' + CATEGORIES.get(state.tab);
+    }
+  }
 
   // ---------- data ----------
   root.fetch('assets/home/home_decor_catalog.json', { cache: 'no-cache' })

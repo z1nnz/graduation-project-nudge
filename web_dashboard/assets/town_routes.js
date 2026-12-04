@@ -19,7 +19,7 @@
 
   const BUILDINGS = Object.freeze({
     cabin: { name: '你的小屋', desc: '夥伴、家具與書桌' },
-    board: { name: '委託告示板', desc: '今天的下一步與任務' },
+    board: { name: '委託告示板', desc: '排一週的任務' },
     tower: { name: '專注塔', desc: '自律房，一起專注' },
     family: { name: '家庭庭院', desc: '家庭連結、鼓勵與共同目標' },
     guild: { name: '團體會館', desc: '團體挑戰與成員' },
@@ -39,13 +39,11 @@
     // ----- world -----
     d('town', 'town.html', null, '夥伴小鎮', 'player', 'public', null, 'cloud', '#82'),
     scene('cabin-feedback', 'cabin', 'cabin', '夥伴的反應', '#82'),
-    scene('desk-scene', 'desk', 'cabin', '坐到書桌前專注', '#82'),
+    d('desk-scene', 'focus-desk.html', 'cabin', '專注書桌', 'player', 'public', null, 'static', '#82'),
     d('cabin-scene', 'cabin.html', 'cabin', '布置小屋', 'player', 'login', null, 'cloud', '#82'),
-    d('focus-desk', 'personal-focus.html', 'cabin', '書桌專注', 'player', 'login', null, 'cloud', '#82'),
+    d('focus-desk', 'personal-focus.html', 'cabin', '書桌專注', 'player', 'login', null, 'cloud', '#82', undefined, false),
     d('profile', 'profile.html', 'cabin', '我的名片與角色', 'player', 'login', null, 'cloud', '#82'),
-    scene('quest-board-scene', 'board', 'board', '看告示板：今天的一步', '#82'),
-    d('quest-board', 'dashboard.html', 'board', '今日下一步', 'player', 'public', null, 'mixed', '#82'),
-    d('tasks', 'planet.html', 'board', '今日任務清單', 'player', 'login', null, 'mixed', '#82'),
+    d('quest-board', 'dashboard.html', 'board', '今日下一步', 'player', 'public', null, 'mixed', '#82', undefined, false),
     d('quest-book', 'quests.html', 'board', '委託冊：每週挑戰', 'player', 'login', null, 'cloud', 'core'),
     d('townsfolk-request', 'quests.html?view=request', 'board', '鎮民的請託', 'player', 'login', null, 'cloud', 'core'),
     d('rooms', 'rooms.html', 'tower', '自律房', 'player', 'login', null, 'cloud', '#83'),
@@ -60,7 +58,7 @@
     d('guardian-permissions', 'guardian-permissions.html', 'family', '家庭資料同意', 'player', 'login', 'family', 'cloud', '#83'),
     d('groups-link', 'groups-link.html', 'guild', '加入或建立團體', 'player', 'login', null, 'cloud', '#83'),
     d('groups-ranking', 'groups-ranking.html', 'guild', '團體成果排行', 'player', 'login', 'group', 'cloud', '#83'),
-    d('groups-challenge', 'groups-challenge.html', 'guild', '團體挑戰建立器', 'player', 'login', 'groupManager', 'cloud', '#83'),
+    d('groups-challenge', 'groups-challenge.html', 'guild', '建立團體挑戰', 'player', 'login', 'groupManager', 'cloud', '#83'),
     d('groups-study-schedule', 'groups-study-schedule.html', 'guild', '讀書時段管理', 'player', 'login', 'groupManager', 'cloud', '#83'),
     d('groups-templates', 'groups-templates.html', 'guild', '考試倒數模板', 'player', 'login', 'groupManager', 'cloud', '#83'),
     d('group-hall', 'group-hall.html', 'guild', '團體會館場景', 'player', 'login', 'group', 'cloud', '#83'),
@@ -95,7 +93,7 @@
     d('friend-visits', 'friend-visits.html', 'plaza', '好友拜訪紀錄', 'player', 'login', null, 'cloud', '#83'),
     d('privacy', 'privacy.html', 'plaza', '隱私與資料', 'player', 'login', null, 'cloud', 'core'),
     d('login', 'login.html', 'plaza', '登入／註冊', 'player', 'public', null, 'cloud', 'core'),
-    d('weekly-planner', 'weekly-planner.html', 'board', '七日委託規劃', 'player', 'login', null, 'cloud', 'core'),
+    d('weekly-planner', 'weekly-planner.html', 'board', '排這週的任務', 'player', 'public', null, 'cloud', 'core'),
     d('story-chapters', 'story-chapters.html', 'plaza', '旅程手冊', 'player', 'login', null, 'cloud', 'core'),
     d('seasonal-event', 'seasonal-event.html', 'plaza', '季節活動', 'player', 'login', null, 'cloud', 'core'),
     // ----- tools: labelled entries only, not world buildings -----
@@ -109,22 +107,23 @@
     d('research-scenario', 'research-scenario.html', null, 'Demo 場景產生器', 'tool', 'login', null, 'static', 'core'),
     d('research-score-demo', 'research-score-demo.html', null, '自律分數展示', 'tool', 'login', null, 'static', 'core'),
     d('presentation', 'presentation.html', null, '專題發表流程', 'tool', 'login', null, 'static', 'core'),
+    d('presentation-script', 'presentation-script.html', null, '發表講稿', 'tool', 'login', null, 'static', 'core'),
     d('museum-demo', 'museum-demo.html', null, '紀錄館展示', 'tool', 'public', null, 'demo', '#84'),
     d('world-ui-kit', 'world-ui-kit.html', null, '像素介面元件', 'tool', 'public', null, 'static', 'core'),
     d('characters-demo', 'characters-demo.html', null, '小鎮居民動畫', 'tool', 'public', null, 'static', 'core'),
   ]);
 
-  function d(id, href, building, title, audience, auth, gate, source, owner, status) {
+  function d(id, href, building, title, audience, auth, gate, source, owner, status, discoverable = true) {
     return Object.freeze({
       id, href, building, title, audience, auth, gate: gate || null, source, owner,
-      status: status || 'available', scene: null,
+      status: status || 'available', discoverable, scene: null,
     });
   }
 
   // An in-town scene: opened inside town.html by the script that registered it.
-  function scene(id, sceneId, building, title, owner) {
+  function scene(id, sceneId, building, title, owner, auth = 'login') {
     return Object.freeze({
-      ...d(id, `town.html#${sceneId}`, building, title, 'player', 'login', null, 'cloud', owner),
+      ...d(id, `town.html#${sceneId}`, building, title, 'player', auth, null, auth === 'public' ? 'static' : 'cloud', owner),
       scene: sceneId,
     });
   }
@@ -166,7 +165,7 @@
 
   function destinationsFor(buildingId, options = {}) {
     const includePlanned = Boolean(options.includePlanned);
-    return DESTINATIONS.filter(x => x.building === buildingId && (includePlanned || x.status === 'available'));
+    return DESTINATIONS.filter(x => x.building === buildingId && x.discoverable && (includePlanned || x.status === 'available'));
   }
 
   function destinationForPage(pathOrFile) {

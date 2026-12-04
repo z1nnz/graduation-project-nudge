@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
-  // Arcade stage dressing (J6) for every game, old and new: your layered
-  // character stands beside the game and cheers on hits (the new games send
+  // Arcade stage dressing (J6) for every game, old and new: your companion
+  // stands beside the game and cheers on hits (the new games send
   // nudge-arcade-hit / -miss; older ones are read from the score line),
   // hits throw pixel sparks, and the result card plays out line by line with
   // a grade stamp and stars. Park rides open with a short ride-in scene.
@@ -16,7 +16,9 @@
   const buddy = make('span', 'as-buddy');
   buddy.setAttribute('aria-hidden', 'true');
   game.querySelector('.arcade-game-bar')?.append(buddy);
-  const player = A ? A.create(buddy, { look: A.loadLook(), scale: 2, animation: 'idle' }) : null;
+  // The earlier companion (world_life.js's actor); the layered character is
+  // only for the dressing room.
+  const player = root.NudgeWorldLife?.companionActor(buddy, { size: 96 }) || (A ? A.create(buddy, { look: A.loadLook(), scale: 2, animation: 'idle' }) : null);
   let cheerT = 0;
   function cheer(kind) {
     if (!player) return;
@@ -74,7 +76,6 @@
       if (!row) { row = make('p', 'as-stars'); grade?.after(row); }
       row.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
       row.setAttribute('aria-label', `${stars} 顆星`);
-      root.NudgeSfx?.play('sparkle');
     }).observe(result, { attributes: true, attributeFilter: ['hidden'] });
   }
 
@@ -88,7 +89,6 @@
     cut.setAttribute('aria-hidden', 'true');
     cut.innerHTML = '<i class="as-ride-a"></i><i class="as-ride-b"></i><i class="as-ride-c"></i>';
     doc.body.append(cut);
-    root.NudgeSfx?.play('open');
     root.setTimeout(() => cut.remove(), 600);
   }, true);
 

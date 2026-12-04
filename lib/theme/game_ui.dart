@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Shared "cosy evening cabin" game look for every App page: wood frames,
-/// parchment panels, gold primary buttons and violet accents, matching the
+/// parchment panels, gold primary buttons and copper accents, matching the
 /// pixel companion cabin. Light and dark variants keep text contrast.
 class GamePalette {
   const GamePalette._({
@@ -30,13 +31,14 @@ class GamePalette {
   static const inkSoft = Color(0xFF7A5532);
   static const gold = Color(0xFFFFC54D);
   static const goldDeep = Color(0xFFC4710B);
+  static const copper = Color(0xFF995125);
   static const violet = Color(0xFF7C6AE6);
   static const green = Color(0xFF3CCF7A);
   static const red = Color(0xFFD6455D);
 
   static const light = GamePalette._(
     backgroundTop: Color(0xFFFBEFD9),
-    backgroundBottom: Color(0xFFEEDCF7),
+    backgroundBottom: Color(0xFFF0DCB9),
     panel: Color(0xFFFFFAF0),
     panelBorder: Color(0xFFA8743F),
     ink: Color(0xFF3A1D0C),
@@ -46,13 +48,18 @@ class GamePalette {
 
   static const dark = GamePalette._(
     backgroundTop: Color(0xFF2A1A14),
-    backgroundBottom: Color(0xFF1B1530),
+    backgroundBottom: Color(0xFF1D2118),
     panel: Color(0xFF3A251C),
     panelBorder: Color(0xFF8A5A34),
     ink: Color(0xFFFBEFE2),
     inkMuted: Color(0xFFD8BFA8),
     wood: Color(0xFFB98552),
   );
+
+  static Color accentOf(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark
+      ? const Color(0xFFFFC888)
+      : copper;
 
   static GamePalette of(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark ? dark : light;
@@ -112,6 +119,7 @@ class GameTheme {
 
   /// Wooden title bar with the pixel font, on every page.
   static AppBarTheme appBar() => const AppBarTheme(
+    systemOverlayStyle: SystemUiOverlayStyle.light,
     backgroundColor: Color(0xFF5A3826),
     foregroundColor: Color(0xFFFFE6A3),
     surfaceTintColor: Colors.transparent,
@@ -209,7 +217,7 @@ class GameBackground extends StatelessWidget {
   }
 }
 
-/// Parchment panel in a wood frame, with an optional title plate.
+/// A content section with an optional heading and a divider.
 class GamePanel extends StatelessWidget {
   const GamePanel({
     super.key,
@@ -229,15 +237,9 @@ class GamePanel extends StatelessWidget {
     final p = GamePalette.of(context);
     return Container(
       decoration: BoxDecoration(
-        color: p.panel,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: p.panelBorder, width: 3),
-        boxShadow: [
-          BoxShadow(
-            color: p.wood.withValues(alpha: 0.55),
-            offset: const Offset(0, 4),
-          ),
-        ],
+        border: Border(
+          bottom: BorderSide(color: Theme.of(context).dividerColor),
+        ),
       ),
       padding: padding,
       child: Column(

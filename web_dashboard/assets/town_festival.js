@@ -32,7 +32,6 @@
   function startFireworks() {
     if (root.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     fireworksUntil = root.performance.now() + 7000;
-    root.NudgeTownAudio?.effect?.('level_up.wav');
   }
 
   function draw(ctx, view, now) {

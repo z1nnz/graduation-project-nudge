@@ -174,7 +174,7 @@ class _CalendarPageState extends State<CalendarPage> {
 
   Color _scoreColor(int score) {
     if (score >= 80) return GamePalette.green;
-    if (score >= 60) return GamePalette.violet;
+    if (score >= 60) return GamePalette.copper;
     if (score >= 40) return GamePalette.goldDeep;
     return GamePalette.red;
   }
@@ -241,7 +241,7 @@ class _CalendarPageState extends State<CalendarPage> {
                       isSquare: false,
                     ),
                     const _MiniLegend(
-                      color: GamePalette.violet,
+                      color: GamePalette.copper,
                       label: '中高分',
                       isSquare: false,
                     ),
@@ -256,7 +256,7 @@ class _CalendarPageState extends State<CalendarPage> {
                       isSquare: false,
                     ),
                     const _MiniLegend(
-                      color: GamePalette.violet,
+                      color: GamePalette.copper,
                       label: '任務截止',
                       isSquare: false,
                     ),
@@ -440,62 +440,36 @@ class _CalendarPageState extends State<CalendarPage> {
                                       ),
                                     ),
                                     const Spacer(),
-                                    if (hasRecord || hasTaskDue)
-                                      Wrap(
-                                        children: [
-                                          if (hasRecord &&
-                                              summary.focusMinutes > 0)
-                                            Tooltip(
-                                              message:
-                                                  '專注 ${summary.focusMinutes} 分鐘',
-                                              child: Icon(
-                                                Icons.menu_book_outlined,
-                                                size: 14,
-                                                color: primaryText,
-                                              ),
-                                            ),
-                                          if (hasRecord &&
-                                              summary.sleepHours > 0)
-                                            Tooltip(
-                                              message:
-                                                  '睡眠 ${summary.sleepHours} 小時',
-                                              child: Icon(
-                                                Icons.bedtime_outlined,
-                                                size: 14,
-                                                color: primaryText,
-                                              ),
-                                            ),
-                                          if (hasRecord && summary.steps > 0)
-                                            Tooltip(
-                                              message: '步數 ${summary.steps} 步',
-                                              child: Icon(
-                                                Icons.directions_walk,
-                                                size: 14,
-                                                color: primaryText,
-                                              ),
-                                            ),
-                                          if (hasRecord &&
-                                              summary.exerciseMinutes > 0)
-                                            Tooltip(
-                                              message:
-                                                  '運動 ${summary.exerciseMinutes} 分鐘',
-                                              child: Icon(
-                                                Icons.fitness_center,
-                                                size: 14,
-                                                color: primaryText,
-                                              ),
-                                            ),
-                                          if (hasTaskDue)
-                                            Tooltip(
-                                              message: '有到期委託',
-                                              child: Icon(
-                                                Icons.flag_outlined,
-                                                size: 14,
-                                                color: primaryText,
-                                              ),
-                                            ),
-                                        ],
-                                      ),
+                                    _DayActivityMarks(
+                                      marks: [
+                                        if (summary != null &&
+                                            summary.focusMinutes > 0)
+                                          (
+                                            Icons.menu_book_outlined,
+                                            '專注 ${summary.focusMinutes} 分鐘',
+                                          ),
+                                        if (summary != null &&
+                                            summary.sleepHours > 0)
+                                          (
+                                            Icons.bedtime_outlined,
+                                            '睡眠 ${summary.sleepHours} 小時',
+                                          ),
+                                        if (summary != null &&
+                                            summary.steps > 0)
+                                          (
+                                            Icons.directions_walk,
+                                            '步數 ${summary.steps} 步',
+                                          ),
+                                        if (summary != null &&
+                                            summary.exerciseMinutes > 0)
+                                          (
+                                            Icons.fitness_center,
+                                            '運動 ${summary.exerciseMinutes} 分鐘',
+                                          ),
+                                        if (hasTaskDue)
+                                          (Icons.flag_outlined, '有到期委託'),
+                                      ],
+                                    ),
                                   ],
                                 ),
                               ),
@@ -527,7 +501,7 @@ class _CalendarPageState extends State<CalendarPage> {
                         title: '月平均完成率',
                         value: '$monthAvgCompletion%',
                         icon: Icons.pie_chart_outline,
-                        color: GamePalette.violet,
+                        color: GamePalette.copper,
                       ),
                       const SizedBox(height: 12),
                       _MonthInfoWideCard(
@@ -548,7 +522,7 @@ class _CalendarPageState extends State<CalendarPage> {
                         title: '本月專注累積',
                         value: '$totalMonthFocus 分',
                         icon: Icons.timer_outlined,
-                        color: GamePalette.violet,
+                        color: GamePalette.copper,
                       ),
                       const SizedBox(height: 12),
                       _MonthInfoWideCard(
@@ -569,7 +543,7 @@ class _CalendarPageState extends State<CalendarPage> {
                         title: '本月截止任務',
                         value: '$taskDueCount 個',
                         icon: Icons.event_note_outlined,
-                        color: GamePalette.violet,
+                        color: GamePalette.copper,
                       ),
                     ],
                   );
@@ -593,7 +567,7 @@ class _CalendarPageState extends State<CalendarPage> {
                             title: '月平均完成率',
                             value: '$monthAvgCompletion%',
                             icon: Icons.pie_chart_outline,
-                            color: GamePalette.violet,
+                            color: GamePalette.copper,
                           ),
                         ),
                       ],
@@ -617,7 +591,7 @@ class _CalendarPageState extends State<CalendarPage> {
                       title: '本月專注累積',
                       value: '$totalMonthFocus 分',
                       icon: Icons.timer_outlined,
-                      color: GamePalette.violet,
+                      color: GamePalette.copper,
                     ),
                     const SizedBox(height: 12),
                     _MonthInfoWideCard(
@@ -638,7 +612,7 @@ class _CalendarPageState extends State<CalendarPage> {
                       title: '本月截止任務',
                       value: '$taskDueCount 個',
                       icon: Icons.event_note_outlined,
-                      color: GamePalette.violet,
+                      color: GamePalette.copper,
                     ),
                   ],
                 );
@@ -775,6 +749,46 @@ class _MonthInfoWideCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _DayActivityMarks extends StatelessWidget {
+  const _DayActivityMarks({required this.marks});
+
+  final List<(IconData, String)> marks;
+
+  @override
+  Widget build(BuildContext context) {
+    if (marks.isEmpty) return const SizedBox.shrink();
+    final visible = marks.length <= 4
+        ? marks
+        : [
+            ...marks.take(3),
+            (Icons.more_horiz_rounded, '還有 ${marks.length - 3} 項，點日期查看'),
+          ];
+    return LayoutBuilder(
+      builder: (context, box) {
+        final slot = (box.maxWidth / 2).clamp(0.0, 24.0);
+        return Wrap(
+          runSpacing: 3,
+          children: [
+            for (final (icon, label) in visible)
+              Tooltip(
+                message: label,
+                child: SizedBox(
+                  width: slot,
+                  height: 15,
+                  child: Icon(
+                    icon,
+                    size: slot.clamp(0.0, 14.0),
+                    color: GamePalette.accentOf(context),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

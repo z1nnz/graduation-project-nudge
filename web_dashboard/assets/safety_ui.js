@@ -70,19 +70,21 @@
     return element;
   }
 
-  function showDialog(opener, title, content, submit, submitLabel) {
-    const dialog = make("dialog");
-    dialog.className = "safety-dialog";
-    dialog.setAttribute("role", "dialog");
+  function showDialog(opener, title, content, submit, submitLabel, page = null) {
     const heading = make("h2", title);
     heading.id = "safetyDialogHeading";
-    dialog.setAttribute("aria-labelledby", heading.id);
     const error = make("p");
     error.setAttribute("role", "status");
     const form = make("form");
-    const cancel = button("關閉", () => dialog.close());
+    const dialog = page ? null : make("dialog");
     const send = button(submitLabel, null, "submit");
-    form.append(heading, ...content, error, cancel, send);
+    form.append(...content, error, send);
+    if (dialog) {
+      dialog.className = "safety-dialog";
+      dialog.setAttribute("aria-labelledby", heading.id);
+      form.prepend(heading);
+      form.insertBefore(button("關閉", () => dialog.close()), send);
+    }
     form.addEventListener("submit", async event => {
       event.preventDefault();
       if (send.disabled) return;
@@ -90,14 +92,22 @@
       error.textContent = "正在確認…";
       try {
         await submit();
-        dialog.close();
-        notice("操作已確認。");
+        if (dialog) {
+          dialog.close();
+          notice("操作已確認。");
+        } else {
+          error.textContent = "操作已確認。";
+        }
       } catch {
         error.textContent = "操作未確認，請檢查權限或內容後重試。";
       } finally {
         send.disabled = false;
       }
     });
+    if (page) {
+      page.replaceChildren(form);
+      return;
+    }
     dialog.append(form);
     dialog.addEventListener("close", () => {
       dialog.remove();
@@ -135,10 +145,11 @@
       }, "封鎖");
   }
 
-  async function manage(opener, scope, scopeId) {
+  async function manage(opener, scope, scopeId, page = null, current = () => true) {
     if (!scopeId) return;
     try {
       const { members } = await invoke("members", { scope, scopeId });
+      if (!current()) return;
       const operation = make("select");
       operation.add(new Option("禁言", "mute"));
       operation.add(new Option("移出成員", "remove"));
@@ -168,8 +179,25 @@
         durationLabel, field("成員可見的原因", reason)], () => invoke("moderate", {
         scope, scopeId, operation: operation.value, targetId: target.required ? target.value : member.value,
         reason: reason.value, minutes: Number(duration.value),
-      }), "確認");
-    } catch { notice("只有目前的房主或管理者可以執行。"); }
+      }), "確認", page);
+    } catch {
+      if (!current()) return;
+      if (page) page.replaceChildren(make("p", "無法載入管理設定，請確認房主身分後重試。"), button("重新讀取", () => manage(opener, scope, scopeId, page, current)));
+      else notice("只有目前的房主或管理者可以執行。");
+    }
+  }
+
+  let roomManagementKey;
+  let roomManagementVersion = 0;
+  function setRoomManagement(id, uid) {
+    const page = document.querySelector("[data-room-moderation]");
+    if (!page || new URLSearchParams(location.search).get("view") !== "manage") return;
+    const key = id && uid ? id + "/" + uid : null;
+    if (roomManagementKey === key) return;
+    roomManagementKey = key;
+    const own = ++roomManagementVersion;
+    page.replaceChildren(make("p", key ? "正在載入房間管理。" : "這一頁只有房主可以管理。"));
+    if (key) void manage(null, "room", id, page, () => roomManagementVersion === own);
   }
 
   function removeContent(opener, scopeId, targetId, operation = "deleteMessage", scope = "room") {
@@ -231,7 +259,7 @@
     const control = event.target.closest("[data-safety-room-manage],[data-safety-group-manage],[data-safety-room-name],[data-safety-report-visit],[data-safety-block],[data-safety-report-profile]");
     if (!control) return;
     const roomId = typeof activeWebRoom !== "undefined" ? activeWebRoom?.id : null;
-    if (control.hasAttribute("data-safety-room-manage")) void manage(control, "room", roomId);
+    if (control.hasAttribute("data-safety-room-manage") && control.tagName !== "A") void manage(control, "room", roomId);
     if (control.hasAttribute("data-safety-group-manage")) void manage(control, "group", groupId);
     if (control.hasAttribute("data-safety-room-name")) report(control, "roomName", roomId);
     if (control.hasAttribute("data-safety-report-visit")) report(control, "guestbook", control.dataset.safetyReportVisit);
@@ -240,7 +268,7 @@
   });
 
   window.NudgeSafety = Object.freeze({
-    invoke, watchMessages, report, block, removeContent, setGroup, setFamily,
+    invoke, watchMessages, report, block, removeContent, setGroup, setFamily, setRoomManagement,
     voiceAllowed: async () => (await invoke("settings")).allowVoice,
   });
 })();

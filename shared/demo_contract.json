@@ -32,6 +32,23 @@
     "growth",
     "idle"
   ],
+  "sample": {
+    "userName": "小樹",
+    "characterName": "小芽",
+    "characterLevel": 7,
+    "disciplineScore": 82,
+    "primaryTask": "完成專題韌體",
+    "roomName": "期末一起前進",
+    "encouragement": "今天也慢慢來，我們都在",
+    "focusMinutes": 25,
+    "focusPreviewSeconds": 20,
+    "demoXp": 10,
+    "activeMembers": 3,
+    "totalMembers": 5,
+    "todayFocusCount": 2,
+    "todayFocusMinutes": 50,
+    "taskLabels": ["PROJECT", "READ 25 MIN", "WALK 3000"]
+  },
   "palette": {
     "background": "#081018",
     "primary": "#8B69FF",

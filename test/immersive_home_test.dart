@@ -368,14 +368,14 @@ void main() {
   });
 
   testWidgets(
-    'cabin 3.0: noon opens the drapes, folds the futon, ticks the clock',
+    'the cabin shows the daytime sky, folded futon and clock at noon',
     (tester) async {
       await tester.runAsync(() => _pump(tester, still: true));
-      expect(find.byKey(const Key('cabin-drapes-open')), findsOneWidget);
+      expect(find.byKey(const Key('cabin-window-day-clear')), findsOneWidget);
       expect(find.byKey(const Key('cabin-futon-folded')), findsOneWidget);
       expect(find.byKey(const Key('cabin-clock')), findsOneWidget);
       expect(find.byKey(const Key('cabin-near')), findsOneWidget);
-      expect(find.byKey(const Key('cabin-player-avatar')), findsOneWidget);
+      expect(find.byKey(const Key('cabin-companion')), findsOneWidget);
       expect(find.byKey(const Key('cabin-blanket')), findsNothing);
     },
   );

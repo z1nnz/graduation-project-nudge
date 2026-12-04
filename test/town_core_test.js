@@ -49,3 +49,22 @@ test('click-to-move direction stops at the target', () => {
   assert.deepEqual(core.directionTo({ x: 0, y: 0 }, { x: 3, y: 4 }, 1), { x: 0.6, y: 0.8 });
   assert.equal(core.directionTo({ x: 0, y: 0 }, { x: 0.5, y: 0 }, 1), null);
 });
+
+test('a click routes around a wall and can approach a blocked destination', () => {
+  const wall = { x: 100, y: 100, w: 50, h: 70 };
+  const bounds = { x: 0, y: 0, w: 300, h: 300 };
+  const from = { x: 50, y: 140 };
+  const goal = { x: 200, y: 140 };
+  const path = core.walkPath(from, goal, [wall], bounds, 10);
+  assert.deepEqual(path.at(-1), goal);
+  assert.ok(path.length > 1);
+  for (let i = 0; i < path.length; i++) {
+    const a = i === 0 ? from : path[i - 1];
+    const b = path[i];
+    for (let t = 0; t <= 1; t += 0.02) {
+      const x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t;
+      assert.ok(x <= 90 || x >= 160 || y <= 90 || y >= 180);
+    }
+  }
+  assert.deepEqual(core.walkPath(from, { x: 110, y: 140 }, [wall], bounds, 10).at(-1), { x: 89, y: 140 });
+});

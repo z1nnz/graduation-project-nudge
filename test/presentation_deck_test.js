@@ -41,9 +41,11 @@ test('every slide has art that exists, a heading and only known characters', () 
   assert.equal((html.match(/<h1\b/g) || []).length, 1);
 });
 
-test('the deck is public (no sign-in script) and keeps the speaker notes', () => {
+test('the public deck and speaker script have separate pages', () => {
   assert.doesNotMatch(html, /assets\/app\.js/);
+  assert.doesNotMatch(html, /presentationSteps|講者小抄/);
+  const scriptPage = fs.readFileSync(path.join(web, 'presentation-script.html'), 'utf8');
   for (const id of ['presentationSteps', 'presentationTitle', 'presentationText', 'presentationNext', 'presentationCopy', 'presentationDownload']) {
-    assert.match(html, new RegExp(`id="${id}"`), id);
+    assert.match(scriptPage, new RegExp(`id="${id}"`), id);
   }
 });

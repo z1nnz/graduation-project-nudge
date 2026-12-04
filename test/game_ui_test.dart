@@ -75,11 +75,12 @@ void main() {
     expect(fill('進行中'), isNot(fill('完成')));
   });
 
-  test('every app card gets the wooden frame', () {
-    final shape = AppUI.cardShape() as RoundedRectangleBorder;
-    expect(shape.side.width, 3);
-    expect(shape.borderRadius, BorderRadius.circular(AppUI.radiusCard));
-    expect(shape.side.style, BorderStyle.solid);
+  test('page content uses a divider instead of a frame', () {
+    final shape = AppUI.cardShape() as Border;
+    expect(shape.bottom.width, 1);
+    expect(shape.top, BorderSide.none);
+    expect(shape.left, BorderSide.none);
+    expect(shape.right, BorderSide.none);
   });
 
   testWidgets('dialogs look like wooden game panels', (tester) async {

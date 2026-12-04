@@ -1,3 +1,4 @@
+import '../widgets/page_links.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -95,10 +96,26 @@ class StudyRoomNoticeBoard extends StatelessWidget {
   }
 }
 
+enum _RoomDetailSection {
+  overview('房間', Icons.home_outlined),
+  members('成員', Icons.people_outline),
+  ranking('排行', Icons.leaderboard_outlined),
+  settings('房間設定', Icons.settings_outlined);
+
+  const _RoomDetailSection(this.title, this.icon);
+  final String title;
+  final IconData icon;
+}
+
 class StudyRoomDetailPage extends StatelessWidget {
   final String roomId;
 
-  const StudyRoomDetailPage({super.key, required this.roomId});
+  const StudyRoomDetailPage({super.key, required this.roomId})
+    : _section = _RoomDetailSection.overview;
+
+  const StudyRoomDetailPage._(this.roomId, this._section);
+
+  final _RoomDetailSection _section;
 
   String _formatHours(int totalSeconds) {
     final hours = totalSeconds ~/ 3600;
@@ -1044,221 +1061,493 @@ class StudyRoomDetailPage extends StatelessWidget {
               )
             : null;
 
-        return DefaultTabController(
-          length: 4,
-          child: Scaffold(
-            appBar: AppBar(
-              title: Text(room.name),
-              bottom: const TabBar(
-                isScrollable: false,
-                tabs: [
-                  Tab(text: '首頁'),
-                  Tab(text: '成員'),
-                  Tab(text: '排行'),
-                  Tab(text: '設定'),
-                ],
-              ),
-            ),
-            body: TabBarView(
-              children: [
-                ListView(
-                  padding: const EdgeInsets.all(AppUI.pagePadding),
-                  children: [
-                    Builder(
-                      builder: (sceneContext) => StudyRoomNoticeBoard(
-                        seats: visibleSeats,
-                        onSeats: () =>
-                            DefaultTabController.of(sceneContext).animateTo(1),
-                        onSettings: () =>
-                            DefaultTabController.of(sceneContext).animateTo(3),
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: AppUI.heroGradient(accent),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                width: 58,
-                                height: 58,
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.20),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Icon(
-                                  _roomTypeIcon(room.roomType),
-                                  color: Colors.white,
-                                  size: 28,
-                                ),
-                              ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      room.name,
-                                      style: const TextStyle(
-                                        fontSize: 22,
-                                        fontWeight: FontWeight.bold,
-                                        color: Colors.white,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      room.description.isEmpty
-                                          ? _roomDefaultDescription(room)
-                                          : room.description,
-                                      style: const TextStyle(
-                                        fontSize: 14,
-                                        color: Colors.white70,
-                                        height: 1.45,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              _HeroInfoChip(
-                                text: _roomTypeLabel(room.roomType),
-                                color: Colors.white,
-                                bgColor: Colors.white.withValues(alpha: 0.18),
-                              ),
-                              _HeroInfoChip(
-                                text: room.category,
-                                color: Colors.white,
-                                bgColor: Colors.white.withValues(alpha: 0.18),
-                              ),
-                              _HeroInfoChip(
-                                text:
-                                    '${approvedMembers.length}/${room.memberLimit} 人',
-                                color: Colors.white,
-                                bgColor: Colors.white.withValues(alpha: 0.18),
-                              ),
-                              if (isOwner && pendingRequests.isNotEmpty)
-                                _HeroInfoChip(
-                                  text: '待審 ${pendingRequests.length}',
-                                  color: Colors.white,
-                                  bgColor: const Color(
-                                    0xFFF59E0B,
-                                  ).withValues(alpha: 0.32),
-                                ),
-                              _HeroInfoChip(
-                                text: _joinModeText(room.joinMode),
-                                color: Colors.white,
-                                bgColor: Colors.white.withValues(alpha: 0.18),
-                              ),
-                              _HeroInfoChip(
-                                text: '每日 $goalText',
-                                color: Colors.white,
-                                bgColor: Colors.white.withValues(alpha: 0.18),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: AppUI.sectionGap),
+        PageLink sectionLink(_RoomDetailSection section) => PageLink(
+          section.title,
+          section.icon,
+          StudyRoomDetailPage._(roomId, section),
+        );
 
-                    Card(
-                      shape: AppUI.cardShape(),
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppUI.innerPadding),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 52,
-                              height: 52,
-                              decoration: BoxDecoration(
-                                color: accent.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(18),
-                              ),
-                              child: Icon(
-                                Icons.meeting_room_outlined,
-                                color: accent,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    _liveRoomTitle(room),
-                                    style: TextStyle(
-                                      fontSize: 17,
-                                      fontWeight: FontWeight.bold,
-                                      color: primaryText,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    _liveRoomSubtitle(room),
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      height: 1.35,
-                                      color: secondaryText,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            ElevatedButton.icon(
-                              onPressed: canEnterLiveRoom
-                                  ? () {
-                                      Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (_) => StudyRoomLivePage(
-                                            roomId: room.id,
-                                          ),
-                                        ),
-                                      );
-                                    }
-                                  : null,
-                              icon: const Icon(Icons.login_rounded),
-                              label: Text(
-                                _liveRoomButtonLabel(
-                                  room,
-                                  isCurrentUserPending: isCurrentUserPending,
+        final pages = <Widget>[
+          ListView(
+            padding: const EdgeInsets.all(AppUI.pagePadding),
+            children: [
+              StudyRoomNoticeBoard(
+                seats: visibleSeats,
+                onSeats: () =>
+                    sectionLink(_RoomDetailSection.members).open(context),
+                onSettings: () =>
+                    sectionLink(_RoomDetailSection.settings).open(context),
+              ),
+              for (final section in _RoomDetailSection.values.skip(1)) ...[
+                PageLinkTile(link: sectionLink(section)),
+                const Divider(height: 1),
+              ],
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: AppUI.heroGradient(accent),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 58,
+                          height: 58,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.20),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            _roomTypeIcon(room.roomType),
+                            color: Colors.white,
+                            size: 28,
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                room.name,
+                                style: const TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
                                 ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                room.description.isEmpty
+                                    ? _roomDefaultDescription(room)
+                                    : room.description,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  color: Colors.white70,
+                                  height: 1.45,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        _HeroInfoChip(
+                          text: _roomTypeLabel(room.roomType),
+                          color: Colors.white,
+                          bgColor: Colors.white.withValues(alpha: 0.18),
+                        ),
+                        _HeroInfoChip(
+                          text: room.category,
+                          color: Colors.white,
+                          bgColor: Colors.white.withValues(alpha: 0.18),
+                        ),
+                        _HeroInfoChip(
+                          text:
+                              '${approvedMembers.length}/${room.memberLimit} 人',
+                          color: Colors.white,
+                          bgColor: Colors.white.withValues(alpha: 0.18),
+                        ),
+                        if (isOwner && pendingRequests.isNotEmpty)
+                          _HeroInfoChip(
+                            text: '待審 ${pendingRequests.length}',
+                            color: Colors.white,
+                            bgColor: const Color(
+                              0xFFF59E0B,
+                            ).withValues(alpha: 0.32),
+                          ),
+                        _HeroInfoChip(
+                          text: _joinModeText(room.joinMode),
+                          color: Colors.white,
+                          bgColor: Colors.white.withValues(alpha: 0.18),
+                        ),
+                        _HeroInfoChip(
+                          text: '每日 $goalText',
+                          color: Colors.white,
+                          bgColor: Colors.white.withValues(alpha: 0.18),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppUI.sectionGap),
+
+              Card(
+                shape: AppUI.cardShape(),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppUI.innerPadding),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 52,
+                        height: 52,
+                        decoration: BoxDecoration(
+                          color: accent.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: Icon(Icons.meeting_room_outlined, color: accent),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _liveRoomTitle(room),
+                              style: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.bold,
+                                color: primaryText,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              _liveRoomSubtitle(room),
+                              style: TextStyle(
+                                fontSize: 13,
+                                height: 1.35,
+                                color: secondaryText,
                               ),
                             ),
                           ],
                         ),
                       ),
-                    ),
+                      const SizedBox(width: 10),
+                      ElevatedButton.icon(
+                        onPressed: canEnterLiveRoom
+                            ? () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        StudyRoomLivePage(roomId: room.id),
+                                  ),
+                                );
+                              }
+                            : null,
+                        icon: const Icon(Icons.login_rounded),
+                        label: Text(
+                          _liveRoomButtonLabel(
+                            room,
+                            isCurrentUserPending: isCurrentUserPending,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
 
-                    if (isCurrentUserPending) ...[
-                      const SizedBox(height: AppUI.cardGap),
-                      Card(
-                        shape: AppUI.cardShape(),
-                        color: AppUI.isDark(context)
-                            ? const Color(0xFF2A231C)
-                            : const Color(0xFFFFF7ED),
-                        child: Padding(
-                          padding: const EdgeInsets.all(AppUI.innerPadding),
+              if (isCurrentUserPending) ...[
+                const SizedBox(height: AppUI.cardGap),
+                Card(
+                  shape: AppUI.cardShape(),
+                  color: AppUI.isDark(context)
+                      ? const Color(0xFF2A231C)
+                      : const Color(0xFFFFF7ED),
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppUI.innerPadding),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(
+                          Icons.hourglass_top_rounded,
+                          color: Color(0xFFF59E0B),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            '你的加入申請正在等待房主審核。通過後才能進入即時自律房、開始互動與同步房間任務。',
+                            style: TextStyle(
+                              fontSize: 13,
+                              height: 1.45,
+                              color: primaryText,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+
+              const SizedBox(height: AppUI.sectionGap),
+
+              Card(
+                shape: AppUI.cardShape(),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppUI.innerPadding),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _DashboardMiniInfo(
+                          title: '今日${_metricName(room)}',
+                          value: trackedValueText,
+                          icon: _roomTypeIcon(room.roomType),
+                          color: accent,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _DashboardMiniInfo(
+                          title: _activityMetricTitle(room),
+                          value: '$activityCount 人',
+                          icon: _activityMetricIcon(room),
+                          color: _activityMetricColor(room),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _DashboardMiniInfo(
+                          title: '我的進度',
+                          value: _formatRoomTrackedValue(
+                            room,
+                            _memberTrackedValue(room, me),
+                          ),
+                          icon: Icons.person_outline,
+                          color: const Color(0xFF7C6AE6),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: AppUI.sectionGap),
+
+              _SectionHeader(title: '我的房內狀態', subtitle: '查看自己在這間房的狀態與今日進度。'),
+              const SizedBox(height: AppUI.cardGap),
+
+              Card(
+                shape: AppUI.cardShape(),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppUI.innerPadding),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 56,
+                            height: 56,
+                            decoration: BoxDecoration(
+                              color: meAvatarProfile.backgroundColor,
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                            child: AvatarPreview(
+                              profile: meAvatarProfile,
+                              size: 56,
+                              showBackgroundRing: false,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  me.roomNickname.isEmpty
+                                      ? me.name
+                                      : me.roomNickname,
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                    color: primaryText,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '目前狀態：${_memberStatusText(room, me.status)}',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: _memberStatusColor(me.status),
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _DashboardMiniInfo(
+                              title: '今日${_metricName(room)}',
+                              value: _formatRoomTrackedValue(
+                                room,
+                                _memberTrackedValue(room, me),
+                              ),
+                              icon: _roomTypeIcon(room.roomType),
+                              color: accent,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _DashboardMiniInfo(
+                              title: '個人目標',
+                              value: _personalGoalText(room, me),
+                              icon: Icons.track_changes_outlined,
+                              color: const Color(0xFFF59E0B),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      if (_hasInRoomTimer(room))
+                        GridView.count(
+                          crossAxisCount: 2,
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          mainAxisSpacing: 10,
+                          crossAxisSpacing: 10,
+                          childAspectRatio: 2.7,
+                          children: [
+                            _RoomActionButton(
+                              label: _startActionText(room),
+                              icon: _startActionIcon(room),
+                              isPrimary: true,
+                              onPressed: () {
+                                appState.updateMyStudyRoomPresence(
+                                  roomId: room.id,
+                                  status: StudyMemberStatus.studying,
+                                  sessionSeconds: 25 * 60,
+                                );
+                              },
+                            ),
+                            _RoomActionButton(
+                              label: '休息',
+                              icon: Icons.free_breakfast_outlined,
+                              onPressed: () {
+                                appState.updateMyStudyRoomPresence(
+                                  roomId: room.id,
+                                  status: StudyMemberStatus.resting,
+                                  sessionSeconds: 0,
+                                );
+                              },
+                            ),
+                            _RoomActionButton(
+                              label: '離線',
+                              icon: Icons.stop_circle_outlined,
+                              onPressed: () {
+                                appState.clearMyStudyRoomPresence(room.id);
+                              },
+                            ),
+                            _RoomActionButton(
+                              label: '改目標',
+                              icon: Icons.edit_note_outlined,
+                              onPressed: () => _showSetPersonalGoalDialog(
+                                context,
+                                appState,
+                                room,
+                              ),
+                            ),
+                          ],
+                        )
+                      else
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(12),
+                          decoration: AppUI.softCardOf(context, accent),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Icon(
+                                    Icons.health_and_safety_outlined,
+                                    color: accent,
+                                    size: 20,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      '這間房不在房內手動計時，今日${_metricName(room)}會從健康資料同步進來。',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        height: 1.45,
+                                        color: primaryText,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 12),
+                              Wrap(
+                                spacing: 10,
+                                runSpacing: 10,
+                                children: [
+                                  ElevatedButton.icon(
+                                    onPressed: () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) => const HealthPage(),
+                                        ),
+                                      );
+                                    },
+                                    icon: const Icon(Icons.sync_outlined),
+                                    label: const Text('同步健康資料'),
+                                  ),
+                                  OutlinedButton.icon(
+                                    onPressed: () => _showSetPersonalGoalDialog(
+                                      context,
+                                      appState,
+                                      room,
+                                    ),
+                                    icon: const Icon(Icons.edit_note_outlined),
+                                    label: const Text('改目標'),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      if (room.syncTaskEnabled) ...[
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: () {
+                              appState.disableStudyRoomGoalTaskSync(room.id);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('已取消同步到任務頁')),
+                              );
+                            },
+                            icon: const Icon(Icons.link_off_outlined),
+                            label: const Text('取消任務同步'),
+                          ),
+                        ),
+                      ],
+                      if (room.goalSourceType != TaskSourceType.studyRoom &&
+                          room.goalSourceType !=
+                              TaskSourceType.focusMinutes) ...[
+                        const SizedBox(height: 14),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(12),
+                          decoration: AppUI.softCardOf(context, accent),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Icon(
-                                Icons.hourglass_top_rounded,
-                                color: Color(0xFFF59E0B),
+                              Icon(
+                                Icons.sync_outlined,
+                                color: accent,
+                                size: 20,
                               ),
-                              const SizedBox(width: 12),
+                              const SizedBox(width: 10),
                               Expanded(
                                 child: Text(
-                                  '你的加入申請正在等待房主審核。通過後才能進入即時自律房、開始互動與同步房間任務。',
+                                  '這間房會依健康資料同步「${_metricName(room)}」進度。到健康頁同步資料後，房間進度會跟著更新。',
                                   style: TextStyle(
                                     fontSize: 13,
                                     height: 1.45,
@@ -1270,1043 +1559,695 @@ class StudyRoomDetailPage extends StatelessWidget {
                             ],
                           ),
                         ),
-                      ),
+                      ],
                     ],
+                  ),
+                ),
+              ),
 
-                    const SizedBox(height: AppUI.sectionGap),
+              const SizedBox(height: 20),
+            ],
+          ),
 
-                    Card(
-                      shape: AppUI.cardShape(),
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppUI.innerPadding),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: _DashboardMiniInfo(
-                                title: '今日${_metricName(room)}',
-                                value: trackedValueText,
-                                icon: _roomTypeIcon(room.roomType),
-                                color: accent,
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: _DashboardMiniInfo(
-                                title: _activityMetricTitle(room),
-                                value: '$activityCount 人',
-                                icon: _activityMetricIcon(room),
-                                color: _activityMetricColor(room),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: _DashboardMiniInfo(
-                                title: '我的進度',
-                                value: _formatRoomTrackedValue(
-                                  room,
-                                  _memberTrackedValue(room, me),
-                                ),
-                                icon: Icons.person_outline,
-                                color: const Color(0xFF7C6AE6),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+          ListView(
+            padding: const EdgeInsets.all(AppUI.pagePadding),
+            children: [
+              _SectionHeader(title: '房內成員', subtitle: '查看目前成員狀態、專注時數與房內身份。'),
+              const SizedBox(height: AppUI.cardGap),
+              if (isOwner && pendingRequests.isNotEmpty) ...[
+                _PendingJoinRequestsCard(
+                  room: room,
+                  requests: pendingRequests,
+                  onApprove: (member) async {
+                    try {
+                      await appState.approveStudyRoomJoinRequest(
+                        roomId: room.id,
+                        memberId: member.memberId,
+                      );
+                    } catch (error) {
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(SnackBar(content: Text('核准失敗：$error')));
+                    }
+                  },
+                  onReject: (member) async {
+                    try {
+                      await appState.rejectStudyRoomJoinRequest(
+                        roomId: room.id,
+                        memberId: member.memberId,
+                      );
+                    } catch (error) {
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(SnackBar(content: Text('拒絕失敗：$error')));
+                    }
+                  },
+                ),
+                const SizedBox(height: AppUI.cardGap),
+              ],
+              if (approvedMembers.isEmpty)
+                Card(
+                  shape: AppUI.cardShape(),
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppUI.innerPadding),
+                    child: Text(
+                      '目前還沒有已通過的成員。',
+                      style: TextStyle(color: secondaryText, height: 1.45),
                     ),
+                  ),
+                ),
+              ...approvedMembers.map((member) {
+                final statusColor = _memberStatusColor(member.status);
+                final isMe = member.memberId == currentMemberId;
+                final avatarProfile = _memberAvatarProfile(appState, member);
 
-                    const SizedBox(height: AppUI.sectionGap),
-
-                    _SectionHeader(
-                      title: '我的房內狀態',
-                      subtitle: '查看自己在這間房的狀態與今日進度。',
-                    ),
-                    const SizedBox(height: AppUI.cardGap),
-
-                    Card(
-                      shape: AppUI.cardShape(),
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppUI.innerPadding),
-                        child: Column(
-                          children: [
-                            Row(
-                              children: [
-                                Container(
-                                  width: 56,
-                                  height: 56,
-                                  decoration: BoxDecoration(
-                                    color: meAvatarProfile.backgroundColor,
-                                    borderRadius: BorderRadius.circular(18),
-                                  ),
-                                  child: AvatarPreview(
-                                    profile: meAvatarProfile,
-                                    size: 56,
-                                    showBackgroundRing: false,
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        me.roomNickname.isEmpty
-                                            ? me.name
-                                            : me.roomNickname,
-                                        style: TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.bold,
-                                          color: primaryText,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        '目前狀態：${_memberStatusText(room, me.status)}',
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          color: _memberStatusColor(me.status),
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Card(
+                    shape: AppUI.cardShape(),
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppUI.innerPadding),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            width: 58,
+                            height: 58,
+                            decoration: BoxDecoration(
+                              color: avatarProfile.backgroundColor,
+                              borderRadius: BorderRadius.circular(19),
                             ),
-                            const SizedBox(height: 14),
-                            Row(
+                            child: AvatarPreview(
+                              profile: avatarProfile,
+                              size: 58,
+                              showBackgroundRing: false,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Expanded(
-                                  child: _DashboardMiniInfo(
-                                    title: '今日${_metricName(room)}',
-                                    value: _formatRoomTrackedValue(
-                                      room,
-                                      _memberTrackedValue(room, me),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 6,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    Text(
+                                      member.roomNickname.isEmpty
+                                          ? member.name
+                                          : member.roomNickname,
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold,
+                                        color: primaryText,
+                                      ),
                                     ),
-                                    icon: _roomTypeIcon(room.roomType),
-                                    color: accent,
+                                    if (member.role == 'owner')
+                                      const _InlineBadge(
+                                        text: '房主',
+                                        bgColor: Color(0xFFEDE9FE),
+                                        textColor: Color(0xFF7C3AED),
+                                      ),
+                                    if (isMe)
+                                      const _InlineBadge(
+                                        text: '我',
+                                        bgColor: Color(0xFFE0F2FE),
+                                        textColor: Color(0xFF0284C7),
+                                      ),
+                                    _InlineBadge(
+                                      text: _memberStatusText(
+                                        room,
+                                        member.status,
+                                      ),
+                                      bgColor: statusColor.withValues(
+                                        alpha: 0.14,
+                                      ),
+                                      textColor: statusColor,
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  '今日${_metricName(room)}：${_formatRoomTrackedValue(room, _memberTrackedValue(room, member))}',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: secondaryText,
                                   ),
                                 ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: _DashboardMiniInfo(
-                                    title: '個人目標',
-                                    value: _personalGoalText(room, me),
-                                    icon: Icons.track_changes_outlined,
-                                    color: const Color(0xFFF59E0B),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '個人目標：${_formatHours(member.personalGoalSeconds)}',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: secondaryText,
                                   ),
                                 ),
-                              ],
-                            ),
-                            const SizedBox(height: 14),
-                            if (_hasInRoomTimer(room))
-                              GridView.count(
-                                crossAxisCount: 2,
-                                shrinkWrap: true,
-                                physics: const NeverScrollableScrollPhysics(),
-                                mainAxisSpacing: 10,
-                                crossAxisSpacing: 10,
-                                childAspectRatio: 2.7,
-                                children: [
-                                  _RoomActionButton(
-                                    label: _startActionText(room),
-                                    icon: _startActionIcon(room),
-                                    isPrimary: true,
-                                    onPressed: () {
-                                      appState.updateMyStudyRoomPresence(
-                                        roomId: room.id,
-                                        status: StudyMemberStatus.studying,
-                                        sessionSeconds: 25 * 60,
-                                      );
-                                    },
-                                  ),
-                                  _RoomActionButton(
-                                    label: '休息',
-                                    icon: Icons.free_breakfast_outlined,
-                                    onPressed: () {
-                                      appState.updateMyStudyRoomPresence(
-                                        roomId: room.id,
-                                        status: StudyMemberStatus.resting,
-                                        sessionSeconds: 0,
-                                      );
-                                    },
-                                  ),
-                                  _RoomActionButton(
-                                    label: '離線',
-                                    icon: Icons.stop_circle_outlined,
-                                    onPressed: () {
-                                      appState.clearMyStudyRoomPresence(
-                                        room.id,
-                                      );
-                                    },
-                                  ),
-                                  _RoomActionButton(
-                                    label: '改目標',
-                                    icon: Icons.edit_note_outlined,
-                                    onPressed: () => _showSetPersonalGoalDialog(
-                                      context,
-                                      appState,
-                                      room,
+                                if (member.joinAnswer.isNotEmpty) ...[
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    '加入回答：${member.joinAnswer}',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: secondaryText,
+                                      height: 1.45,
                                     ),
                                   ),
                                 ],
-                              )
-                            else
-                              Container(
-                                width: double.infinity,
-                                padding: const EdgeInsets.all(12),
-                                decoration: AppUI.softCardOf(context, accent),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Icon(
-                                          Icons.health_and_safety_outlined,
-                                          color: accent,
-                                          size: 20,
-                                        ),
-                                        const SizedBox(width: 10),
-                                        Expanded(
-                                          child: Text(
-                                            '這間房不在房內手動計時，今日${_metricName(room)}會從健康資料同步進來。',
-                                            style: TextStyle(
-                                              fontSize: 13,
-                                              height: 1.45,
-                                              color: primaryText,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 12),
-                                    Wrap(
-                                      spacing: 10,
-                                      runSpacing: 10,
-                                      children: [
-                                        ElevatedButton.icon(
-                                          onPressed: () {
-                                            Navigator.push(
-                                              context,
-                                              MaterialPageRoute(
-                                                builder: (_) =>
-                                                    const HealthPage(),
-                                              ),
-                                            );
-                                          },
-                                          icon: const Icon(Icons.sync_outlined),
-                                          label: const Text('同步健康資料'),
-                                        ),
-                                        OutlinedButton.icon(
-                                          onPressed: () =>
-                                              _showSetPersonalGoalDialog(
-                                                context,
-                                                appState,
-                                                room,
-                                              ),
-                                          icon: const Icon(
-                                            Icons.edit_note_outlined,
-                                          ),
-                                          label: const Text('改目標'),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            if (room.syncTaskEnabled) ...[
-                              const SizedBox(height: 10),
-                              SizedBox(
-                                width: double.infinity,
-                                child: OutlinedButton.icon(
-                                  onPressed: () {
-                                    appState.disableStudyRoomGoalTaskSync(
-                                      room.id,
-                                    );
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text('已取消同步到任務頁'),
-                                      ),
-                                    );
-                                  },
-                                  icon: const Icon(Icons.link_off_outlined),
-                                  label: const Text('取消任務同步'),
-                                ),
-                              ),
-                            ],
-                            if (room.goalSourceType !=
-                                    TaskSourceType.studyRoom &&
-                                room.goalSourceType !=
-                                    TaskSourceType.focusMinutes) ...[
-                              const SizedBox(height: 14),
-                              Container(
-                                width: double.infinity,
-                                padding: const EdgeInsets.all(12),
-                                decoration: AppUI.softCardOf(context, accent),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Icon(
-                                      Icons.sync_outlined,
-                                      color: accent,
-                                      size: 20,
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Text(
-                                        '這間房會依健康資料同步「${_metricName(room)}」進度。到健康頁同步資料後，房間進度會跟著更新。',
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          height: 1.45,
-                                          color: primaryText,
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 20),
-                  ],
-                ),
-
-                ListView(
-                  padding: const EdgeInsets.all(AppUI.pagePadding),
-                  children: [
-                    _SectionHeader(
-                      title: '房內成員',
-                      subtitle: '查看目前成員狀態、專注時數與房內身份。',
-                    ),
-                    const SizedBox(height: AppUI.cardGap),
-                    if (isOwner && pendingRequests.isNotEmpty) ...[
-                      _PendingJoinRequestsCard(
-                        room: room,
-                        requests: pendingRequests,
-                        onApprove: (member) async {
-                          try {
-                            await appState.approveStudyRoomJoinRequest(
-                              roomId: room.id,
-                              memberId: member.memberId,
-                            );
-                          } catch (error) {
-                            if (!context.mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('核准失敗：$error')),
-                            );
-                          }
-                        },
-                        onReject: (member) async {
-                          try {
-                            await appState.rejectStudyRoomJoinRequest(
-                              roomId: room.id,
-                              memberId: member.memberId,
-                            );
-                          } catch (error) {
-                            if (!context.mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('拒絕失敗：$error')),
-                            );
-                          }
-                        },
-                      ),
-                      const SizedBox(height: AppUI.cardGap),
-                    ],
-                    if (approvedMembers.isEmpty)
-                      Card(
-                        shape: AppUI.cardShape(),
-                        child: Padding(
-                          padding: const EdgeInsets.all(AppUI.innerPadding),
-                          child: Text(
-                            '目前還沒有已通過的成員。',
-                            style: TextStyle(
-                              color: secondaryText,
-                              height: 1.45,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ...approvedMembers.map((member) {
-                      final statusColor = _memberStatusColor(member.status);
-                      final isMe = member.memberId == currentMemberId;
-                      final avatarProfile = _memberAvatarProfile(
-                        appState,
-                        member,
-                      );
-
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Card(
-                          shape: AppUI.cardShape(),
-                          child: Padding(
-                            padding: const EdgeInsets.all(AppUI.innerPadding),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Container(
-                                  width: 58,
-                                  height: 58,
-                                  decoration: BoxDecoration(
-                                    color: avatarProfile.backgroundColor,
-                                    borderRadius: BorderRadius.circular(19),
-                                  ),
-                                  child: AvatarPreview(
-                                    profile: avatarProfile,
-                                    size: 58,
-                                    showBackgroundRing: false,
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Wrap(
-                                        spacing: 8,
-                                        runSpacing: 6,
-                                        crossAxisAlignment:
-                                            WrapCrossAlignment.center,
-                                        children: [
-                                          Text(
-                                            member.roomNickname.isEmpty
-                                                ? member.name
-                                                : member.roomNickname,
-                                            style: TextStyle(
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.bold,
-                                              color: primaryText,
-                                            ),
-                                          ),
-                                          if (member.role == 'owner')
-                                            const _InlineBadge(
-                                              text: '房主',
-                                              bgColor: Color(0xFFEDE9FE),
-                                              textColor: Color(0xFF7C3AED),
-                                            ),
-                                          if (isMe)
-                                            const _InlineBadge(
-                                              text: '我',
-                                              bgColor: Color(0xFFE0F2FE),
-                                              textColor: Color(0xFF0284C7),
-                                            ),
-                                          _InlineBadge(
-                                            text: _memberStatusText(
-                                              room,
-                                              member.status,
-                                            ),
-                                            bgColor: statusColor.withValues(
-                                              alpha: 0.14,
-                                            ),
-                                            textColor: statusColor,
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 6),
-                                      Text(
-                                        '今日${_metricName(room)}：${_formatRoomTrackedValue(room, _memberTrackedValue(room, member))}',
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          color: secondaryText,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        '個人目標：${_formatHours(member.personalGoalSeconds)}',
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          color: secondaryText,
-                                        ),
-                                      ),
-                                      if (member.joinAnswer.isNotEmpty) ...[
-                                        const SizedBox(height: 8),
-                                        Text(
-                                          '加入回答：${member.joinAnswer}',
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            color: secondaryText,
-                                            height: 1.45,
-                                          ),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                ),
-                                if (isOwner &&
-                                    member.role != 'owner' &&
-                                    member.memberId != currentMemberId)
-                                  Column(
-                                    children: [
-                                      IconButton(
-                                        tooltip: '移交房主',
-                                        onPressed: () async {
-                                          try {
-                                            await appState
-                                                .transferStudyRoomOwnership(
-                                                  roomId: room.id,
-                                                  newOwnerId: member.memberId,
-                                                );
-                                            if (!context.mounted) return;
-                                            ScaffoldMessenger.of(
-                                              context,
-                                            ).showSnackBar(
-                                              SnackBar(
-                                                content: Text(
-                                                  '已將房主移交給 ${member.roomNickname.isEmpty ? member.name : member.roomNickname}',
-                                                ),
-                                              ),
-                                            );
-                                          } catch (error) {
-                                            if (!context.mounted) return;
-                                            ScaffoldMessenger.of(
-                                              context,
-                                            ).showSnackBar(
-                                              SnackBar(
-                                                content: Text('房主移交失敗：$error'),
-                                              ),
-                                            );
-                                          }
-                                        },
-                                        icon: const Icon(
-                                          Icons.admin_panel_settings_outlined,
-                                        ),
-                                      ),
-                                      IconButton(
-                                        tooltip: '移除成員',
-                                        onPressed: () async {
-                                          try {
-                                            await appState
-                                                .removeStudyRoomMember(
-                                                  roomId: room.id,
-                                                  memberId: member.memberId,
-                                                );
-                                          } catch (error) {
-                                            if (!context.mounted) return;
-                                            ScaffoldMessenger.of(
-                                              context,
-                                            ).showSnackBar(
-                                              SnackBar(
-                                                content: Text('移除成員失敗：$error'),
-                                              ),
-                                            );
-                                          }
-                                        },
-                                        icon: const Icon(
-                                          Icons.person_remove_outlined,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
                               ],
                             ),
                           ),
-                        ),
-                      );
-                    }),
-                  ],
-                ),
-
-                ListView(
-                  padding: const EdgeInsets.all(AppUI.pagePadding),
-                  children: [
-                    _SectionHeader(
-                      title: '今日排行',
-                      subtitle: '依房間追蹤的「${_metricName(room)}」數值排序。',
-                    ),
-                    const SizedBox(height: AppUI.cardGap),
-                    Card(
-                      shape: AppUI.cardShape(),
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppUI.innerPadding),
-                        child: Column(
-                          children: sortedMembers.asMap().entries.map((entry) {
-                            final index = entry.key;
-                            final member = entry.value;
-                            final contribution = trackedValue <= 0
-                                ? 0.0
-                                : _memberTrackedValue(room, member) /
-                                      trackedValue;
-
-                            return Padding(
-                              padding: EdgeInsets.only(
-                                bottom: index == sortedMembers.length - 1
-                                    ? 0
-                                    : 14,
-                              ),
-                              child: _RoomRankingTile(
-                                rank: index + 1,
-                                member: member,
-                                avatarProfile: _memberAvatarProfile(
-                                  appState,
-                                  member,
+                          if (isOwner &&
+                              member.role != 'owner' &&
+                              member.memberId != currentMemberId)
+                            Column(
+                              children: [
+                                IconButton(
+                                  tooltip: '移交房主',
+                                  onPressed: () async {
+                                    try {
+                                      await appState.transferStudyRoomOwnership(
+                                        roomId: room.id,
+                                        newOwnerId: member.memberId,
+                                      );
+                                      if (!context.mounted) return;
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            '已將房主移交給 ${member.roomNickname.isEmpty ? member.name : member.roomNickname}',
+                                          ),
+                                        ),
+                                      );
+                                    } catch (error) {
+                                      if (!context.mounted) return;
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        SnackBar(
+                                          content: Text('房主移交失敗：$error'),
+                                        ),
+                                      );
+                                    }
+                                  },
+                                  icon: const Icon(
+                                    Icons.admin_panel_settings_outlined,
+                                  ),
                                 ),
-                                focusText: _formatRoomTrackedValue(
-                                  room,
-                                  _memberTrackedValue(room, member),
+                                IconButton(
+                                  tooltip: '移除成員',
+                                  onPressed: () async {
+                                    try {
+                                      await appState.removeStudyRoomMember(
+                                        roomId: room.id,
+                                        memberId: member.memberId,
+                                      );
+                                    } catch (error) {
+                                      if (!context.mounted) return;
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        SnackBar(
+                                          content: Text('移除成員失敗：$error'),
+                                        ),
+                                      );
+                                    }
+                                  },
+                                  icon: const Icon(
+                                    Icons.person_remove_outlined,
+                                  ),
                                 ),
-                                contributionText:
-                                    '貢獻 ${(contribution * 100).round()}%',
-                              ),
-                            );
-                          }).toList(),
-                        ),
+                              ],
+                            ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                );
+              }),
+            ],
+          ),
 
-                ListView(
-                  padding: const EdgeInsets.all(AppUI.pagePadding),
-                  children: [
-                    // ── 房間公告 ──────────────────────────────
-                    _SectionHeader(title: '房間公告', subtitle: '這裡顯示房主想提醒大家的內容。'),
-                    const SizedBox(height: AppUI.cardGap),
-                    Card(
-                      shape: AppUI.cardShape(),
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppUI.innerPadding),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              room.announcement.isEmpty
-                                  ? '目前還沒有公告，大家可以先照自己的進度前進。'
-                                  : room.announcement,
+          ListView(
+            padding: const EdgeInsets.all(AppUI.pagePadding),
+            children: [
+              _SectionHeader(
+                title: '今日排行',
+                subtitle: '依房間追蹤的「${_metricName(room)}」數值排序。',
+              ),
+              const SizedBox(height: AppUI.cardGap),
+              Card(
+                shape: AppUI.cardShape(),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppUI.innerPadding),
+                  child: Column(
+                    children: sortedMembers.asMap().entries.map((entry) {
+                      final index = entry.key;
+                      final member = entry.value;
+                      final contribution = trackedValue <= 0
+                          ? 0.0
+                          : _memberTrackedValue(room, member) / trackedValue;
+
+                      return Padding(
+                        padding: EdgeInsets.only(
+                          bottom: index == sortedMembers.length - 1 ? 0 : 14,
+                        ),
+                        child: _RoomRankingTile(
+                          rank: index + 1,
+                          member: member,
+                          avatarProfile: _memberAvatarProfile(appState, member),
+                          focusText: _formatRoomTrackedValue(
+                            room,
+                            _memberTrackedValue(room, member),
+                          ),
+                          contributionText:
+                              '貢獻 ${(contribution * 100).round()}%',
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+              ),
+            ],
+          ),
+
+          ListView(
+            padding: const EdgeInsets.all(AppUI.pagePadding),
+            children: [
+              // ── 房間公告 ──────────────────────────────
+              _SectionHeader(title: '房間公告', subtitle: '這裡顯示房主想提醒大家的內容。'),
+              const SizedBox(height: AppUI.cardGap),
+              Card(
+                shape: AppUI.cardShape(),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppUI.innerPadding),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        room.announcement.isEmpty
+                            ? '目前還沒有公告，大家可以先照自己的進度前進。'
+                            : room.announcement,
+                        style: TextStyle(
+                          fontSize: 14,
+                          height: 1.55,
+                          color: primaryText,
+                        ),
+                      ),
+                      if (isOwner) ...[
+                        const SizedBox(height: 14),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: OutlinedButton.icon(
+                            onPressed: () => _showEditAnnouncementDialog(
+                              context,
+                              appState,
+                              room,
+                            ),
+                            icon: const Icon(Icons.edit_outlined),
+                            label: const Text('編輯公告'),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: AppUI.sectionGap),
+
+              // ── 今日共同目標 ──────────────────────────
+              _SectionHeader(title: '今日共同目標', subtitle: '依照房間類型追蹤今天的共同自律進度。'),
+              const SizedBox(height: AppUI.cardGap),
+              Card(
+                shape: AppUI.cardShape(),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppUI.innerPadding),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        room.challengeTitle == '今日房間挑戰'
+                            ? '今日${_metricName(room)}挑戰'
+                            : room.challengeTitle,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: primaryText,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        room.challengeDescription == '一起累積專注時數'
+                            ? '一起累積 $goalText，完成今天的房間目標。'
+                            : room.challengeDescription,
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: secondaryText,
+                          height: 1.45,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(AppUI.radiusPill),
+                        child: LinearProgressIndicator(
+                          value: progress,
+                          minHeight: 10,
+                          backgroundColor: AppUI.isDark(context)
+                              ? const Color(0xFF2A2F3A)
+                              : const Color(0xFFE5E7EB),
+                          valueColor: AlwaysStoppedAnimation<Color>(accent),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '目前進度：${(progress * 100).round()}%',
                               style: TextStyle(
-                                fontSize: 14,
-                                height: 1.55,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
                                 color: primaryText,
                               ),
                             ),
-                            if (isOwner) ...[
-                              const SizedBox(height: 14),
-                              Align(
-                                alignment: Alignment.centerRight,
-                                child: OutlinedButton.icon(
-                                  onPressed: () => _showEditAnnouncementDialog(
-                                    context,
-                                    appState,
-                                    room,
-                                  ),
-                                  icon: const Icon(Icons.edit_outlined),
-                                  label: const Text('編輯公告'),
-                                ),
-                              ),
-                            ],
-                          ],
+                          ),
+                          Text(
+                            room.challengeDeadlineLabel,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: secondaryText,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        '累積 $trackedValueText / 目標 $goalText',
+                        style: TextStyle(fontSize: 13, color: secondaryText),
+                      ),
+                      if (isOwner) ...[
+                        const SizedBox(height: 14),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: OutlinedButton.icon(
+                            onPressed: () => _showSetChallengeDialog(
+                              context,
+                              appState,
+                              room,
+                            ),
+                            icon: const Icon(Icons.flag_outlined),
+                            label: const Text('調整挑戰'),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+
+              // ── 房主設定（僅房主可見） ─────────────────
+              if (isOwner) ...[
+                const SizedBox(height: AppUI.sectionGap),
+                _SectionHeader(title: '房主設定', subtitle: '管理房間的公告、目標、成員與規則。'),
+                const SizedBox(height: AppUI.cardGap),
+                Card(
+                  shape: AppUI.cardShape(),
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: accent.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(
+                            Icons.campaign_outlined,
+                            color: accent,
+                            size: 20,
+                          ),
+                        ),
+                        title: const Text(
+                          '設定公告',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        subtitle: const Text('更新房間公告提醒大家'),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () => _showEditAnnouncementDialog(
+                          context,
+                          appState,
+                          room,
                         ),
                       ),
-                    ),
+                      Divider(
+                        height: 1,
+                        indent: 62,
+                        color: Theme.of(context).dividerColor,
+                      ),
+                      ListTile(
+                        leading: Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: const Color(
+                              0xFFF59E0B,
+                            ).withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(
+                            Icons.flag_outlined,
+                            color: Color(0xFFF59E0B),
+                            size: 20,
+                          ),
+                        ),
+                        title: const Text(
+                          '設定共同目標',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        subtitle: const Text('調整今日房間挑戰與截止時間'),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () =>
+                            _showSetChallengeDialog(context, appState, room),
+                      ),
+                      Divider(
+                        height: 1,
+                        indent: 62,
+                        color: Theme.of(context).dividerColor,
+                      ),
+                      ListTile(
+                        leading: Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: const Color(
+                              0xFF10B981,
+                            ).withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(
+                            Icons.person_add_alt_1,
+                            color: Color(0xFF10B981),
+                            size: 20,
+                          ),
+                        ),
+                        title: const Text(
+                          '邀請成員',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        subtitle: const Text('新增成員到這間自律房'),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () =>
+                            _showInviteMemberDialog(context, appState, room),
+                      ),
+                      Divider(
+                        height: 1,
+                        indent: 62,
+                        color: Theme.of(context).dividerColor,
+                      ),
+                      ListTile(
+                        leading: Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: const Color(
+                              0xFF7C6AE6,
+                            ).withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(
+                            Icons.settings_outlined,
+                            color: Color(0xFF7C6AE6),
+                            size: 20,
+                          ),
+                        ),
+                        title: const Text(
+                          '房間資訊',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        subtitle: const Text('修改標籤、人數上限等基本資訊'),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () => _showEditRoomSettingsDialog(
+                          context,
+                          appState,
+                          room,
+                        ),
+                      ),
+                      Divider(
+                        height: 1,
+                        indent: 62,
+                        color: Theme.of(context).dividerColor,
+                      ),
+                      ListTile(
+                        leading: Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: const Color(
+                              0xFF0EA5E9,
+                            ).withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(
+                            Icons.rule_outlined,
+                            color: Color(0xFF0EA5E9),
+                            size: 20,
+                          ),
+                        ),
+                        title: const Text(
+                          '修改規則',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                        subtitle: const Text('編輯房規、暱稱規則與加入問題'),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () =>
+                            _showEditRoomRulesDialog(context, appState, room),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
 
-                    const SizedBox(height: AppUI.sectionGap),
+              const SizedBox(height: AppUI.sectionGap),
 
-                    // ── 今日共同目標 ──────────────────────────
-                    _SectionHeader(
-                      title: '今日共同目標',
-                      subtitle: '依照房間類型追蹤今天的共同自律進度。',
-                    ),
-                    const SizedBox(height: AppUI.cardGap),
-                    Card(
-                      shape: AppUI.cardShape(),
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppUI.innerPadding),
+              // ── 房間規則（靜態，所有人可見） ───────────
+              _SectionHeader(title: '房間規則', subtitle: '這裡整理房間定位、加入方式與規則說明。'),
+              const SizedBox(height: AppUI.cardGap),
+
+              _InfoBlock(title: '房間類別', content: room.category),
+              const SizedBox(height: 12),
+              _InfoBlock(title: '房間類型', content: _roomTypeLabel(room.roomType)),
+              const SizedBox(height: 12),
+              _InfoBlock(title: '加入方式', content: _joinModeText(room.joinMode)),
+              const SizedBox(height: 12),
+              _InfoBlock(title: '每日目標', content: '每天 $goalText'),
+              const SizedBox(height: 12),
+              _InfoBlock(
+                title: '房間標籤',
+                content: room.tags.isEmpty ? '目前沒有設定標籤' : room.tags.join('、'),
+              ),
+              const SizedBox(height: 12),
+              _InfoBlock(
+                title: '暱稱規則',
+                content: room.nicknameRuleEnabled
+                    ? (room.nicknameRuleText.isEmpty
+                          ? '此房間啟用了暱稱規則'
+                          : room.nicknameRuleText)
+                    : '未啟用',
+              ),
+              const SizedBox(height: 12),
+              _InfoBlock(
+                title: '加入問題',
+                content: room.joinQuestionsEnabled
+                    ? (room.joinQuestions.isEmpty
+                          ? '已開啟，但目前沒有題目'
+                          : room.joinQuestions
+                                .asMap()
+                                .entries
+                                .map((e) => '${e.key + 1}. ${e.value}')
+                                .join('\n'))
+                    : '未啟用',
+              ),
+              const SizedBox(height: 12),
+              _InfoBlock(
+                title: '房規 / 補充說明',
+                content: room.roomRules.isEmpty ? '目前沒有補充規則' : room.roomRules,
+              ),
+
+              const SizedBox(height: AppUI.sectionGap),
+
+              // ── 退出 / 關閉房間 ──────────────────────
+              Card(
+                shape: AppUI.cardShape(),
+                child: Padding(
+                  padding: const EdgeInsets.all(AppUI.innerPadding),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.exit_to_app_rounded,
+                        color: Color(0xFFEF4444),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              room.challengeTitle == '今日房間挑戰'
-                                  ? '今日${_metricName(room)}挑戰'
-                                  : room.challengeTitle,
+                              room.ownerId == currentMemberId &&
+                                      !hasOtherMembers
+                                  ? '關閉房間'
+                                  : '退出房間',
                               style: TextStyle(
-                                fontSize: 18,
+                                fontSize: 16,
                                 fontWeight: FontWeight.bold,
                                 color: primaryText,
                               ),
                             ),
-                            const SizedBox(height: 6),
+                            const SizedBox(height: 4),
                             Text(
-                              room.challengeDescription == '一起累積專注時數'
-                                  ? '一起累積 $goalText，完成今天的房間目標。'
-                                  : room.challengeDescription,
+                              '這是房間層級操作，會影響你是否仍是這個自律房的成員。',
                               style: TextStyle(
-                                fontSize: 14,
-                                color: secondaryText,
-                                height: 1.45,
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(
-                                AppUI.radiusPill,
-                              ),
-                              child: LinearProgressIndicator(
-                                value: progress,
-                                minHeight: 10,
-                                backgroundColor: AppUI.isDark(context)
-                                    ? const Color(0xFF2A2F3A)
-                                    : const Color(0xFFE5E7EB),
-                                valueColor: AlwaysStoppedAnimation<Color>(
-                                  accent,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    '目前進度：${(progress * 100).round()}%',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                      color: primaryText,
-                                    ),
-                                  ),
-                                ),
-                                Text(
-                                  room.challengeDeadlineLabel,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: secondaryText,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              '累積 $trackedValueText / 目標 $goalText',
-                              style: TextStyle(
-                                fontSize: 13,
+                                fontSize: 12,
+                                height: 1.4,
                                 color: secondaryText,
                               ),
                             ),
-                            if (isOwner) ...[
-                              const SizedBox(height: 14),
-                              Align(
-                                alignment: Alignment.centerRight,
-                                child: OutlinedButton.icon(
-                                  onPressed: () => _showSetChallengeDialog(
-                                    context,
-                                    appState,
-                                    room,
-                                  ),
-                                  icon: const Icon(Icons.flag_outlined),
-                                  label: const Text('調整挑戰'),
-                                ),
-                              ),
-                            ],
                           ],
                         ),
                       ),
-                    ),
-
-                    // ── 房主設定（僅房主可見） ─────────────────
-                    if (isOwner) ...[
-                      const SizedBox(height: AppUI.sectionGap),
-                      _SectionHeader(
-                        title: '房主設定',
-                        subtitle: '管理房間的公告、目標、成員與規則。',
-                      ),
-                      const SizedBox(height: AppUI.cardGap),
-                      Card(
-                        shape: AppUI.cardShape(),
-                        clipBehavior: Clip.antiAlias,
-                        child: Column(
-                          children: [
-                            ListTile(
-                              leading: Container(
-                                width: 38,
-                                height: 38,
-                                decoration: BoxDecoration(
-                                  color: accent.withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Icon(
-                                  Icons.campaign_outlined,
-                                  color: accent,
-                                  size: 20,
-                                ),
-                              ),
-                              title: const Text(
-                                '設定公告',
-                                style: TextStyle(fontWeight: FontWeight.w600),
-                              ),
-                              subtitle: const Text('更新房間公告提醒大家'),
-                              trailing: const Icon(Icons.chevron_right_rounded),
-                              onTap: () => _showEditAnnouncementDialog(
-                                context,
-                                appState,
-                                room,
-                              ),
-                            ),
-                            Divider(
-                              height: 1,
-                              indent: 62,
-                              color: Theme.of(context).dividerColor,
-                            ),
-                            ListTile(
-                              leading: Container(
-                                width: 38,
-                                height: 38,
-                                decoration: BoxDecoration(
-                                  color: const Color(
-                                    0xFFF59E0B,
-                                  ).withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: const Icon(
-                                  Icons.flag_outlined,
-                                  color: Color(0xFFF59E0B),
-                                  size: 20,
-                                ),
-                              ),
-                              title: const Text(
-                                '設定共同目標',
-                                style: TextStyle(fontWeight: FontWeight.w600),
-                              ),
-                              subtitle: const Text('調整今日房間挑戰與截止時間'),
-                              trailing: const Icon(Icons.chevron_right_rounded),
-                              onTap: () => _showSetChallengeDialog(
-                                context,
-                                appState,
-                                room,
-                              ),
-                            ),
-                            Divider(
-                              height: 1,
-                              indent: 62,
-                              color: Theme.of(context).dividerColor,
-                            ),
-                            ListTile(
-                              leading: Container(
-                                width: 38,
-                                height: 38,
-                                decoration: BoxDecoration(
-                                  color: const Color(
-                                    0xFF10B981,
-                                  ).withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: const Icon(
-                                  Icons.person_add_alt_1,
-                                  color: Color(0xFF10B981),
-                                  size: 20,
-                                ),
-                              ),
-                              title: const Text(
-                                '邀請成員',
-                                style: TextStyle(fontWeight: FontWeight.w600),
-                              ),
-                              subtitle: const Text('新增成員到這間自律房'),
-                              trailing: const Icon(Icons.chevron_right_rounded),
-                              onTap: () => _showInviteMemberDialog(
-                                context,
-                                appState,
-                                room,
-                              ),
-                            ),
-                            Divider(
-                              height: 1,
-                              indent: 62,
-                              color: Theme.of(context).dividerColor,
-                            ),
-                            ListTile(
-                              leading: Container(
-                                width: 38,
-                                height: 38,
-                                decoration: BoxDecoration(
-                                  color: const Color(
-                                    0xFF7C6AE6,
-                                  ).withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: const Icon(
-                                  Icons.settings_outlined,
-                                  color: Color(0xFF7C6AE6),
-                                  size: 20,
-                                ),
-                              ),
-                              title: const Text(
-                                '房間資訊',
-                                style: TextStyle(fontWeight: FontWeight.w600),
-                              ),
-                              subtitle: const Text('修改標籤、人數上限等基本資訊'),
-                              trailing: const Icon(Icons.chevron_right_rounded),
-                              onTap: () => _showEditRoomSettingsDialog(
-                                context,
-                                appState,
-                                room,
-                              ),
-                            ),
-                            Divider(
-                              height: 1,
-                              indent: 62,
-                              color: Theme.of(context).dividerColor,
-                            ),
-                            ListTile(
-                              leading: Container(
-                                width: 38,
-                                height: 38,
-                                decoration: BoxDecoration(
-                                  color: const Color(
-                                    0xFF0EA5E9,
-                                  ).withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: const Icon(
-                                  Icons.rule_outlined,
-                                  color: Color(0xFF0EA5E9),
-                                  size: 20,
-                                ),
-                              ),
-                              title: const Text(
-                                '修改規則',
-                                style: TextStyle(fontWeight: FontWeight.w600),
-                              ),
-                              subtitle: const Text('編輯房規、暱稱規則與加入問題'),
-                              trailing: const Icon(Icons.chevron_right_rounded),
-                              onTap: () => _showEditRoomRulesDialog(
-                                context,
-                                appState,
-                                room,
-                              ),
-                            ),
-                          ],
+                      const SizedBox(width: 10),
+                      OutlinedButton(
+                        onPressed: () =>
+                            _confirmLeaveRoom(context, appState, room),
+                        child: Text(
+                          room.ownerId == currentMemberId && !hasOtherMembers
+                              ? '關閉'
+                              : '退出',
                         ),
                       ),
                     ],
-
-                    const SizedBox(height: AppUI.sectionGap),
-
-                    // ── 房間規則（靜態，所有人可見） ───────────
-                    _SectionHeader(
-                      title: '房間規則',
-                      subtitle: '這裡整理房間定位、加入方式與規則說明。',
-                    ),
-                    const SizedBox(height: AppUI.cardGap),
-
-                    _InfoBlock(title: '房間類別', content: room.category),
-                    const SizedBox(height: 12),
-                    _InfoBlock(
-                      title: '房間類型',
-                      content: _roomTypeLabel(room.roomType),
-                    ),
-                    const SizedBox(height: 12),
-                    _InfoBlock(
-                      title: '加入方式',
-                      content: _joinModeText(room.joinMode),
-                    ),
-                    const SizedBox(height: 12),
-                    _InfoBlock(title: '每日目標', content: '每天 $goalText'),
-                    const SizedBox(height: 12),
-                    _InfoBlock(
-                      title: '房間標籤',
-                      content: room.tags.isEmpty
-                          ? '目前沒有設定標籤'
-                          : room.tags.join('、'),
-                    ),
-                    const SizedBox(height: 12),
-                    _InfoBlock(
-                      title: '暱稱規則',
-                      content: room.nicknameRuleEnabled
-                          ? (room.nicknameRuleText.isEmpty
-                                ? '此房間啟用了暱稱規則'
-                                : room.nicknameRuleText)
-                          : '未啟用',
-                    ),
-                    const SizedBox(height: 12),
-                    _InfoBlock(
-                      title: '加入問題',
-                      content: room.joinQuestionsEnabled
-                          ? (room.joinQuestions.isEmpty
-                                ? '已開啟，但目前沒有題目'
-                                : room.joinQuestions
-                                      .asMap()
-                                      .entries
-                                      .map((e) => '${e.key + 1}. ${e.value}')
-                                      .join('\n'))
-                          : '未啟用',
-                    ),
-                    const SizedBox(height: 12),
-                    _InfoBlock(
-                      title: '房規 / 補充說明',
-                      content: room.roomRules.isEmpty
-                          ? '目前沒有補充規則'
-                          : room.roomRules,
-                    ),
-
-                    const SizedBox(height: AppUI.sectionGap),
-
-                    // ── 退出 / 關閉房間 ──────────────────────
-                    Card(
-                      shape: AppUI.cardShape(),
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppUI.innerPadding),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.exit_to_app_rounded,
-                              color: Color(0xFFEF4444),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    room.ownerId == currentMemberId &&
-                                            !hasOtherMembers
-                                        ? '關閉房間'
-                                        : '退出房間',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                      color: primaryText,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    '這是房間層級操作，會影響你是否仍是這個自律房的成員。',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      height: 1.4,
-                                      color: secondaryText,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            OutlinedButton(
-                              onPressed: () =>
-                                  _confirmLeaveRoom(context, appState, room),
-                              child: Text(
-                                room.ownerId == currentMemberId &&
-                                        !hasOtherMembers
-                                    ? '關閉'
-                                    : '退出',
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 20),
-                  ],
+                  ),
                 ),
-              ],
+              ),
+
+              const SizedBox(height: 20),
+            ],
+          ),
+        ];
+        return Scaffold(
+          appBar: AppBar(
+            title: Text(
+              _section == _RoomDetailSection.overview
+                  ? room.name
+                  : _section.title,
             ),
           ),
+          body: pages[_section.index],
         );
       },
     );

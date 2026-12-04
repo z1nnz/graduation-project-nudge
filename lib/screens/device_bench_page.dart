@@ -37,7 +37,7 @@ class DeviceBenchPage extends StatelessWidget {
       npc: GameCharacters.stella,
       npcAt: const Offset(0.2, 0.95),
       greeting: () => ['桌上那顆就是你的 Nudge 裝置，點它就能連線、看燈環。'],
-      tips: const ['天線閃爍時代表正在找訊號。', '筆記本裡有裝置的使用說明。'],
+      tips: const ['天線閃爍時代表正在找訊號。', '需要查看配對與狀態，點桌上的裝置。'],
       objects: [
         SceneObject(
           id: 'device',
@@ -49,7 +49,7 @@ class DeviceBenchPage extends StatelessWidget {
         SceneObject(
           id: 'notebook',
           label: '筆記本',
-          hint: '使用說明',
+          hint: '設定與配對',
           rect: _r(0.82, 0.37, 0.16, 0.14),
           onTap: (c, _) => _push(c, const NudgeDevicePage()),
         ),

@@ -3,6 +3,16 @@
 .fd-glass.is-flipped { transform: rotate(180deg); }
 .fd-reward { position: absolute; z-index: 170; font-style: normal; color: #ffc54d; text-shadow: 2px 2px 0 #2a1a14; pointer-events: none; animation: fd-fly 1.2s steps(8) both; }
 @keyframes fd-fly { 0% { transform: translate(0, 0) scale(0.4); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(var(--fd-dx), -120px) scale(1.4); opacity: 0; } }
+/* Keep the desk in view: the companion reads there while you focus.
+   Wide rooms put the timer beside the desk; tall rooms shrink it to a
+   strip along the bottom once a round has started. */
+.room-stage[data-layout="wide"] .room-float--focus { top: 24px; left: auto; right: 3vw; translate: none; width: min(400px, 32vw); }
+.room-stage[data-layout="tall"]:is([data-focus="focus"], [data-focus="paused"], [data-focus="break"]) .room-float--focus { top: auto; min-height: 0 !important; max-height: 30%; padding-block: 6px !important; }
+.room-stage[data-layout="tall"]:is([data-focus="focus"], [data-focus="paused"], [data-focus="break"]) .room-float--focus .focus-presets { display: none; }
+.room-stage[data-layout="tall"]:is([data-focus="focus"], [data-focus="paused"], [data-focus="break"]) .room-float--focus .timer-display { font-size: 40px; line-height: 1.1; margin: 0; }
+.room-stage[data-layout="tall"]:is([data-focus="focus"], [data-focus="paused"], [data-focus="break"]) .room-float--focus .timer-status { margin: 2px 0 6px; }
+.room-stage[data-layout="tall"]:is([data-focus="focus"], [data-focus="paused"], [data-focus="break"]) .room-float--focus .focus-timer-container { padding: 0 !important; }
+
 @media (prefers-reduced-motion: reduce) {
   .fd-glass { transition: none; }
   .fd-reward { display: none; }

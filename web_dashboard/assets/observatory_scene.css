@@ -1,6 +1,9 @@
 .observatory-sky{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .observatory-telescope{position:absolute;width:clamp(120px,27%,220px);right:7%;bottom:23%;pointer-events:none;transform-origin:50% 92%;image-rendering:pixelated}
-.observatory-stars{position:absolute;inset:0;pointer-events:none}.observatory-stars button{pointer-events:auto}
+.observatory-stars{position:absolute;inset:0;pointer-events:none}.observatory-stars :is(button,a){pointer-events:auto}
+.observatory-stars a{text-align:center;text-decoration:none}
+.observatory-day-view{margin-block-end:16px}
+.observatory-day-view .w-btn{margin-block-end:12px}
 .observatory-star,.observatory-badge-star{position:absolute;transform:translate(-50%,-50%);min-width:44px;min-height:44px;padding:2px;border:0;background:var(--w-wood-deep);color:var(--w-ink);cursor:pointer;font:28px var(--w-pixel);line-height:1.2}
 .observatory-star span{display:block}.observatory-star time{display:block;font:14px var(--w-body)}.observatory-star.is-lit,.observatory-badge-star.is-lit{color:var(--w-gold)}
 .observatory-badge-star{background:transparent;text-shadow:2px 2px var(--w-wood-deep)}

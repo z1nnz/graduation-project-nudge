@@ -26,7 +26,8 @@ test("web exposes a real member-controlled activity room hub", () => {
   assert.match(html, /data-room-chat-link/);
   assert.doesNotMatch(html, /data-room-message-input/);
   assert.match(read("web_dashboard/room-chat.html"), /data-room-message-input/);
-  assert.match(html, /由你自己開始、暫停與完成/);
+  assert.match(html, /href="rooms\.html">← 房間列表/);
+  assert.match(app, /href="rooms\.html\?room=\$\{encodeURIComponent\(room\.id\)\}"/);
   assert.match(app, /function listenToWebRooms/);
   assert.match(app, /function startWebRoomSession/);
   assert.match(app, /function transitionWebRoomSession/);

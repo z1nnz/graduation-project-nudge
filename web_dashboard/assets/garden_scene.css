@@ -1,7 +1,6 @@
 /* Plants growing on the garden art (garden_scene.js). */
-body[data-garden-room] .g-main > #gardenScene { display: none; }
-body[data-garden-room] .room-panel #gardenScene { display: block; }
-.gs-beds { position: absolute; inset: 0; pointer-events: none; }
+body[data-garden-detail="true"] :is(#gardenScene, #gardenRoomArt, #gardenStatus) { display: none; }
+.gs-beds { position: absolute; inset: 0; z-index: 148; pointer-events: none; }
 .gs-bed { position: absolute; display: flex; align-items: center; justify-content: center; gap: 6%; pointer-events: none; }
 /* sprites stand on the middle of the soil: shift up so the stem base sits at the bed's centre line */
 .gs-bed > .gs-plant { margin-top: calc(var(--size) * -0.3); }
@@ -45,3 +44,7 @@ body[data-garden-room] .room-panel #gardenScene { display: block; }
 .gs-plant:focus-visible { outline: 3px dashed var(--w-gold); outline-offset: 2px; }
 @keyframes gs-sway { 0%, 100% { rotate: -2deg; } 50% { rotate: 2deg; } }
 @media (prefers-reduced-motion: reduce) { .gs-plant { animation: none; } }
+
+.gs-bed { container-type: inline-size; }
+.gs-bed > .gs-plant[data-week="now"],
+[data-layout="wide"] .gs-bed > .gs-plant[data-week="now"] { --size: min(72cqw, 106px); }

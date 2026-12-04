@@ -1,79 +1,53 @@
 <!doctype html>
 <html lang="zh-Hant">
-  <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Nudge 團體 / 教育管理</title><link rel="stylesheet" href="assets/styles.css?v=17" />
-    <link rel="stylesheet" href="assets/social_scene.css?v=1" />
-    <link rel="stylesheet" href="assets/world_ui.css?v=3" />
-    <link rel="stylesheet" href="assets/scene_room.css?v=3" />
-    <link rel="stylesheet" href="assets/game_panel_content.css?v=2" />
-    <link rel="stylesheet" href="assets/scenes/social_world/living_room.css?v=1" /></head>
-  <body class="w-page world-page" data-page="groups" data-social-facility="guild" data-living-room="groups">
-    <header class="w-hud"><a data-town-return href="town.html">← 回小鎮</a><h1>團體 / 教育管理</h1></header>
-    <main class="main w-main" id="sceneMain" tabindex="-1">
-        <header class="hero scene-hero"><div><span class="eyebrow">Group & Education Hub</span><h1 data-group-surface-title>團體共同進度中心</h1><p data-group-surface-description>登入後會依正式團體 Membership 顯示管理者或成員介面。</p><div class="subnav" data-group-manager-tools hidden><a class="active" href="groups.html">中心總覽</a><a href="groups-challenge.html">挑戰建立</a><a href="groups-study-schedule.html">讀書時段</a><a href="groups-ranking.html">排行與週報</a><a href="groups-templates.html">考試模板</a></div></div><div class="hero-card"><span>正式成員</span><strong data-count="0">0</strong><p data-group-summary>等待正式團體資料同步。</p></div></header>
-        <section class="scene-panel" data-group-outcome>
-          <div class="panel-head">
-            <div>
-              <span class="eyebrow" data-group-role>等待正式團體</span>
-              <h2 data-group-outcome-title>團體星球尚未生成</h2>
-            </div>
-            <button class="button ghost" type="button" data-refresh-group-outcome disabled>重新計算</button>
-          </div>
-          <p data-group-outcome-description>團體星球由有效成員、主動分享與目前挑戰參與紀錄生成。</p>
-          <div class="saved-list" data-group-outcome-metrics>
-            <article><strong>尚未計算</strong><span>登入後按「重新計算」建立正式成果。</span></article>
-          </div>
-          <small>團體星球與團體陪伴角色屬於共同成果，不發放個人 XP／自律幣。</small>
-        </section>
+  <head>
+    <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Nudge · 團體管理</title>
+    <link rel="stylesheet" href="assets/styles.css?v=17">
+    <link rel="stylesheet" href="assets/world_ui.css?v=3&amp;rev=2&amp;flow=6">
+    <link rel="stylesheet" href="assets/group_workspaces.css?v=4">
+  </head>
+  <body class="w-page world-page" data-page="groups" data-group-workspace="groups">
+    <header class="w-hud"><a data-town-return href="town.html">← 小鎮</a><h1>團體管理</h1></header>
+    <main class="main w-main group-workspace" id="sceneMain" tabindex="-1">
 
-        <section class="center-hub" data-group-manager-tools hidden>
-          <a class="hub-card" href="groups-challenge.html"><span>◎</span><strong>團體挑戰建立器</strong><p>建立步數、專注、早睡、期末衝刺挑戰，包含規則、獎勵與排行榜。</p><small>建立挑戰</small></a>
-          <a class="hub-card" href="groups-study-schedule.html"><span>◷</span><strong>讀書時段管理</strong><p>安排讀書會或補習班共讀時段，自動產生提醒與自律房。</p><small>排程時段</small></a>
-          <a class="hub-card" href="groups-ranking.html"><span>↟</span><strong>排行與週報</strong><p>查看小組排名、班級摘要與可下載週報。</p><small>查看排行</small></a>
-          <a class="hub-card" href="groups-templates.html"><span>＋</span><strong>考試倒數模板</strong><p>建立複習提醒、倒數任務、班級派發模板。</p><small>建立模板</small></a>
-        </section>
-
-        <section class="card-grid-3" data-group-publications>
-          <article class="scene-panel">
-            <span class="eyebrow">Current Challenge</span>
-            <h2>目前挑戰與我的參與</h2>
-            <div class="saved-list" data-group-challenge-list>
-              <article><strong>尚未發布</strong><span>管理者發布後會同步顯示。</span></article>
-            </div>
-          </article>
-          <article class="scene-panel">
-            <span class="eyebrow">Shared Schedule</span>
-            <h2>共同時段</h2>
-            <div class="saved-list" data-group-schedule-list>
-              <article><strong>尚未排程</strong><span>成員仍可依自己的時間開始活動。</span></article>
-            </div>
-          </article>
-          <article class="scene-panel">
-            <span class="eyebrow">Task Templates</span>
-            <h2>任務模板</h2>
-            <div class="saved-list" data-group-template-list>
-              <article><strong>尚未發布</strong><span>正式模板會同步到 Web 與 App。</span></article>
-            </div>
-          </article>
-        </section>
-
-        <section class="care-note" id="groupCareNote" style="background: linear-gradient(135deg, rgba(59, 130, 246, 0.13), rgba(30, 58, 138, 0.055)), rgba(8, 17, 34, 0.92); border: 1px solid rgba(59, 130, 246, 0.25);">
-          <div>
-            <span class="eyebrow" style="color: #3b82f6;">團隊協作引導</span>
-            <h2 style="color: #fff;">攜手同行，專注倍增。</h2>
-          </div>
-          <p style="color: var(--muted); margin-bottom: 0;">團體自律與挑戰功能已啟用。您可以建立小組任務、查看成員學習時段與每週排行週報，用集體的力量對抗拖延。</p>
-        </section>
-      </main>    <script src="assets/town_routes.js?v=7"></script>
+<header class="group-hero">
+  <div class="group-hero-copy">
+    <p data-group-surface-description></p>
+    <h2 data-group-surface-title>我的團體</h2>
+    <p data-group-summary role="status">正在讀取團體…</p>
+  </div>
+</header>
+<nav class="group-links" aria-label="團體工具">
+  <div data-group-manager-tools hidden>
+    <a href="groups-study-schedule.html"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="assets/town_icons.svg?v=2#calendar"></use></svg><strong>讀書時段</strong><small>安排共讀</small></a>
+    <a href="groups-challenge.html"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="assets/town_icons.svg?v=2#clipboard-list"></use></svg><strong>團體挑戰</strong><small>設定目標</small></a>
+    <a href="groups-ranking.html"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="assets/town_icons.svg?v=2#flame"></use></svg><strong>成果排行</strong><small>看成員進度</small></a>
+    <a href="groups-templates.html"><svg aria-hidden="true" viewBox="0 0 24 24"><use href="assets/town_icons.svg?v=2#book-open"></use></svg><strong>任務範本</strong><small>發布常用任務</small></a>
+  </div>
+  <a class="group-link-line" href="groups-link.html">團體與成員 <span aria-hidden="true">›</span></a>
+</nav>
+<section class="group-current" aria-labelledby="groupCurrentTitle" data-group-publications>
+  <h2 id="groupCurrentTitle">目前活動</h2>
+  <details><summary>團體挑戰</summary><div class="saved-list" data-group-challenge-list><p>尚未發布</p></div></details>
+  <details><summary>讀書時段</summary><div class="saved-list" data-group-schedule-list><p>尚未排程</p></div></details>
+  <details><summary>任務範本</summary><div class="saved-list" data-group-template-list><p>尚未發布</p></div></details>
+  <details data-group-outcome>
+    <summary>團體成果</summary>
+    <div class="group-outcome">
+      <p data-group-role hidden></p><h3 data-group-outcome-title>團體成果</h3>
+      <p data-group-outcome-description></p>
+      <div class="saved-list" data-group-outcome-metrics></div>
+      <button class="group-button" type="button" data-refresh-group-outcome disabled>更新成果</button>
+      <small>團體成果不發放個人 XP／自律幣。</small>
+    </div>
+  </details>
+  <div id="groupSettings"></div>
+</section>
+    </main>
+    <script src="assets/town_routes.js?v=7"></script>
     <script src="assets/town_return.js?v=2"></script>
-    <script src="assets/social_scene.js?v=1"></script>
     <script src="assets/safety_ui.js?v=1"></script>
-    <script src="assets/app.js?v=32"></script>
-    <script src="assets/sprite_player.js?v=1"></script>
-    <script src="assets/npc_dialog.js?v=1"></script>
-    <script src="assets/game_sfx.js?v=1"></script>
-    <script src="assets/scene_room.js?v=6"></script>
-    <script src="assets/scenes/social_world/living_room.js?v=1"></script>
-    <script src="assets/scenes/social_world/social_rooms.js?v=1"></script>
-    <script src="assets/scenes/social_world/living_page.js?v=1"></script>
+    <script src="assets/app.js?v=35&amp;relationship=1"></script>
   </body>
 </html>

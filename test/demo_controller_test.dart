@@ -252,6 +252,11 @@ void main() {
       expect(find.text('Prototype Demo Controller'), findsOneWidget);
       expect(find.text('Nudge Orbit Demo'), findsOneWidget);
       expect(find.text('Nudge Station Demo'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('demo-shared-sample')),
+        160,
+      );
+      expect(find.textContaining('今日 2 次，共 50 分鐘'), findsOneWidget);
       for (final action in demoActions) {
         expect(
           tester

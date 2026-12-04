@@ -85,9 +85,9 @@ test('board rows only allow completing manual, ready, unfinished tasks', () => {
   assert.deepEqual(core.boardTasks(undefined), []);
 });
 
-test('board, desk and cabin are registered scenes in the route table', () => {
+test('the cabin is registered as an in-town scene', () => {
   const sceneIds = routes.DESTINATIONS.filter(x => x.scene).map(x => [x.building, x.scene]);
-  assert.deepEqual(sceneIds.sort(), [['board', 'board'], ['cabin', 'cabin'], ['cabin', 'desk']]);
+  assert.deepEqual(sceneIds.sort(), [['cabin', 'cabin']]);
   assert.throws(() => routes.registerScene('Bad Id', () => {}));
   const opened = [];
   routes.registerScene('test-scene', options => opened.push(options));
@@ -95,9 +95,13 @@ test('board, desk and cabin are registered scenes in the route table', () => {
   assert.deepEqual(opened, [{ a: 1 }]);
 });
 
-test('scenes reuse the existing Ledger paths and never write Firestore directly', () => {
+test('the town retains ledger settlement for previously started sessions', () => {
   const source = fs.readFileSync(path.join(__dirname, '..', 'web_dashboard', 'assets', 'town_scenes.js'), 'utf8');
-  assert.match(source, /queueWebTaskLedgerEvent\(/);
+  assert.doesNotMatch(source, /queueWebTaskLedgerEvent\(/);
+  assert.doesNotMatch(source, /deskAction\('start'/);
+  const page = fs.readFileSync(path.join(__dirname, '..', 'web_dashboard', 'focus-desk.html'), 'utf8');
+  assert.match(page, /nudge:\/\/open\/focus/);
+  assert.doesNotMatch(page, /<iframe/);
   assert.match(source, /queueWebStandaloneFocusLedgerEvent\(/);
   assert.doesNotMatch(source, /\.(set|update|add|delete)\(\s*\{/);
   assert.doesNotMatch(source, /httpsCallable/);

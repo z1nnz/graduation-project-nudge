@@ -5,10 +5,13 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
+import '../../models/avatar_profile.dart';
 import '../../models/character_catalog.dart';
 import '../../theme/game_ui.dart';
 import '../npc_dialog.dart';
 import '../sprite_animation.dart';
+import '../player_avatar.dart';
+import '../world_life.dart';
 
 /// How a spot reacts when the companion reaches it.
 enum LivingChange { open, lit, flutter, shake, pulse, rise }
@@ -134,6 +137,11 @@ class LivingSceneBanner extends StatefulWidget {
     this.aspect,
     this.objects = const [],
     this.night = false,
+    this.fillViewport = false,
+    this.showSceneTitle = true,
+    this.characterSize = 56,
+    this.characterProfile,
+    this.overlay,
     this.tallArt,
     this.tallAspect = 2 / 3,
     this.tallNpcAt = const Offset(0.82, 0.8),
@@ -158,6 +166,10 @@ class LivingSceneBanner extends StatefulWidget {
   final double? aspect;
   final List<Widget> objects;
   final bool night;
+  final bool fillViewport, showSceneTitle;
+  final double characterSize;
+  final AvatarProfile? characterProfile;
+  final Widget? overlay;
 
   @override
   State<LivingSceneBanner> createState() => LivingSceneBannerState();
@@ -358,6 +370,7 @@ class LivingSceneBannerState extends State<LivingSceneBanner>
       child: Semantics(
         button: true,
         label: spot.label,
+        onTap: () => _use(spot, geo),
         excludeSemantics: true,
         child: GestureDetector(
           key: ValueKey('living-spot-${spot.id}'),
@@ -392,7 +405,7 @@ class LivingSceneBannerState extends State<LivingSceneBanner>
       border: Border.all(color: GamePalette.gold.withValues(alpha: 0.7)),
     ),
     child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
       child: Text(
         text,
         maxLines: 1,
@@ -400,7 +413,7 @@ class LivingSceneBannerState extends State<LivingSceneBanner>
         style: const TextStyle(
           color: GamePalette.gold,
           fontFamily: 'Cubic11',
-          fontSize: 11,
+          fontSize: 13,
         ),
       ),
     ),
@@ -408,187 +421,200 @@ class LivingSceneBannerState extends State<LivingSceneBanner>
 
   @override
   Widget build(BuildContext context) {
-    const size = 56.0;
+    final size = widget.characterSize;
+    final npcSize = (size * .72).clamp(56.0, 100.0);
+    final animation = switch (_pose) {
+      CharacterAnimation.walkDown => PlayerAnimation.walkDown,
+      CharacterAnimation.walkUp => PlayerAnimation.walkUp,
+      CharacterAnimation.walkLeft => PlayerAnimation.walkLeft,
+      CharacterAnimation.walkRight => PlayerAnimation.walkRight,
+      CharacterAnimation.happy => PlayerAnimation.happy,
+      _ => PlayerAnimation.idle,
+    };
+    final scene = LayoutBuilder(
+      builder: (context, c) {
+        final screen = MediaQuery.sizeOf(context);
+        final tall = widget.tallArt != null && livingUsesTall(screen);
+        final viewport = widget.fillViewport && c.hasBoundedHeight;
+        final fullHeight = tall && !viewport
+            ? _full ?? _estimateFull(screen)
+            : null;
+        if (tall && !viewport && _measuredFor != screen) {
+          _measuredFor = screen;
+          WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
+        }
+        if (_tall != null && _tall != tall && _going == null) {
+          _at = tall ? widget.tallHome : widget.home;
+        }
+        if (_tall == null && tall) _at = widget.tallHome;
+        _tall = tall;
+        final box = Size(
+          c.maxWidth,
+          viewport
+              ? c.maxHeight
+              : tall
+              ? fullHeight!
+              : livingBannerHeight(c.maxWidth, widget.aspect, widget.height),
+        );
+        _sceneHeight = box.height;
+        final geo = _Geo(
+          box,
+          tall || viewport
+              ? livingArtRect(
+                  box,
+                  tall ? widget.tallAspect : widget.aspect ?? 1.5,
+                )
+              : Offset.zero & box,
+          tall,
+        );
+        final npcAt = geo.px(tall ? widget.tallNpcAt : widget.npcAt);
+        final at = geo.px(_at);
+        final art = tall ? widget.tallArt! : widget.art;
+        return SizedBox(
+          key: ValueKey(tall ? 'living-scene-tall' : 'living-scene-wide'),
+          height: box.height,
+          child: ClipRect(
+            child: Stack(
+              children: [
+                if (tall || viewport)
+                  Positioned.fill(
+                    child: ImageFiltered(
+                      imageFilter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+                      child: ColorFiltered(
+                        colorFilter: const ColorFilter.mode(
+                          Color(0x8C000000),
+                          BlendMode.darken,
+                        ),
+                        child: Image.asset(
+                          art,
+                          fit: BoxFit.cover,
+                          excludeFromSemantics: true,
+                        ),
+                      ),
+                    ),
+                  ),
+                Positioned.fromRect(
+                  rect: geo.art,
+                  child: Image.asset(
+                    art,
+                    fit: BoxFit.cover,
+                    filterQuality: FilterQuality.none,
+                    excludeFromSemantics: true,
+                  ),
+                ),
+                if (widget.night)
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: ColoredBox(
+                        color: const Color(0xFF2B2150).withValues(alpha: 0.28),
+                      ),
+                    ),
+                  ),
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: AnimatedBuilder(
+                      animation: _clock,
+                      builder: (context, _) => CustomPaint(
+                        painter: _MotesPainter(_clock.value, widget.night),
+                      ),
+                    ),
+                  ),
+                ),
+                for (final spot in widget.spots) _spot(spot, geo),
+                if (widget.npc != null)
+                  Positioned(
+                    left: npcAt.dx - npcSize / 2,
+                    top: npcAt.dy - npcSize,
+                    child: Semantics(
+                      button: true,
+                      label: '和${widget.npc!.name}說話',
+                      child: GestureDetector(
+                        onTap: () => NpcDialog.show(
+                          context,
+                          speaker: widget.npc!,
+                          lines: [widget.npcLine ?? '歡迎來到${widget.title}。'],
+                        ),
+                        child: CharacterSprite(
+                          character: widget.npc!,
+                          size: npcSize,
+                          playing: _motion && _foreground,
+                        ),
+                      ),
+                    ),
+                  ),
+                AnimatedPositioned(
+                  key: const ValueKey('living-companion'),
+                  duration: _walk,
+                  curve: Curves.linear,
+                  left: at.dx - size / 2,
+                  top: at.dy - size,
+                  onEnd: () => WidgetsBinding.instance.addPostFrameCallback(
+                    (_) => _arrived(),
+                  ),
+                  child: IgnorePointer(
+                    child: CompanionActor(
+                      profile: widget.characterProfile,
+                      animation: animation,
+                      size: size,
+                    ),
+                  ),
+                ),
+                if (widget.showSceneTitle)
+                  Positioned(
+                    left: 10,
+                    top: 10,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: GamePalette.dark.backgroundTop,
+                        border: Border.all(color: GamePalette.gold, width: 2),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        child: Text(
+                          widget.title,
+                          style: const TextStyle(
+                            color: GamePalette.gold,
+                            fontFamily: 'Cubic11',
+                            fontSize: 18,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                if (widget.overlay case final overlay?)
+                  Positioned.fill(child: IgnorePointer(child: overlay)),
+                if (tall && !viewport)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 10,
+                    child: Center(
+                      child: Semantics(
+                        button: true,
+                        label: '往下看更多',
+                        excludeSemantics: true,
+                        child: GestureDetector(
+                          key: const ValueKey('living-more'),
+                          onTap: _revealBelow,
+                          child: _tag('▼ 往下看更多'),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (widget.fillViewport) return scene;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        LayoutBuilder(
-          builder: (context, c) {
-            final screen = MediaQuery.sizeOf(context);
-            final tall = widget.tallArt != null && livingUsesTall(screen);
-            final fullHeight = tall ? _full ?? _estimateFull(screen) : null;
-            if (tall && _measuredFor != screen) {
-              _measuredFor = screen;
-              WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
-            }
-            if (_tall != null && _tall != tall && _going == null) {
-              _at = tall ? widget.tallHome : widget.home;
-            }
-            if (_tall == null && tall) _at = widget.tallHome;
-            _tall = tall;
-            final box = Size(
-              c.maxWidth,
-              tall
-                  ? fullHeight!
-                  : livingBannerHeight(
-                      c.maxWidth,
-                      widget.aspect,
-                      widget.height,
-                    ),
-            );
-            _sceneHeight = box.height;
-            final geo = _Geo(
-              box,
-              tall ? livingArtRect(box, widget.tallAspect) : Offset.zero & box,
-              tall,
-            );
-            final npcAt = geo.px(tall ? widget.tallNpcAt : widget.npcAt);
-            final at = geo.px(_at);
-            final art = tall ? widget.tallArt! : widget.art;
-            return SizedBox(
-              key: ValueKey(tall ? 'living-scene-tall' : 'living-scene-wide'),
-              height: box.height,
-              child: ClipRect(
-                child: Stack(
-                  children: [
-                    if (tall)
-                      Positioned.fill(
-                        child: ImageFiltered(
-                          imageFilter: ui.ImageFilter.blur(
-                            sigmaX: 14,
-                            sigmaY: 14,
-                          ),
-                          child: ColorFiltered(
-                            colorFilter: const ColorFilter.mode(
-                              Color(0x8C000000),
-                              BlendMode.darken,
-                            ),
-                            child: Image.asset(
-                              art,
-                              fit: BoxFit.cover,
-                              excludeFromSemantics: true,
-                            ),
-                          ),
-                        ),
-                      ),
-                    Positioned.fromRect(
-                      rect: geo.art,
-                      child: Image.asset(
-                        art,
-                        fit: BoxFit.cover,
-                        filterQuality: FilterQuality.none,
-                        excludeFromSemantics: true,
-                      ),
-                    ),
-                    if (widget.night)
-                      Positioned.fill(
-                        child: IgnorePointer(
-                          child: ColoredBox(
-                            color: const Color(
-                              0xFF2B2150,
-                            ).withValues(alpha: 0.28),
-                          ),
-                        ),
-                      ),
-                    Positioned.fill(
-                      child: IgnorePointer(
-                        child: AnimatedBuilder(
-                          animation: _clock,
-                          builder: (context, _) => CustomPaint(
-                            painter: _MotesPainter(_clock.value, widget.night),
-                          ),
-                        ),
-                      ),
-                    ),
-                    for (final spot in widget.spots) _spot(spot, geo),
-                    if (widget.npc != null)
-                      Positioned(
-                        left: npcAt.dx - size / 2,
-                        top: npcAt.dy - size,
-                        child: Semantics(
-                          button: true,
-                          label: '和${widget.npc!.name}說話',
-                          child: GestureDetector(
-                            onTap: () => NpcDialog.show(
-                              context,
-                              speaker: widget.npc!,
-                              lines: [widget.npcLine ?? '歡迎來到${widget.title}。'],
-                            ),
-                            child: CharacterSprite(
-                              character: widget.npc!,
-                              size: size,
-                              playing: _motion && _foreground,
-                            ),
-                          ),
-                        ),
-                      ),
-                    AnimatedPositioned(
-                      key: const ValueKey('living-companion'),
-                      duration: _walk,
-                      curve: Curves.linear,
-                      left: at.dx - size / 2,
-                      top: at.dy - size,
-                      onEnd: () => WidgetsBinding.instance.addPostFrameCallback(
-                        (_) => _arrived(),
-                      ),
-                      child: IgnorePointer(
-                        child: CharacterSprite(
-                          character: GameCharacters.companion,
-                          animation: _pose,
-                          size: size,
-                          playing: _motion && _foreground,
-                          semanticLabel: '你的夥伴',
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      left: 10,
-                      top: 10,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: GamePalette.dark.backgroundTop,
-                          border: Border.all(color: GamePalette.gold, width: 2),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          child: Text(
-                            widget.title,
-                            style: const TextStyle(
-                              color: GamePalette.gold,
-                              fontFamily: 'Cubic11',
-                              fontSize: 18,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    if (tall)
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        bottom: 10,
-                        child: Center(
-                          child: Semantics(
-                            button: true,
-                            label: '往下看更多',
-                            excludeSemantics: true,
-                            child: GestureDetector(
-                              key: const ValueKey('living-more'),
-                              onTap: _revealBelow,
-                              child: _tag('▼ 往下看更多'),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
+        scene,
         if (widget.objects.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 8),

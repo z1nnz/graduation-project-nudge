@@ -164,11 +164,14 @@ void main() {
             () => Future<void>.delayed(const Duration(milliseconds: 80)),
           );
           await tester.pump();
+          expect(find.text('看看場景'), findsOneWidget);
+          await tester.tap(find.text('看看場景'));
+          await tester.pump();
           expect(find.text(entry.value.$2), findsOneWidget);
           await capture(tester, key, 'r4-app-${entry.key}-$dark-scene');
           await tester.tap(find.text(entry.value.$2));
           await tester.pump();
-          expect(find.text('闔上，回到場景'), findsOneWidget);
+          expect(find.text('看看場景'), findsOneWidget);
           expect(tester.takeException(), isNull);
           await capture(tester, key, 'r4-app-${entry.key}-$dark-document');
           if (entry.key == 'calendar') {
@@ -211,6 +214,8 @@ void main() {
       final semantics = tester.ensureSemantics();
       await tester.pumpWidget(shell(state, const HealthPage(), key, false));
       await tester.pump();
+      await tester.tap(find.text('看看場景'));
+      await tester.pump();
       expect(find.bySemanticsLabel('床與月亮・睡眠 7.5 / 7 小時'), findsOneWidget);
       await tester.tap(find.text('床與月亮・睡眠'));
       await tester.pumpAndSettle();
@@ -236,8 +241,7 @@ void main() {
         shell(state, const TimeCapsulePage(), key, false),
       );
       await tester.pump();
-      await tester.tap(find.text('查看樹下膠囊'));
-      await tester.pump();
+      expect(find.text('看看場景'), findsOneWidget);
       for (final title in ['future-closed', 'invalid-closed']) {
         await tester.scrollUntilVisible(
           find.text(title),

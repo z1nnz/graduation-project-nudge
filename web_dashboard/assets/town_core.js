@@ -66,7 +66,91 @@
     return { x: Math.round(dx / d * 1000) / 1000, y: Math.round(dy / d * 1000) / 1000 };
   }
 
-  const api = { breakTickets, step, nearestDoor, isUnlocked, directionTo };
+  /** Does the segment cross the interior of a collision rectangle? */
+  function crossesRect(from, to, rect) {
+    let enter = 0;
+    let exit = 1;
+    for (const [axis, size] of [['x', 'w'], ['y', 'h']]) {
+      const delta = to[axis] - from[axis];
+      const low = rect[axis];
+      const high = low + rect[size];
+      if (!delta) {
+        if (from[axis] <= low || from[axis] >= high) return false;
+        continue;
+      }
+      const a = (low - from[axis]) / delta;
+      const b = (high - from[axis]) / delta;
+      enter = Math.max(enter, Math.min(a, b));
+      exit = Math.min(exit, Math.max(a, b));
+      if (enter >= exit) return false;
+    }
+    return true;
+  }
+
+  const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+  /** Plan once per tap. Obstacle corners form detours for a player of this radius. */
+  function walkPath(from, target, blockers, bounds, radius) {
+    const clamp = p => ({
+      x: Math.min(Math.max(p.x, bounds.x + radius), bounds.x + bounds.w - radius),
+      y: Math.min(Math.max(p.y, bounds.y + radius), bounds.y + bounds.h - radius),
+    });
+    const clear = p => !blockers.some(b => hits(p, b, radius));
+    const walls = blockers.map(b => ({
+      x: b.x - radius, y: b.y - radius, w: b.w + radius * 2, h: b.h + radius * 2,
+    }));
+    const visible = (a, b) => !walls.some(wall => crossesRect(a, b, wall));
+    const goal = clamp(target);
+    if (clear(goal) && visible(from, goal)) return [goal];
+
+    const corners = [];
+    const approaches = [];
+    for (const wall of walls) {
+      const left = wall.x - 1, top = wall.y - 1;
+      const right = wall.x + wall.w + 1, bottom = wall.y + wall.h + 1;
+      corners.push({ x: left, y: top }, { x: right, y: top },
+        { x: left, y: bottom }, { x: right, y: bottom });
+      if (hits(goal, wall, 0)) {
+        approaches.push({ x: left, y: goal.y }, { x: right, y: goal.y },
+          { x: goal.x, y: top }, { x: goal.x, y: bottom });
+      }
+    }
+
+    const goals = (clear(goal) ? [goal] : [...approaches, ...corners].map(clamp).filter(clear))
+      .sort((a, b) => distance(a, goal) - distance(b, goal));
+    if (!goals.length) return [];
+
+    const points = [from, ...goals, ...corners.map(clamp).filter(clear)];
+    const cost = points.map(() => Infinity);
+    const prev = points.map(() => -1);
+    const visited = new Set();
+    cost[0] = 0;
+    for (;;) {
+      let current = -1;
+      for (let i = 0; i < points.length; i++) {
+        if (!visited.has(i) && cost[i] < (current < 0 ? Infinity : cost[current])) current = i;
+      }
+      if (current < 0 || current === 1) break;
+      visited.add(current);
+      for (let i = 1; i < points.length; i++) {
+        if (visited.has(i)) continue;
+        const next = cost[current] + distance(points[current], points[i]);
+        if (next < cost[i] && visible(points[current], points[i])) {
+          cost[i] = next;
+          prev[i] = current;
+        }
+      }
+    }
+    let end = goals.findIndex((_, i) => Number.isFinite(cost[i + 1])) + 1;
+    const path = [];
+    while (end > 0) {
+      path.unshift(points[end]);
+      end = prev[end];
+    }
+    return path;
+  }
+
+  const api = { breakTickets, step, nearestDoor, isUnlocked, directionTo, walkPath };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.NudgeTownCore = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

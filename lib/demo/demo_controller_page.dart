@@ -60,7 +60,6 @@ class _DemoControllerPageState extends State<DemoControllerPage> {
         transport: PlatformDemoTransport(),
         acceptance: DemoAcceptance.build(),
       );
-  String previewPose = 'idle';
   @override
   void dispose() {
     if (widget.controller == null) controller.dispose();
@@ -86,7 +85,7 @@ class _DemoControllerPageState extends State<DemoControllerPage> {
             if (!controller.acceptance.allowed)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 12),
-                child: Text('藍牙連動尚待實機驗收；目前可查看角色原型。'),
+                child: Text('藍牙控制尚待實機驗收，可用裝置自動播放展示。'),
               ),
             for (final device in DemoDevice.values)
               Card(
@@ -145,32 +144,16 @@ class _DemoControllerPageState extends State<DemoControllerPage> {
               ],
             ),
             const Divider(height: 32),
-            const Text('角色預覽 · DEMO'),
-            Center(
-              child: DemoCharacter(
-                pose: controller.reported?.pose ?? previewPose,
-                size: 120,
-              ),
-            ),
-            DropdownButton<String>(
-              value: previewPose,
-              isExpanded: true,
-              items: demoPoseMarks.keys
-                  .map(
-                    (pose) => DropdownMenuItem(
-                      value: pose,
-                      child: Text(pose.toUpperCase()),
-                    ),
-                  )
-                  .toList(),
-              onChanged: controller.reported == null
-                  ? (pose) {
-                      if (pose != null) setState(() => previewPose = pose);
-                    }
-                  : null,
-            ),
             if (controller.reported case final state?)
-              Text('裝置回報：${state.scene.toUpperCase()} · DEMO'),
+              Text('裝置回報：${state.scene.toUpperCase()}'),
+            const Text('展演數值', style: TextStyle(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 6),
+            const Text(
+              '${DemoSample.primaryTask} · 專注 ${DemoSample.focusMinutes} 分鐘\n'
+              '今日 ${DemoSample.todayFocusCount} 次，共 ${DemoSample.todayFocusMinutes} 分鐘\n'
+              '${DemoSample.activeMembers} 位好友在線 · +${DemoSample.demoXp} 經驗',
+              key: Key('demo-shared-sample'),
+            ),
           ],
         ),
       ),

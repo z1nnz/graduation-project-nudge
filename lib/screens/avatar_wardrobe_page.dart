@@ -1,3 +1,4 @@
+import '../theme/game_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/avatar_catalog.dart';
@@ -19,7 +20,7 @@ class _AvatarWardrobePageState extends State<AvatarWardrobePage> {
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
-    final accentColor = appState.currentIconColor;
+    final accentColor = GamePalette.copper;
     final primaryText = AppUI.textPrimaryOf(context);
     final secondaryText = AppUI.textSecondaryOf(context);
 
@@ -43,10 +44,7 @@ class _AvatarWardrobePageState extends State<AvatarWardrobePage> {
     ];
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('角色倉庫'),
-        elevation: 0,
-      ),
+      appBar: AppBar(title: const Text('角色倉庫'), elevation: 0),
       body: Column(
         children: [
           // ─── 頂部角色狀態看板 ────────────────────────────────────────
@@ -70,7 +68,9 @@ class _AvatarWardrobePageState extends State<AvatarWardrobePage> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        AvatarCatalog.stageForIndex(appState.avatarProfile.faceShapeIndex).name,
+                        AvatarCatalog.stageForIndex(
+                          appState.avatarProfile.faceShapeIndex,
+                        ).name,
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 24,
@@ -110,7 +110,9 @@ class _AvatarWardrobePageState extends State<AvatarWardrobePage> {
             height: 38,
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: AppUI.pagePadding),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppUI.pagePadding,
+              ),
               itemCount: seriesNames.length,
               itemBuilder: (context, index) {
                 final name = seriesNames[index];
@@ -124,7 +126,9 @@ class _AvatarWardrobePageState extends State<AvatarWardrobePage> {
                     checkmarkColor: accentColor,
                     labelStyle: TextStyle(
                       color: isSelected ? accentColor : secondaryText,
-                      fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                      fontWeight: isSelected
+                          ? FontWeight.bold
+                          : FontWeight.normal,
                     ),
                     onSelected: (selected) {
                       if (selected) {
@@ -153,12 +157,15 @@ class _AvatarWardrobePageState extends State<AvatarWardrobePage> {
               itemCount: filteredStages.length,
               itemBuilder: (context, index) {
                 final stage = filteredStages[index];
-                final isCurrent = appState.avatarProfile.faceShapeIndex == stage.index;
+                final isCurrent =
+                    appState.avatarProfile.faceShapeIndex == stage.index;
 
                 return InkWell(
                   onTap: () async {
                     await appState.updateAvatarProfile(
-                      appState.avatarProfile.copyWith(faceShapeIndex: stage.index),
+                      appState.avatarProfile.copyWith(
+                        faceShapeIndex: stage.index,
+                      ),
                     );
                     if (!context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
@@ -191,7 +198,10 @@ class _AvatarWardrobePageState extends State<AvatarWardrobePage> {
                     ),
                     // 用 Padding + Column(stretch) 確保內容撐滿卡片寬度並置中
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 14,
+                      ),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.stretch,

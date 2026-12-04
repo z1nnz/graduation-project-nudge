@@ -5,13 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Nudge 星光花園</title>
     <meta name="theme-color" content="#2a1a14" />
-    <link rel="stylesheet" href="assets/world_ui.css?v=3" />
-    <link rel="stylesheet" href="assets/garden.css?v=2" />
+    <link rel="stylesheet" href="assets/world_ui.css?v=3&amp;rev=2&amp;flow=6" />
+    <link rel="stylesheet" href="assets/garden.css?v=11" />
     <link rel="stylesheet" href="assets/scene_room.css?v=3" />
     <link rel="stylesheet" href="assets/game_panel_content.css?v=2" />
-    <link rel="stylesheet" href="assets/garden_scene.css?v=4" />
-    <link rel="stylesheet" href="assets/scenes/stage/world_life.css?v=1" />
-    <link rel="stylesheet" href="assets/garden_scene_life.css?v=1" />
+    <link rel="stylesheet" href="assets/garden_scene.css?v=7" />
+    <link rel="stylesheet" href="assets/scenes/stage/world_life.css?v=1&amp;rev=2" />
+    <link rel="stylesheet" href="assets/garden_scene_life.css?v=2" />
   </head>
   <body class="w-page" data-page="garden" data-garden-room>
     <header class="w-hud">
@@ -21,42 +21,45 @@
     </header>
 
     <main class="w-main g-main" aria-labelledby="gardenTitle">
-      <p id="gardenStatus" class="g-status" role="status" aria-live="polite">正在確認你的角色等級…</p>
+      <p id="gardenStatus" class="g-status" role="status" aria-live="polite">正在讀取花園…</p>
+      <a id="gardenLogin" class="w-btn is-gold" href="login.html" hidden>登入看花園</a>
 
       <section id="gardenLocked" class="w-parchment" hidden>
         <h2>花園還沒開門</h2>
         <p id="gardenLockedText">角色 Lv 10 才能進入星光花園。</p>
-        <p class="w-muted">等級只會因為雲端確認的真實行動上升；小鎮不會替你加經驗值。</p>
-        <a class="w-btn is-gold" data-town-return="board" href="town.html">去告示板找今天的一步</a>
+        <a class="w-btn is-gold" href="weekly-planner.html">去排任務</a>
       </section>
 
       <section id="gardenScene" class="g-scene" hidden aria-labelledby="gardenSceneTitle">
+        <picture class="garden-banner">
+          <img src="assets/scenes/garden/garden_wide.webp" alt="" decoding="async">
+        </picture>
         <div class="g-toolbar">
-          <h2 id="gardenSceneTitle" class="g-scene-title">你的花圃</h2>
+          <h2 id="gardenSceneTitle" class="g-scene-title">每週花圃</h2>
           <span id="gardenSeason" class="w-chip">季節</span>
-          <span id="gardenSync" class="w-chip is-wait">雲端確認中…</span>
-          <button id="gardenReload" class="w-btn g-reload" type="button">重新讀取</button>
+
+          <button id="gardenReload" class="w-btn g-reload" type="button">重試</button>
         </div>
 
         <div id="gardenStage" class="g-stage" aria-describedby="gardenStageHelp">
           <div id="gardenGrid" class="g-grid" role="group" aria-label="花圃：每一列是一種植物，每一欄是一週"></div>
         </div>
-        <p id="gardenStageHelp" class="g-help">每一列是一種植物，每一欄是一週（最右邊是本週）。點植物可以看它是哪一週、哪個行動長出來的；方向鍵可以在花圃間移動。</p>
+        <p id="gardenStageHelp" class="g-help">點一格看當週紀錄</p>
+        <nav class="garden-links" aria-label="花園工具">
+          <a id="gardenGuideLink" href="garden.html?view=guide">植物怎麼長</a>
+          <a id="gardenWalkLink" href="garden.html?view=scene">走進花園</a>
+        </nav>
 
         <div class="g-legend w-parchment">
-          <h3>植物怎麼長</h3>
+          <a class="w-btn" id="gardenGuideBack" href="garden.html">← 回花圃</a>
+          <h2>植物怎麼長</h2>
           <ul id="gardenLegend" class="g-legend-list"></ul>
-          <p class="w-muted">花園只讀你本人雲端確認完成的活動；不發放經驗值、自律幣或徽章。澆水只是互動動畫，不會改變任何紀錄。</p>
-          <details>
-            <summary>資料來源</summary>
-            <p id="gardenSource" class="w-muted">雲端確認中…</p>
-          </details>
+
         </div>
       </section>
-    </main>
-
-    <div id="gardenDialog" class="g-dialog-backdrop" hidden>
-      <div class="g-dialog w-parchment w-pop" role="dialog" aria-modal="true" aria-labelledby="gardenDialogTitle" aria-describedby="gardenDialogStory">
+      <section id="gardenDialog" class="g-plant-detail" aria-labelledby="gardenDialogTitle" hidden>
+        <a id="gardenDialogClose" class="w-btn" href="garden.html">← 回花圃</a>
+        <div class="g-dialog w-parchment">
         <div class="g-dialog-art">
           <div id="gardenDialogSprite" class="g-sprite g-sprite-big" aria-hidden="true"></div>
           <div id="gardenDrops" class="g-drops" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -69,28 +72,31 @@
           <ol id="gardenDialogSessions" class="g-sessions" aria-label="長出這株植物的紀錄"></ol>
           <p id="gardenWaterNote" class="g-water-note" role="status" aria-live="polite"></p>
           <div class="g-dialog-actions">
-            <button id="gardenWater" class="w-btn is-violet" type="button">澆水</button>
-            <button id="gardenDialogClose" class="w-btn" type="button">關閉</button>
+            <button id="gardenWater" class="w-btn is-gold" type="button">澆水</button>
           </div>
         </div>
       </div>
-    </div>
+      </section>
+      <section id="gardenWalk" class="garden-walk" hidden aria-label="花園場景">
+        <a href="garden.html">← 回花圃</a>
+        <div id="gardenRoomArt" class="section-page-scene"></div>
+      </section>
+    </main>
 
     <script src="assets/confirmed_activity_feedback.js?v=1"></script>
     <script src="assets/town_routes.js?v=7"></script>
     <script src="assets/town_return.js?v=2"></script>
     <script src="assets/garden_core.js?v=2"></script>
-    <script src="assets/garden.js?v=2"></script>
-    <script src="assets/app.js?v=32"></script>
+    <script src="assets/garden.js?v=8"></script>
+    <script src="assets/app.js?v=35"></script>
     <script src="assets/sprite_player.js?v=1"></script>
     <script src="assets/npc_dialog.js?v=1"></script>
-    <script src="assets/game_sfx.js?v=1"></script>
-    <script src="assets/scene_room.js?v=6"></script>
-    <script src="assets/garden_scene.js?v=5"></script>
-    <script src="assets/avatar_layers.js?v=1"></script>
+    <script src="assets/scene_room.js?v=6&amp;inline=1"></script>
+    <script src="assets/garden_scene.js?v=9"></script>
+    <script src="assets/avatar_layers.js?v=1&amp;rev=2"></script>
     <script src="assets/scenes/stage/world_life_core.js?v=1"></script>
-    <script src="assets/scenes/stage/world_life.js?v=1"></script>
+    <script src="assets/scenes/stage/world_life.js?v=1&amp;rev=2"></script>
     <script src="assets/scenes/pet_house/pets.js?v=1"></script>
-    <script src="assets/garden_scene_life.js?v=1"></script>
-  </body>
+    <script src="assets/garden_scene_life.js?v=2"></script>
+</body>
 </html>

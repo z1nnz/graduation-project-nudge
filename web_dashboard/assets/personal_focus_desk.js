@@ -75,7 +75,6 @@
     const p = player();
     p?.play('happy', { onEnd: () => p.play('wave') });
     life.emote('player', 'star');
-    root.NudgeSfx?.play('sparkle');
     const b = D().book;
     if (!reduced()) {
       for (let i = 0; i < 10; i++) {

@@ -13,7 +13,6 @@ import '../models/cabin_presentation.dart';
 import '../models/companion_pose.dart';
 import 'companion_cabin_view.dart';
 import 'companion_sprite.dart';
-import 'player_avatar.dart';
 import 'world_life.dart';
 import 'cabin_tour.dart';
 import '../models/companion_celebration.dart';
@@ -62,10 +61,12 @@ class CabinStage extends StatelessWidget {
     required this.layout,
     required this.presentation,
     required this.builder,
+    this.now,
   });
 
   final CabinLayout layout;
   final CabinPresentation presentation;
+  final DateTime? now;
 
   /// Builds everything that sits in or over the room, given the cabin box.
   final List<Widget> Function(BuildContext context, Rect box) builder;
@@ -103,7 +104,11 @@ class CabinStage extends StatelessWidget {
               ),
               Positioned.fromRect(
                 rect: box,
-                child: CabinRoom(layout: layout, presentation: presentation),
+                child: CabinRoom(
+                  layout: layout,
+                  presentation: presentation,
+                  now: now,
+                ),
               ),
               ...builder(context, box),
             ],
@@ -469,6 +474,7 @@ class ImmersiveHome extends StatefulWidget {
     required this.onOpenShop,
     required this.onOpenDevice,
     this.showTour = false,
+    this.showMainSectionShortcuts = true,
     this.accountKey,
     this.socialUnread = 0,
     this.parcelCount = 0,
@@ -501,6 +507,7 @@ class ImmersiveHome extends StatefulWidget {
   /// Show the first-visit tour; [onTourDone] runs when it is finished or
   /// skipped so the caller can remember it.
   final bool showTour;
+  final bool showMainSectionShortcuts;
 
   /// Who is signed in; level and stage changes only celebrate within one
   /// account, never when switching to another one.
@@ -545,7 +552,6 @@ class _ImmersiveHomeState extends State<ImmersiveHome>
   bool _still = false;
   bool _lampOff = false;
   int _waterings = 0;
-  PlayerLook _look = PlayerLook.standard;
   PetSpecies? _pet;
   PetStage _petStage = PetStage.baby;
   late bool _touring = widget.showTour;
@@ -581,9 +587,6 @@ class _ImmersiveHomeState extends State<ImmersiveHome>
     super.initState();
     _brain.setActivity(_wantedActivity);
     CabinSkyController.instance.addListener(_onSky);
-    PlayerLookStore.load().then((l) {
-      if (mounted) setState(() => _look = l);
-    });
     PetChoiceStore.load().then((p) {
       if (mounted) setState(() => _pet = p);
     });
@@ -765,23 +768,17 @@ class _ImmersiveHomeState extends State<ImmersiveHome>
 
   double get _hour => hourOf(widget.now ?? DateTime.now());
 
-  /// Cabin 3.0: the layered player acts out the day by the real clock.
-  PlayerAnimation _avatarAnimation() => switch (_brain.pose) {
-    CompanionPose.walk =>
-      _brain.facingLeft ? PlayerAnimation.walkLeft : PlayerAnimation.walkRight,
-    CompanionPose.read => PlayerAnimation.read,
-    CompanionPose.sleep => PlayerAnimation.sleep,
-    CompanionPose.cheer => PlayerAnimation.happy,
-    CompanionPose.exercise => PlayerAnimation.runDown,
-    CompanionPose.idle => switch (routineAt(_hour)) {
-      CompanionRoutine.stretch => PlayerAnimation.stretch,
-      CompanionRoutine.snack => PlayerAnimation.snack,
-      CompanionRoutine.look => PlayerAnimation.look,
-      CompanionRoutine.sit => PlayerAnimation.sit,
-      CompanionRoutine.read => PlayerAnimation.read,
-      CompanionRoutine.sleep => PlayerAnimation.idle,
-    },
-  };
+  /// Cabin 3.0: when idle, the companion follows the day by the real clock
+  /// (stretching in the morning, reading in the day).
+  CompanionPose _dayPose() {
+    final pose = _brain.pose;
+    if (pose != CompanionPose.idle) return pose;
+    return switch (routineAt(_hour)) {
+      CompanionRoutine.stretch => CompanionPose.exercise,
+      CompanionRoutine.read => CompanionPose.read,
+      _ => CompanionPose.idle,
+    };
+  }
 
   Rect _roomRect(Rect box, double l, double t, double w, double h) =>
       Rect.fromLTWH(
@@ -791,14 +788,11 @@ class _ImmersiveHomeState extends State<ImmersiveHome>
         h * box.height,
       );
 
-  /// Furniture behind the companion: drapes, wall clock, futon.
+  /// The wall clock, futon and pet behind the companion.
   List<Widget> _cabinLife(Rect box, Offset feet, double charHeight) {
     final hour = _hour;
-    final closed = worldDaylight(hour) <= 0.2;
     final bedtime =
         hour >= 21 || hour < 6.5 || _brain.pose == CompanionPose.sleep;
-    final curtain = widget.layout.layers['curtain']?.rect;
-    final move = Duration(milliseconds: _still ? 0 : 500);
     Widget pixel(String asset, String key) => Image.asset(
       asset,
       key: Key(key),
@@ -807,36 +801,6 @@ class _ImmersiveHomeState extends State<ImmersiveHome>
       errorBuilder: (_, _, _) => const SizedBox.shrink(),
     );
     return [
-      if (curtain != null)
-        Positioned.fromRect(
-          rect: _roomRect(
-            box,
-            curtain.left,
-            curtain.top,
-            curtain.width,
-            curtain.height,
-          ),
-          child: IgnorePointer(
-            child: LayoutBuilder(
-              builder: (_, c) => Stack(
-                key: Key(closed ? 'cabin-drapes-closed' : 'cabin-drapes-open'),
-                children: [
-                  for (final left in [true, false])
-                    AnimatedPositioned(
-                      duration: move,
-                      curve: const Threshold(0.5),
-                      top: c.maxHeight * 0.04,
-                      bottom: 0,
-                      left: left ? 0 : null,
-                      right: left ? null : 0,
-                      width: c.maxWidth * (closed ? 0.5 : 0.08),
-                      child: const ColoredBox(color: Color(0xFF6A4AA8)),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
       Positioned.fromRect(
         rect: _roomRect(box, 0.455, 0.262, 0.09, 0.05),
         child: IgnorePointer(
@@ -956,6 +920,7 @@ class _ImmersiveHomeState extends State<ImmersiveHome>
       body: CabinStage(
         layout: layout,
         presentation: widget.presentation,
+        now: widget.now,
         builder: (context, box) {
           final charHeight = layout.character.height * box.height;
           Offset toScreen(Offset p) =>
@@ -1112,24 +1077,12 @@ class _ImmersiveHomeState extends State<ImmersiveHome>
                   onLongPress: widget.onOpenCharacter,
                   child: KeyedSubtree(
                     key: _companionKey,
-                    child: FittedBox(
-                      alignment: Alignment.bottomCenter,
-                      child: PlayerAvatar(
-                        key: const Key('cabin-player-avatar'),
-                        look: _look,
-                        animation: _avatarAnimation(),
-                        scale: math.max(
-                          1,
-                          (charHeight / (56 * 0.72)).roundToDouble(),
-                        ),
-                        fallback: CompanionSprite(
-                          profile: widget.profile,
-                          pose: _brain.pose,
-                          size: charHeight,
-                          facingLeft: _brain.facingLeft,
-                          stepPhase: _brain.stepPhase,
-                        ),
-                      ),
+                    child: CompanionSprite(
+                      profile: widget.profile,
+                      pose: _dayPose(),
+                      size: charHeight,
+                      facingLeft: _brain.facingLeft,
+                      stepPhase: _brain.stepPhase,
                     ),
                   ),
                 ),
@@ -1212,6 +1165,7 @@ class _ImmersiveHomeState extends State<ImmersiveHome>
               right: 8,
               bottom: MediaQuery.paddingOf(context).bottom + 8,
               child: _Hotbar(
+                showMainSectionShortcuts: widget.showMainSectionShortcuts,
                 questCount: widget.presentation.questCount,
                 glow: _still ? null : _pulse,
                 onOpenQuests: widget.onOpenQuests,
@@ -1280,8 +1234,10 @@ class _Hotbar extends StatelessWidget {
     this.focusKey,
     this.roomsKey,
     this.socialUnread = 0,
+    required this.showMainSectionShortcuts,
   });
 
+  final bool showMainSectionShortcuts;
   final GlobalKey? focusKey;
   final GlobalKey? roomsKey;
   final int socialUnread;
@@ -1295,6 +1251,36 @@ class _Hotbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (!showMainSectionShortcuts) {
+      return Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 234),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              _HotbarSlot(
+                key: const Key('hotbar-focus'),
+                tourKey: focusKey,
+                label: '專注',
+                icon: 'assets/ui/icons/icon_focus.png',
+                fallback: Icons.timer_outlined,
+                big: true,
+                glow: glow,
+                onTap: onOpenFocus,
+              ),
+              _HotbarSlot(
+                key: const Key('hotbar-rooms'),
+                tourKey: roomsKey,
+                label: '自律房',
+                icon: 'assets/ui/icons/icon_room.png',
+                fallback: Icons.groups,
+                onTap: onOpenRooms,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -1403,7 +1389,7 @@ class _HotbarSlot extends StatelessWidget {
   final bool big;
   final Animation<double>? glow;
 
-  /// The focus slot: a round gold medallion with a violet ribbon, rising
+  /// The focus slot: a round gold medallion with an amber ribbon, rising
   /// above the bar and glowing softly.
   Widget _focusMedallion(BuildContext context) {
     Widget medal = Container(
@@ -1487,11 +1473,11 @@ class _HotbarSlot extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
-                        colors: [Color(0xFF9C7BEF), Color(0xFF6A4FC8)],
+                        colors: [Color(0xFFB36D2F), Color(0xFF774018)],
                       ),
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
-                        color: const Color(0xFF2E1A5C),
+                        color: const Color(0xFF542A13),
                         width: 2,
                       ),
                     ),
@@ -1503,7 +1489,7 @@ class _HotbarSlot extends StatelessWidget {
                         color: Colors.white,
                         shadows: [
                           Shadow(
-                            color: Color(0xFF2E1A5C),
+                            color: Color(0xFF542A13),
                             offset: Offset(0, 2),
                           ),
                         ],

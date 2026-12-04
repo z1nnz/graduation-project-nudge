@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Nudge · 專題展示</title>
-  <link rel="stylesheet" href="assets/world_ui.css?v=3">
+  <link rel="stylesheet" href="assets/world_ui.css?v=3&amp;rev=2&amp;flow=6">
   <link rel="stylesheet" href="assets/presentation_deck.css?v=1">
   <script defer src="assets/town_routes.js?v=7"></script>
   <script defer src="assets/town_return.js?v=2"></script>
@@ -12,14 +12,14 @@
   <script defer src="assets/presentation_deck.js?v=1"></script>
 </head>
 <body class="deck" data-town-tool="presentation">
-  <a class="deck-skip" href="#deckNotes">跳到講者小抄</a>
+  <a class="deck-skip" href="#deckMain">跳到簡報</a>
   <header class="deck-top">
     <a data-town-return href="town.html">← 回小鎮</a>
     <strong class="deck-brand">Nudge · 專題展示</strong>
     <span class="deck-count" aria-live="polite"><b id="deckNow">1</b> / <span id="deckTotal">10</span></span>
   </header>
 
-  <main id="deckMain" class="deck-main" aria-roledescription="簡報">
+  <main id="deckMain" tabindex="-1" class="deck-main" aria-roledescription="簡報">
     <section class="deck-slide" data-art="assets/scenes/gate/gate_wide.webp" data-art-tall="assets/scenes/gate/gate.webp" aria-label="開場">
       <div class="deck-card deck-card--title">
         <p class="deck-kicker">畢業專題 · 自律陪伴系統</p>
@@ -160,23 +160,5 @@
     <button id="deckNext" type="button" class="w-btn is-gold" aria-label="下一頁">▶</button>
   </nav>
 
-  <details id="deckNotes" class="deck-notes">
-    <summary>講者小抄</summary>
-    <p>講稿是說明文字；正式成果仍以當下可追溯的 Cloud 資料與驗收紀錄為準。</p>
-    <div id="presentationSteps" class="deck-note-steps" aria-label="選擇講稿段落"></div>
-    <h2 id="presentationTitle"></h2>
-    <p id="presentationText"></p>
-    <div class="deck-note-steps">
-      <button id="presentationNext" type="button" class="w-btn">下一段</button>
-      <button id="presentationCopy" type="button" class="w-btn">複製目前講稿</button>
-      <button id="presentationDownload" type="button" class="w-btn">下載完整講稿</button>
-    </div>
-    <p id="presentationStatus" role="status">靜態講稿，不代表部署或實機已驗收。</p>
-    <nav class="deck-tools" aria-label="工具頁">
-      <a href="research.html">研究說明</a><a href="research-scenario.html">腳本草稿</a><a href="research-anonymized.html">資料來源</a><a href="research-score-demo.html">成果規則</a><a href="admin_dashboard.html">營運後台（需權限）</a>
-    </nav>
-  </details>
-
-  <script src="assets/town_tools.js?v=1"></script>
 </body>
 </html>

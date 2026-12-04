@@ -1,3 +1,4 @@
+import '../widgets/page_links.dart';
 import '../theme/game_ui.dart';
 import '../widgets/focus_tower_piece.dart';
 import 'package:flutter/material.dart';
@@ -16,8 +17,22 @@ enum _RoomSortType {
   progressHighFirst,
 }
 
+enum _RoomDirectory {
+  explore('探索房間', Icons.search),
+  active('進行中的房間', Icons.timelapse),
+  joined('我的房間', Icons.meeting_room_outlined);
+
+  const _RoomDirectory(this.title, this.icon);
+  final String title;
+  final IconData icon;
+}
+
 class StudyRoomListPage extends StatefulWidget {
-  const StudyRoomListPage({super.key});
+  const StudyRoomListPage({super.key}) : _directory = null;
+
+  const StudyRoomListPage._(this._directory);
+
+  final _RoomDirectory? _directory;
 
   @override
   State<StudyRoomListPage> createState() => _StudyRoomListPageState();
@@ -621,315 +636,313 @@ class _StudyRoomListPageState extends State<StudyRoomListPage> {
         );
     final discoveryRooms = _discoveryRooms(rooms, appState);
 
-    return DefaultTabController(
-      length: 3,
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: AppBar(
-          backgroundColor: const Color(0xFF5A3826),
-          foregroundColor: const Color(0xFFFFE6A3),
-          surfaceTintColor: Colors.transparent,
-          title: const Text(
-            '自律房大廳',
-            style: TextStyle(fontFamily: 'Cubic11', fontSize: 24),
-          ),
-          bottom: const TabBar(
-            labelColor: Color(0xFFFFE6A3),
-            unselectedLabelColor: Color(0xFFD8BFA8),
-            indicatorColor: GamePalette.gold,
-            indicatorWeight: 4,
-            labelStyle: TextStyle(fontSize: 16, fontWeight: FontWeight.w900),
-            tabs: [
-              Tab(text: '探索'),
-              Tab(text: '進行中'),
-              Tab(text: '我的房間'),
+    final directory = widget._directory;
+    final appBar = AppBar(
+      backgroundColor: const Color(0xFF5A3826),
+      foregroundColor: const Color(0xFFFFE6A3),
+      surfaceTintColor: Colors.transparent,
+      title: Text(directory?.title ?? '自律房大廳'),
+    );
+    if (directory == null) {
+      return Scaffold(
+        appBar: appBar,
+        body: GameBackground(
+          child: ListView(
+            padding: const EdgeInsets.all(AppUI.pagePadding),
+            children: [
+              _buildTowerRoof(context),
+              for (final entry in _RoomDirectory.values) ...[
+                PageLinkTile(
+                  link: PageLink(
+                    entry.title,
+                    entry.icon,
+                    StudyRoomListPage._(entry),
+                  ),
+                ),
+                const Divider(height: 1),
+              ],
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.add),
+                title: const Text('建立自律房'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => _openCreateRoomPage(context),
+              ),
             ],
           ),
         ),
-        body: GameBackground(
-          child: TabBarView(
-            children: [
-              ListView(
-                padding: const EdgeInsets.all(AppUI.pagePadding),
-                children: [
-                  _buildTowerRoof(context),
-                  FocusTowerGate(
-                    onExplore: () =>
-                        setState(() => _showTowerSearch = !_showTowerSearch),
-                  ),
-                  if (_showTowerSearch)
-                    GamePanel(
-                      child: Padding(
-                        padding: EdgeInsets.zero,
-                        child: Column(
-                          children: [
-                            const Text(
-                              '往上走就能找房間。你也可以交給我房名或房間 ID。',
-                              style: TextStyle(fontSize: 14),
-                            ),
-                            TextField(
-                              controller: _searchController,
-                              onChanged: (value) {
-                                setState(() {
-                                  _searchQuery = value;
-                                });
-                              },
-                              decoration: InputDecoration(
-                                prefixIcon: const Icon(Icons.search_rounded),
-                                hintText: '搜尋房間名稱、ID、標籤',
-                                suffixIcon: _searchQuery.isEmpty
-                                    ? null
-                                    : IconButton(
-                                        onPressed: () {
-                                          setState(() {
-                                            _searchQuery = '';
-                                            _searchController.clear();
-                                          });
-                                        },
-                                        icon: const Icon(Icons.close_rounded),
-                                      ),
+      );
+    }
+
+    final pages = <Widget>[
+      ListView(
+        padding: const EdgeInsets.all(AppUI.pagePadding),
+        children: [
+          FocusTowerGate(
+            onExplore: () =>
+                setState(() => _showTowerSearch = !_showTowerSearch),
+          ),
+          if (_showTowerSearch)
+            GamePanel(
+              child: Padding(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    const Text(
+                      '往上走就能找房間。你也可以交給我房名或房間 ID。',
+                      style: TextStyle(fontSize: 14),
+                    ),
+                    TextField(
+                      controller: _searchController,
+                      onChanged: (value) {
+                        setState(() {
+                          _searchQuery = value;
+                        });
+                      },
+                      decoration: InputDecoration(
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        hintText: '搜尋房間名稱、ID、標籤',
+                        suffixIcon: _searchQuery.isEmpty
+                            ? null
+                            : IconButton(
+                                onPressed: () {
+                                  setState(() {
+                                    _searchQuery = '';
+                                    _searchController.clear();
+                                  });
+                                },
+                                icon: const Icon(Icons.close_rounded),
                               ),
-                            ),
-                            const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: _RoomFilterPill(
-                                    label: '進行中',
-                                    selected: _onlyActive,
-                                    onTap: () {
-                                      setState(() {
-                                        _onlyActive = !_onlyActive;
-                                      });
-                                    },
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: _RoomFilterPill(
-                                    label: '快滿房',
-                                    selected: _onlyNearFull,
-                                    onTap: () {
-                                      setState(() {
-                                        _onlyNearFull = !_onlyNearFull;
-                                      });
-                                    },
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: _RoomFilterPill(
-                                    label: '我建立的',
-                                    selected: _onlyMine,
-                                    onTap: () {
-                                      setState(() {
-                                        _onlyMine = !_onlyMine;
-                                      });
-                                    },
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: OutlinedButton.icon(
-                                    onPressed: _resetFilters,
-                                    icon: const Icon(Icons.refresh_rounded),
-                                    label: const Text('重設'),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
-                        ),
                       ),
                     ),
-                  const SizedBox(height: AppUI.sectionGap),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          '推薦與搜尋結果',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: primaryText,
-                          ),
-                        ),
-                      ),
-                      Text(
-                        '共 ${discoveryRooms.length} 間',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: secondaryText,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  _buildRoomList(
-                    context: context,
-                    rooms: discoveryRooms,
-                    emptyTitle: '目前找不到房間',
-                    emptySubtitle: '可以換個關鍵字，或建立自己的自律房。',
-                    discoveryMode: true,
-                  ),
-                  const SizedBox(height: 84),
-                ],
-              ),
-              ListView(
-                padding: const EdgeInsets.all(AppUI.pagePadding),
-                children: [
-                  _buildTowerRoof(context),
-                  _SectionHeader(
-                    title: '正在進行中的自律房',
-                    subtitle: '目前有人正在自律的房間會優先顯示。',
-                  ),
-                  const SizedBox(height: AppUI.cardGap),
-                  _buildRoomList(
-                    context: context,
-                    rooms: activeRooms,
-                    emptyTitle: '目前沒有進行中的房間',
-                    emptySubtitle: '等好友開始自律，或自己進入房間開始一輪專注。',
-                  ),
-                  const SizedBox(height: 84),
-                ],
-              ),
-              ListView(
-                padding: const EdgeInsets.all(AppUI.pagePadding),
-                children: [
-                  _buildTowerRoof(context),
-                  _SectionHeader(
-                    title: '我已加入的自律房',
-                    subtitle: '這裡只放你已經加入或建立的房間。',
-                  ),
-                  const SizedBox(height: AppUI.cardGap),
-                  GamePanel(
-                    child: Padding(
-                      padding: EdgeInsets.zero,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.tune_rounded,
-                                color: accentColor,
-                                size: 20,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  '篩選我的房間',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w900,
-                                    color: primaryText,
-                                  ),
-                                ),
-                              ),
-                              TextButton(
-                                onPressed: _resetFilters,
-                                child: const Text('重設'),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          LayoutBuilder(
-                            builder: (context, constraints) {
-                              final itemWidth = (constraints.maxWidth - 8) / 2;
-                              return Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                children: allTags.map((tag) {
-                                  final selected = _selectedTag == tag;
-                                  return SizedBox(
-                                    width: itemWidth,
-                                    child: _RoomFilterPill(
-                                      label: tag,
-                                      selected: selected,
-                                      onTap: () {
-                                        setState(() {
-                                          _selectedTag = tag;
-                                        });
-                                      },
-                                    ),
-                                  );
-                                }).toList(),
-                              );
-                            },
-                          ),
-                          const SizedBox(height: 12),
-                          DropdownButtonFormField<_RoomSortType>(
-                            initialValue: _sortType,
-                            decoration: const InputDecoration(
-                              labelText: '排序',
-                              isDense: true,
-                              contentPadding: EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 10,
-                              ),
-                              border: OutlineInputBorder(),
-                            ),
-                            items: _RoomSortType.values
-                                .map(
-                                  (type) => DropdownMenuItem(
-                                    value: type,
-                                    child: Text(_sortLabel(type)),
-                                  ),
-                                )
-                                .toList(),
-                            onChanged: (value) {
-                              if (value == null) return;
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _RoomFilterPill(
+                            label: '進行中',
+                            selected: _onlyActive,
+                            onTap: () {
                               setState(() {
-                                _sortType = value;
+                                _onlyActive = !_onlyActive;
                               });
                             },
                           ),
-                        ],
-                      ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _RoomFilterPill(
+                            label: '快滿房',
+                            selected: _onlyNearFull,
+                            onTap: () {
+                              setState(() {
+                                _onlyNearFull = !_onlyNearFull;
+                              });
+                            },
+                          ),
+                        ),
+                      ],
                     ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _RoomFilterPill(
+                            label: '我建立的',
+                            selected: _onlyMine,
+                            onTap: () {
+                              setState(() {
+                                _onlyMine = !_onlyMine;
+                              });
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: _resetFilters,
+                            icon: const Icon(Icons.refresh_rounded),
+                            label: const Text('重設'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          const SizedBox(height: AppUI.sectionGap),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '推薦與搜尋結果',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: primaryText,
                   ),
-                  const SizedBox(height: AppUI.sectionGap),
+                ),
+              ),
+              Text(
+                '共 ${discoveryRooms.length} 間',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: secondaryText,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _buildRoomList(
+            context: context,
+            rooms: discoveryRooms,
+            emptyTitle: '目前找不到房間',
+            emptySubtitle: '可以換個關鍵字，或建立自己的自律房。',
+            discoveryMode: true,
+          ),
+          const SizedBox(height: 84),
+        ],
+      ),
+      ListView(
+        padding: const EdgeInsets.all(AppUI.pagePadding),
+        children: [
+          _SectionHeader(title: '正在進行中的自律房', subtitle: '目前有人正在自律的房間會優先顯示。'),
+          const SizedBox(height: AppUI.cardGap),
+          _buildRoomList(
+            context: context,
+            rooms: activeRooms,
+            emptyTitle: '目前沒有進行中的房間',
+            emptySubtitle: '等好友開始自律，或自己進入房間開始一輪專注。',
+          ),
+          const SizedBox(height: 84),
+        ],
+      ),
+      ListView(
+        padding: const EdgeInsets.all(AppUI.pagePadding),
+        children: [
+          _SectionHeader(title: '我已加入的自律房', subtitle: '這裡只放你已經加入或建立的房間。'),
+          const SizedBox(height: AppUI.cardGap),
+          GamePanel(
+            child: Padding(
+              padding: EdgeInsets.zero,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Row(
                     children: [
+                      Icon(Icons.tune_rounded, color: accentColor, size: 20),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          '自律房列表',
+                          '篩選我的房間',
                           style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w900,
                             color: primaryText,
                           ),
                         ),
                       ),
-                      Text(
-                        '共 ${displayRooms.length} 間',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: secondaryText,
-                          fontWeight: FontWeight.w600,
-                        ),
+                      TextButton(
+                        onPressed: _resetFilters,
+                        child: const Text('重設'),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  _buildRoomList(
-                    context: context,
-                    rooms: displayRooms,
-                    emptyTitle: '目前沒有符合條件的房間',
-                    emptySubtitle: '你可以調整篩選條件，或直接建立新的房間。',
+                  const SizedBox(height: 10),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final itemWidth = (constraints.maxWidth - 8) / 2;
+                      return Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: allTags.map((tag) {
+                          final selected = _selectedTag == tag;
+                          return SizedBox(
+                            width: itemWidth,
+                            child: _RoomFilterPill(
+                              label: tag,
+                              selected: selected,
+                              onTap: () {
+                                setState(() {
+                                  _selectedTag = tag;
+                                });
+                              },
+                            ),
+                          );
+                        }).toList(),
+                      );
+                    },
                   ),
-                  const SizedBox(height: 84),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<_RoomSortType>(
+                    initialValue: _sortType,
+                    decoration: const InputDecoration(
+                      labelText: '排序',
+                      isDense: true,
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      border: OutlineInputBorder(),
+                    ),
+                    items: _RoomSortType.values
+                        .map(
+                          (type) => DropdownMenuItem(
+                            value: type,
+                            child: Text(_sortLabel(type)),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (value) {
+                      if (value == null) return;
+                      setState(() {
+                        _sortType = value;
+                      });
+                    },
+                  ),
                 ],
+              ),
+            ),
+          ),
+          const SizedBox(height: AppUI.sectionGap),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '自律房列表',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: primaryText,
+                  ),
+                ),
+              ),
+              Text(
+                '共 ${displayRooms.length} 間',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: secondaryText,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ],
           ),
-        ),
+          const SizedBox(height: 12),
+          _buildRoomList(
+            context: context,
+            rooms: displayRooms,
+            emptyTitle: '目前沒有符合條件的房間',
+            emptySubtitle: '你可以調整篩選條件，或直接建立新的房間。',
+          ),
+          const SizedBox(height: 84),
+        ],
       ),
+    ];
+    return Scaffold(
+      appBar: appBar,
+      body: GameBackground(child: pages[directory.index]),
     );
   }
 }

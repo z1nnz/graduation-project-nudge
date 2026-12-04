@@ -7,7 +7,7 @@ import 'package:provider/provider.dart';
 
 import '../state/app_state.dart';
 import '../theme/app_ui.dart';
-import '../widgets/avatar_icon_preview.dart';
+import '../widgets/avatar_preview.dart';
 import 'avatar_icon_picker_page.dart';
 
 class MyProfilePage extends StatefulWidget {
@@ -50,8 +50,9 @@ class _MyProfilePageState extends State<MyProfilePage> {
     );
 
     if (!context.mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('已更新個人名片')));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('已更新個人名片')));
   }
 
   String _badgeTitle(AppState appState, String badgeKey) {
@@ -65,7 +66,7 @@ class _MyProfilePageState extends State<MyProfilePage> {
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
-    final accentColor = appState.currentIconColor;
+    final accentColor = GamePalette.copper;
     final primaryText = GamePalette.of(context).ink;
     final secondaryText = GamePalette.of(context).inkMuted;
     final unlockedBadges =
@@ -111,9 +112,10 @@ class _MyProfilePageState extends State<MyProfilePage> {
                     child: Stack(
                       clipBehavior: Clip.none,
                       children: [
-                        AvatarIconPreview(
-                          index: appState.avatarProfile.avatarIconIndex,
-                          size: 92,
+                        AvatarPreview(
+                          profile: appState.avatarProfile,
+                          showBackgroundRing: false,
+                          size: 112,
                         ),
                         Positioned(
                           right: -2,
@@ -211,7 +213,7 @@ class _MyProfilePageState extends State<MyProfilePage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '名片資訊',
+                      '編輯名片',
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w900,

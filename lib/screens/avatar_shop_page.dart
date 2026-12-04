@@ -1,3 +1,4 @@
+import '../theme/game_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -507,7 +508,7 @@ class _AvatarShopPageState extends State<AvatarShopPage> {
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
     final selectedCategory = categories[selectedCategoryIndex];
-    final accentColor = appState.currentIconColor;
+    final accentColor = GamePalette.copper;
     final totalPrice = _checkoutPrice(appState);
 
     return Scaffold(

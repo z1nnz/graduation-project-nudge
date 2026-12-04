@@ -33,11 +33,13 @@ class CabinRoom extends StatelessWidget {
     required this.layout,
     required this.presentation,
     this.globeGlow = 1,
+    this.now,
   });
 
   final CabinLayout layout;
   final CabinPresentation presentation;
   final double globeGlow;
+  final DateTime? now;
 
   /// Image index per layer, or null when the layer draws nothing.
   static int? imageIndexFor(
@@ -83,7 +85,7 @@ class CabinRoom extends StatelessWidget {
               fit: BoxFit.fill,
               filterQuality: FilterQuality.none,
             ),
-            _CabinWindow(box: box),
+            _CabinWindow(box: box, now: now),
             for (final entry in ordered)
               if (entry.key == 'badges' && presentation.badgeCount > 0)
                 _place(
@@ -459,9 +461,10 @@ class _Bubble extends StatelessWidget {
 /// The window glass: real time of day and (if a city is chosen) real
 /// weather, with falling rain when it rains. Also dims the room at night.
 class _CabinWindow extends StatefulWidget {
-  const _CabinWindow({required this.box});
+  const _CabinWindow({required this.box, this.now});
 
   final BoxConstraints box;
+  final DateTime? now;
 
   @override
   State<_CabinWindow> createState() => _CabinWindowState();
@@ -502,7 +505,7 @@ class _CabinWindowState extends State<_CabinWindow> {
 
   @override
   Widget build(BuildContext context) {
-    final time = _sky.time;
+    final time = widget.now == null ? _sky.time : CabinSky.timeOf(widget.now!);
     final weather = _sky.weather;
     final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     final raining = weather == CabinWeather.rain;

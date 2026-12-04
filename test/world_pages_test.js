@@ -14,7 +14,7 @@ const migrated = new Set([
 // TODO: remove entries as the page owners migrate them. town.html has its own
 // full-screen game shell.
 const awaitingMigration = new Set([
-  'arcade.html', 'cabin.html', 'family-courtyard.html', 'friend-visits.html', 'friend.html',
+  'arcade.html', 'cabin.html', 'focus-desk.html', 'family-courtyard.html', 'friend-visits.html', 'friend.html',
   'garden.html', 'group-hall.html', 'groups-challenge.html', 'groups-link.html',
   'groups-ranking.html', 'groups-study-schedule.html', 'groups-templates.html',
   'groups.html', 'guardian-encouragement.html', 'guardian-goals.html',

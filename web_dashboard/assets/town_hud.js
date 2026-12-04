@@ -28,19 +28,6 @@
     state.previous.set(id, next);
   }
 
-  function renderQuests(tasks) {
-    const preview = core.quests(tasks, root.NudgeDailyNextAction?.resolve);
-    el('townQuestNext').textContent = preview.next;
-    const list = el('townQuestList');
-    list.replaceChildren();
-    for (const title of preview.pending) {
-      const li = doc.createElement('li'), button = doc.createElement('button');
-      button.type = 'button'; button.textContent = title;
-      button.addEventListener('click', () => openScene('board'));
-      li.appendChild(button); list.appendChild(li);
-    }
-  }
-
   function updateUser(user, data, confirmed) {
     const uid = user?.uid || null;
     if (state.uid !== uid) {
@@ -49,13 +36,8 @@
       state.previousLevel = null;
       count('townCoins', '—'); count('townStreak', '—');
       el('townXpRing').style.setProperty('--xp-progress', '0%');
-      renderQuests([]);
     }
-    if (!uid) { el('townQuestStatus').textContent = '登入後讀取雲端清單'; return; }
-    if (!confirmed || !data) {
-      el('townQuestStatus').textContent = '等待雲端確認';
-      return;
-    }
+    if (!uid || !confirmed || !data) return;
     const level = Number(data.avatarLevel), exp = Number(data.avatarExperience);
     const xp = core.progress(level, exp);
     if (xp && state.previousLevel != null && level > state.previousLevel)
@@ -65,8 +47,6 @@
     el('townXpRing').title = xp ? `Lv ${level}・${exp} EXP，距下一級 ${xp.remaining}` : '經驗值尚未同步';
     const coins = data.disciplineCoins;
     count('townCoins', Number.isSafeInteger(coins) && coins >= 0 ? coins : '—');
-    el('townQuestStatus').textContent = '雲端已確認的個人委託';
-    renderQuests(data.tasks);
   }
 
   function updateReceipts(receipts, confirmed, capped) {
@@ -169,7 +149,6 @@
     el('townQuestToggle').setAttribute('aria-expanded', String(expanded));
     el('townQuestBody').hidden = !expanded;
   });
-  el('townQuestNext').addEventListener('click', () => openScene('board'));
   el('townMail').addEventListener('click', () => openPage('mailbox.html'));
   el('townMapToggle').addEventListener('click', () => toggleMap());
   el('townSettingsToggle').addEventListener('click', () => toggleSettings());

@@ -147,7 +147,6 @@
     act(s);
     count(s);
     stars(s);
-    root.NudgeSfx?.play?.('page');
     if (root.history?.replaceState) root.history.replaceState(null, '', '#' + (index + 1));
     if (focus) s.querySelector('h1, h2')?.focus?.();
   }

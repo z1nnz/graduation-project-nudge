@@ -716,132 +716,130 @@ class _StudyRoomLivePageState extends State<StudyRoomLivePage> {
     required bool hasApprovedMembership,
   }) {
     final accent = room.accentColor;
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: const Color(0xFFF6E7C8),
-      // The sheet does not rebuild with the page, so it ticks on its own
-      // to keep the countdown in step.
-      builder: (sheetContext) => _EverySecond(
-        builder: (_) => DraggableScrollableSheet(
-          key: const Key('room-tools-sheet'),
-          expand: false,
-          initialChildSize: 0.7,
-          maxChildSize: 0.95,
-          builder: (context, controller) => ListView(
-            controller: controller,
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-            children: [
-              if (room.ownerId == currentMemberId &&
-                  appState.currentUser != null) ...[
-                _VoiceOwnerPanel(
-                  enabled: room.voiceEnabled,
-                  onToggle: () async {
-                    try {
-                      await _setRoomVoice(room.id, !room.voiceEnabled);
-                    } catch (_) {
-                      if (sheetContext.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('無法更新語音設定')),
-                        );
-                      }
-                    }
-                  },
-                  onMuteAll: room.voiceEnabled && _voice?.joined == true
-                      ? () async {
-                          final messenger = ScaffoldMessenger.of(context);
-                          final ok = await _voice!.requestMuteAll();
-                          messenger.showSnackBar(
-                            SnackBar(content: Text(ok ? '已請大家靜音' : '無法送出靜音要求')),
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (toolsContext) => Scaffold(
+          appBar: AppBar(title: const Text('房間工具')),
+          body: _EverySecond(
+            builder: (_) => ListView(
+              key: const Key('room-tools-page'),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              children: [
+                if (room.ownerId == currentMemberId &&
+                    appState.currentUser != null) ...[
+                  _VoiceOwnerPanel(
+                    enabled: room.voiceEnabled,
+                    onToggle: () async {
+                      try {
+                        await _setRoomVoice(room.id, !room.voiceEnabled);
+                      } catch (_) {
+                        if (toolsContext.mounted) {
+                          ScaffoldMessenger.of(toolsContext).showSnackBar(
+                            const SnackBar(content: Text('無法更新語音設定')),
                           );
                         }
-                      : null,
-                ),
-                const SizedBox(height: AppUI.sectionGap),
-              ],
-              if (_hasInRoomTimer(room))
-                _TimerPanel(
-                  accent: accent,
-                  timerText: _timerText(),
-                  isRunning: _isRunning,
-                  progress: _durationSeconds <= 0
-                      ? 0
-                      : 1 - (_remainingSeconds / _durationSeconds),
-                  startText: _startActionText(room),
-                  startIcon: _startActionIcon(room),
-                  onStart: () => _startSession(appState, room),
-                  onPause: () => _pauseSession(appState, room),
-                  onStop: () {
-                    Navigator.pop(sheetContext);
-                    _stopSession(appState, room);
-                  },
-                  onDurationChanged: _setDuration,
-                  selectedDuration: _durationSeconds,
-                )
-              else
-                _HealthSyncPanel(
-                  accent: accent,
-                  metricName: _metricName(room),
-                  currentValueText: _formatMetricValue(
-                    room,
-                    me.todayMetricValue,
+                      }
+                    },
+                    onMuteAll: room.voiceEnabled && _voice?.joined == true
+                        ? () async {
+                            final messenger = ScaffoldMessenger.of(context);
+                            final ok = await _voice!.requestMuteAll();
+                            messenger.showSnackBar(
+                              SnackBar(
+                                content: Text(ok ? '已請大家靜音' : '無法送出靜音要求'),
+                              ),
+                            );
+                          }
+                        : null,
                   ),
-                  goalText: _formatMetricValue(room, room.dailyGoalValue),
-                  progress: externalProgress,
-                  isHealthConnected: appState.isHealthConnected,
-                  description: _healthSyncDescription(room),
-                  onSync: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const HealthPage()),
+                  const SizedBox(height: AppUI.sectionGap),
+                ],
+                if (_hasInRoomTimer(room))
+                  _TimerPanel(
+                    accent: accent,
+                    timerText: _timerText(),
+                    isRunning: _isRunning,
+                    progress: _durationSeconds <= 0
+                        ? 0
+                        : 1 - (_remainingSeconds / _durationSeconds),
+                    startText: _startActionText(room),
+                    startIcon: _startActionIcon(room),
+                    onStart: () => _startSession(appState, room),
+                    onPause: () => _pauseSession(appState, room),
+                    onStop: () {
+                      Navigator.pop(toolsContext);
+                      _stopSession(appState, room);
+                    },
+                    onDurationChanged: _setDuration,
+                    selectedDuration: _durationSeconds,
+                  )
+                else
+                  _HealthSyncPanel(
+                    accent: accent,
+                    metricName: _metricName(room),
+                    currentValueText: _formatMetricValue(
+                      room,
+                      me.todayMetricValue,
+                    ),
+                    goalText: _formatMetricValue(room, room.dailyGoalValue),
+                    progress: externalProgress,
+                    isHealthConnected: appState.isHealthConnected,
+                    description: _healthSyncDescription(room),
+                    onSync: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const HealthPage()),
+                      );
+                    },
+                  ),
+                const SizedBox(height: AppUI.sectionGap),
+                RoomResonancePanel(
+                  accent: accent,
+                  currentUserId: currentMemberId,
+                  available:
+                      appState.currentUser != null &&
+                      !appState.isGuestMode &&
+                      hasApprovedMembership,
+                  sharingEnabled: appState.roomResonanceSharingEnabled(room.id),
+                  signals: appState.roomResonanceSignals(room.id),
+                  memberNames: {
+                    for (final member in approvedMembers)
+                      member.memberId: member.roomNickname.isEmpty
+                          ? member.name
+                          : member.roomNickname,
+                  },
+                  onSharingChanged: (enabled) =>
+                      appState.setRoomResonanceSharing(
+                        roomId: room.id,
+                        enabled: enabled,
+                      ),
+                  onPublish: (cue) async {
+                    await appState.publishRoomResonance(
+                      roomId: room.id,
+                      cue: cue,
+                    );
+                  },
+                  onWithdraw: () => appState.withdrawRoomResonance(room.id),
+                  onAcknowledge: (signal, response) async {
+                    await appState.acknowledgeRoomResonance(
+                      signal: signal,
+                      response: response,
                     );
                   },
                 ),
-              const SizedBox(height: AppUI.sectionGap),
-              RoomResonancePanel(
-                accent: accent,
-                currentUserId: currentMemberId,
-                available:
-                    appState.currentUser != null &&
-                    !appState.isGuestMode &&
-                    hasApprovedMembership,
-                sharingEnabled: appState.roomResonanceSharingEnabled(room.id),
-                signals: appState.roomResonanceSignals(room.id),
-                memberNames: {
-                  for (final member in approvedMembers)
-                    member.memberId: member.roomNickname.isEmpty
-                        ? member.name
-                        : member.roomNickname,
-                },
-                onSharingChanged: (enabled) => appState.setRoomResonanceSharing(
-                  roomId: room.id,
-                  enabled: enabled,
+                const SizedBox(height: AppUI.sectionGap),
+                Card(
+                  shape: AppUI.cardShape(),
+                  clipBehavior: Clip.antiAlias,
+                  child: ExpansionTile(
+                    title: const Text('房間動態'),
+                    children: [
+                      _EventPanel(events: room.events, accent: accent),
+                    ],
+                  ),
                 ),
-                onPublish: (cue) async {
-                  await appState.publishRoomResonance(
-                    roomId: room.id,
-                    cue: cue,
-                  );
-                },
-                onWithdraw: () => appState.withdrawRoomResonance(room.id),
-                onAcknowledge: (signal, response) async {
-                  await appState.acknowledgeRoomResonance(
-                    signal: signal,
-                    response: response,
-                  );
-                },
-              ),
-              const SizedBox(height: AppUI.sectionGap),
-              Card(
-                shape: AppUI.cardShape(),
-                clipBehavior: Clip.antiAlias,
-                child: ExpansionTile(
-                  title: const Text('房間動態'),
-                  children: [_EventPanel(events: room.events, accent: accent)],
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import '../state/app_state.dart';
 import '../theme/app_ui.dart';
 import '../theme/game_ui.dart';
-import '../widgets/world_life.dart';
+import '../widgets/game_facility_scene.dart';
 import 'avatar_shop_page.dart';
 
 class CoinWalletPage extends StatelessWidget {
@@ -24,8 +24,8 @@ class CoinWalletPage extends StatelessWidget {
         if (d.coinsEarned > 0) (d.date, d.coinsEarned),
     ];
     return Scaffold(
-      backgroundColor: const Color(0xFF2A1A14),
-      appBar: AppBar(title: const Text('錢箱與帳本')),
+      backgroundColor: GamePalette.of(context).backgroundTop,
+      appBar: AppBar(title: const Text('自律幣錢包')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
           AppUI.pagePadding,
@@ -47,9 +47,9 @@ class CoinWalletPage extends StatelessWidget {
               Expanded(
                 child: _WalletActionButton(
                   icon: Icons.checklist_rounded,
-                  title: '衝下一檻',
-                  subtitle: '查看任務權重',
-                  color: const Color(0xFF7C6AE6),
+                  title: '查看委託',
+                  subtitle: '完成任務賺自律幣',
+                  color: GamePalette.copper,
                   onTap: () {
                     Navigator.pop(context);
                     onOpenTasks();
@@ -387,10 +387,10 @@ class _SuggestionCard extends StatelessWidget {
           Container(
             width: 38,
             height: 38,
-            decoration: AppUI.softCardOf(context, const Color(0xFF7C6AE6)),
+            decoration: AppUI.softCardOf(context, GamePalette.copper),
             child: const Icon(
               Icons.tips_and_updates_outlined,
-              color: Color(0xFF7C6AE6),
+              color: GamePalette.copper,
               size: 20,
             ),
           ),
@@ -469,90 +469,50 @@ class CashBoxScene extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      label: '錢箱裡有 $coins 枚自律幣，今天存了 $todayEarned 枚',
-      child: AspectRatio(
-        aspectRatio: 3 / 2,
-        child: WorldClock(
-          builder: (_, f, still) => CustomPaint(
-            key: const Key('wallet-cashbox'),
-            painter: _CashBoxPainter(
-              frame: f,
-              fill: (coins / 600).clamp(0.0, 1.0),
-              drops: todayEarned.clamp(0, 15),
-            ),
-            child: Align(
-              alignment: const Alignment(0, 0.92),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                color: GamePalette.parchment,
-                child: Text(
-                  '$coins 枚 · 今天 +$todayEarned／$dailyLimit',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: GamePalette.inkDark,
-                  ),
+    final palette = GamePalette.of(context);
+    return Padding(
+      key: const Key('wallet-cashbox'),
+      padding: const EdgeInsets.only(top: 14, bottom: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 26,
+                backgroundColor: palette.panel,
+                foregroundColor: GamePalette.accentOf(context),
+                child: const Icon(
+                  Icons.account_balance_wallet_outlined,
+                  size: 25,
                 ),
               ),
-            ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('自律幣餘額', style: AppUI.bodyOf(context)),
+                    Text(
+                      '$coins 枚',
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ),
+          const SizedBox(height: 14),
+          Text('今日獲得 $todayEarned／$dailyLimit 枚', style: AppUI.bodyOf(context)),
+          const SizedBox(height: 6),
+          GameMetricGauge(
+            value: dailyLimit > 0 ? todayEarned / dailyLimit : null,
+            semanticsLabel: '今日自律幣',
+          ),
+        ],
       ),
     );
   }
-}
-
-class _CashBoxPainter extends CustomPainter {
-  _CashBoxPainter({
-    required this.frame,
-    required this.fill,
-    required this.drops,
-  });
-  final int frame, drops;
-  final double fill;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final px = Paint()..isAntiAlias = false;
-    final u = size.width / 96;
-    Rect r(double x, double y, double w, double h) =>
-        Rect.fromLTWH(x * u, y * u, w * u, h * u);
-    void box(Rect rect, Color c) => canvas.drawRect(rect, px..color = c);
-    box(Offset.zero & size, const Color(0xFF3A2216));
-    for (var i = 0; i < 6; i++) {
-      box(r(0, i * 11.0, 96, 1), const Color(0xFF2A1A14));
-    }
-    // chest body
-    box(r(18, 22, 60, 36), const Color(0xFF8A5A34));
-    box(r(18, 22, 60, 3), const Color(0xFFC9934F));
-    box(r(46, 22, 4, 36), const Color(0xFFFFC54D));
-    // coin pile height = balance
-    final pileH = 4 + 22 * fill;
-    for (var row = 0.0; row < pileH; row += 2) {
-      final inset = (row / pileH) * 10;
-      box(
-        r(22 + inset, 54 - row, 52 - inset * 2, 2),
-        row % 4 == 0 ? const Color(0xFFFFC54D) : const Color(0xFFC4710B),
-      );
-    }
-    // open lid
-    box(r(16, 10, 64, 8), const Color(0xFF6A4428));
-    box(r(16, 10, 64, 2), const Color(0xFFC9934F));
-    // falling coins (today's)
-    for (var i = 0; i < drops; i++) {
-      final t = ((frame + i * 7) % 24) / 24;
-      final x = 28 + (i * 37 % 40).toDouble();
-      final y = -4 + t * (54 - pileH);
-      box(r(x, y, 3, 3), const Color(0xFFFFE08A));
-      box(r(x + 1, y + 1, 1, 1), const Color(0xFFC4710B));
-    }
-    // wall shelf with the ledger
-    box(r(4, 60, 88, 3), const Color(0xFF5A3A26));
-  }
-
-  @override
-  bool shouldRepaint(_CashBoxPainter old) =>
-      old.frame != frame || old.fill != fill || old.drops != drops;
 }
 
 /// The ledger: each line is one day's Cloud-confirmed coins.

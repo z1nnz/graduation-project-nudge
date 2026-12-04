@@ -7,19 +7,18 @@
 <link rel="stylesheet" href="assets/growth_museum.css?v=2">
 <link rel="stylesheet" href="assets/growth_scene.css?v=1">
 <script defer src="assets/growth_museum_core.js?v=2"></script>
-<script defer src="assets/growth_museum.js?v=2"></script>
+<script defer src="assets/growth_museum.js?v=3"></script>
 <script defer src="assets/town_routes.js?v=7"></script>
 <script defer src="assets/town_return.js?v=2"></script>
 
-<link rel="stylesheet" href="assets/world_ui.css?v=3">
-<link rel="stylesheet" href="assets/facility_scene.css?v=2">
+<link rel="stylesheet" href="assets/world_ui.css?v=3&amp;rev=2&amp;flow=6">
+<link rel="stylesheet" href="assets/facility_scene.css?v=2&amp;inline=1">
     <link rel="stylesheet" href="assets/game_panel_content.css?v=2" /><link rel="stylesheet" href="assets/journal_scene.css?v=1">
 <script defer src="assets/sprite_player.js?v=gameui-r4"></script>
 <script defer src="assets/npc_dialog.js?v=gameui-r4"></script>
-<script defer src="assets/game_sfx.js?v=1"></script>
-    <script defer src="assets/facility_scene.js?v=fs4"></script>
+    <script defer src="assets/facility_scene.js?v=fs4&amp;inline=1"></script>
 <script defer src="assets/journal_life.js?v=gameui-r4"></script>
-<script defer src="assets/journal_scene.js?v=gameui-r4"></script>
+<script defer src="assets/journal_scene.js?v=gameui-r4&amp;inline=1"></script>
 <link rel="preload" as="image" href="assets/scenes/journal/journal_room.webp">
 </head>
 <body class="w-page world-page" data-journal-scene="pressure" data-growth-museum="pressure" data-museum-demo="false">
@@ -29,17 +28,14 @@
 <a id="museumWorld" data-town-return href="town.html">← 回小鎮</a>
 </header>
 <main id="museumMain" tabindex="-1">
-<p class="museum-kicker">YOUR GROWTH ARCHIVE</p>
+
 <h1 id="museumTitle">溫柔整理</h1>
 <p id="museumDescription">回顧自己的行動，選擇下一步。</p>
 <nav id="museumNav" class="museum-nav" aria-label="紀錄館書籍"></nav>
-<p id="museumStatus" class="museum-status" role="status" aria-live="polite">尚未讀取雲端紀錄；沒有以範例代替個人資料。</p>
+<p id="museumStatus" class="museum-status" role="status" aria-live="polite">正在載入紀錄…</p>
 <section id="museumView" class="museum-view" aria-label="溫柔整理內容">
-<p class="museum-empty">啟用 JavaScript 並登入後讀取本人資料。<a href="login.html">登入帳號</a></p>
+<p class="museum-empty">登入後查看紀錄。<a href="login.html">登入帳號</a></p>
 </section>
 </main>
-<footer class="museum-footer">本人私有紀錄 · 成果與建議分開
-<p><a href="personal-identity.html">自律身分（雲端摘要）</a> · <a href="privacy.html">隱私與資料權利</a> · <a href="research.html">研究中心（原型範例）</a> · <a href="presentation.html">發表展示（範例）</a> · <a href="admin_dashboard.html">後台管理（需管理權限）</a></p>
-<p><a href="museum-demo.html">查看明確標示的虛構展示</a></p>
-</footer>
+<footer class="museum-footer"><a href="privacy.html">隱私與資料</a></footer>
 </body></html>

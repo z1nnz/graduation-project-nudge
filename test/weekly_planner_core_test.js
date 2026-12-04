@@ -19,3 +19,22 @@ test('assign moves one task and sanitizes stale or repeated plan entries', () =>
   assert.equal(core.workload({ '2026-11-23': ['1', '2', '3', '4', '5'] }, start)[0].warning, true);
   assert.throws(() => core.assign(slots, 'a', '2026-12-01', start));
 });
+
+test('planner starts on the current Taipei task day even just before 05:00', () => {
+  assert.equal(core.taskDay(new Date('2026-11-22T20:59:00Z')), '2026-11-22');
+  assert.equal(core.taskDay(new Date('2026-11-22T21:00:00Z')), '2026-11-23');
+});
+
+test('planner sign-in returns to the planner and only accepts its known destination', () => {
+  const gate = require('../web_dashboard/assets/town_gate_auth.js');
+  assert.equal(gate.destinationForProfile({}, 'weekly-planner'), 'weekly-planner.html');
+  assert.equal(gate.destinationForProfile({ avatarProfile: { faceShapeIndex: 0 } }, '//example.org'), 'town.html');
+});
+
+test('an overfull earlier day does not consume a valid slot later in the week', () => {
+  const tasks = Array.from({ length: 13 }, (_, index) => 'task-' + index);
+  const start = '2026-11-23';
+  const plan = core.normalizeSlots({ [start]: tasks, '2026-11-24': [tasks[12]] }, tasks, start);
+  assert.equal(plan[start].length, 12);
+  assert.deepEqual(plan['2026-11-24'], [tasks[12]]);
+});

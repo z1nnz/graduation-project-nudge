@@ -46,7 +46,7 @@
   tint.setAttribute('aria-hidden', 'true');
   room.frame.append(tint);
   const chip = doc.getElementById('gardenSeason');
-  if (chip) chip.textContent = `季節：${S.label}`;
+  if (chip) chip.textContent = `${S.label}`;
 
   // ---- critters: butterflies, bees, a frog ----
   const critters = doc.createElement('canvas');
@@ -56,8 +56,9 @@
   const PX = 3;
   function drawCritters(f) {
     const g = critters.getContext('2d');
-    if (!g) return;
-    const w = Math.max(16, Math.ceil(room.frame.clientWidth / PX)), h = Math.max(16, Math.ceil(room.frame.clientHeight / PX));
+    const width = room.frame.clientWidth, height = room.frame.clientHeight;
+    if (!g || !width || !height) return;
+    const w = Math.ceil(width / PX), h = Math.ceil(height / PX);
     if (critters.width !== w || critters.height !== h) { critters.width = w; critters.height = h; }
     g.clearRect(0, 0, w, h);
     const flap = f % 4 < 2;
@@ -97,6 +98,7 @@
   }
   function sync() { if (reduced()) { drawCritters(0); } else if (!raf && !doc.hidden) raf = root.requestAnimationFrame(loop); }
   doc.addEventListener('visibilitychange', sync);
+  if (root.ResizeObserver) new root.ResizeObserver(() => { if (reduced()) drawCritters(0); }).observe(room.frame);
   sync();
 
   // ---- plants grow up frame by frame (once per visit) ----

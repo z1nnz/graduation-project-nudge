@@ -47,7 +47,8 @@ export function createThanksCardHandler(db, clock = () => new Date()) {
     const now = instant.toISOString();
     const day = dateFormat.format(instant);
     if (data.action === "list") {
-      const inbox = await cards.where("recipientId", "==", uid).get();
+      const ownerField = data.direction === "sent" ? "senderId" : "recipientId";
+      const inbox = await cards.where(ownerField, "==", uid).get();
       return { cards: inbox.docs.map(doc => ({ ...doc.data(), id: doc.id })).sort((a, b) => b.createdAt.localeCompare(a.createdAt)) };
     }
     if (data.action === "send") {
@@ -58,9 +59,9 @@ export function createThanksCardHandler(db, clock = () => new Date()) {
       const budget = budgets.doc(hash(uid, day));
       const card = cards.doc(receipt.id);
       return db.runTransaction(async tx => {
-        const [seen, current, localSafety, fence, user, profile] = await tx.getAll(receipt, budget,
+        const [seen, current, localSafety, fence, user, profile, recipientProfile] = await tx.getAll(receipt, budget,
           safetyDocument(db, uid), db.collection("account_deletion_fences").doc(peer), users.doc(peer),
-          db.collection("public_profiles").doc(uid));
+          db.collection("public_profiles").doc(uid), db.collection("public_profiles").doc(peer));
         if (!user.exists || fence.exists || hiddenBySafety(localSafety.data(), peer) ||
             !(await allowedPair(db, tx, uid, peer, data.roomId))) fail("permission-denied", "This recipient is unavailable.");
         if (seen.exists) fail("already-exists", "A card was already sent to this recipient today.");
@@ -69,7 +70,9 @@ export function createThanksCardHandler(db, clock = () => new Date()) {
         const senderName = String(profile.data()?.nickname || profile.data()?.displayName || "小鎮夥伴").slice(0, 40);
         tx.create(receipt, { senderId: uid, recipientId: peer, day });
         tx.set(budget, { userId: uid, day, count: count + 1 });
-        tx.create(card, { ...content, senderId: uid, senderName, recipientId: peer,
+        const recipientName = String(recipientProfile.data()?.nickname ||
+          recipientProfile.data()?.displayName || "好友").slice(0, 40);
+        tx.create(card, { ...content, senderId: uid, senderName, recipientId: peer, recipientName,
           month: day.slice(0, 7), createdAt: now, saved: false });
         const notification = notices.doc("thanks-" + card.id);
         tx.create(notification, {

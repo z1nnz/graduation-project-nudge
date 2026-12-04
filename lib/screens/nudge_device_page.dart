@@ -100,8 +100,9 @@ class _NudgeDevicePageState extends State<NudgeDevicePage> {
       await _refreshPendingCloudEvents();
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('裝置操作失敗：$error')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('裝置操作失敗：$error')));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -185,8 +186,9 @@ class _NudgeDevicePageState extends State<NudgeDevicePage> {
         : report.permanentlyRejected > 0
         ? '有 ${report.permanentlyRejected} 筆事件被 Cloud 拒絕，請檢查裝置指派。'
         : '已同步 ${report.succeeded.length} 筆裝置活動到 Cloud。';
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   String _statusLabel(NudgeDeviceCoordinatorState state) =>

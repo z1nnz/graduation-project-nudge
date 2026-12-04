@@ -66,6 +66,10 @@ class _DisciplineIdentityPageState extends State<DisciplineIdentityPage> {
       child: ListView(
         padding: const EdgeInsets.all(AppUI.pagePadding),
         children: [
+          Text('自律人格是什麼？', style: AppUI.sectionTitleOf(context)),
+          const SizedBox(height: 6),
+          const Text('用近 28 天的自律紀錄回顧你的習慣，看看哪些做法適合你、下一步可以試什麼。'),
+          const SizedBox(height: 16),
           if (snapshot == null)
             GameArtifact(
               shape: AppUI.cardShape(),
@@ -78,7 +82,7 @@ class _DisciplineIdentityPageState extends State<DisciplineIdentityPage> {
                     Text(
                       appState.isRefreshingDisciplineIdentity
                           ? '正在整理近 28 個自律日'
-                          : '建立你的第一張自律人格快照',
+                          : '查看我的習慣',
                       style: const TextStyle(
                         fontFamily: 'Cubic11',
                         fontWeight: FontWeight.bold,
@@ -87,7 +91,7 @@ class _DisciplineIdentityPageState extends State<DisciplineIdentityPage> {
                     const SizedBox(height: 8),
                     Text(
                       appState.disciplineIdentityError ??
-                          '只使用 Cloud 已接受的 Activity Ledger 紀錄，不讀取好友、家庭或團體的私人資料。',
+                          '登入後，就能用已同步的個人紀錄查看習慣。',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: GamePalette.of(context).inkMuted,
@@ -128,7 +132,7 @@ class _DisciplineIdentityPageState extends State<DisciplineIdentityPage> {
                     ? null
                     : () => _refresh(appState),
                 icon: const Icon(Icons.refresh_rounded),
-                label: const Text('依最新 Ledger 更新'),
+                label: const Text('更新紀錄'),
               ),
             ),
           ],

@@ -18,12 +18,12 @@ class OnboardingPage extends StatefulWidget {
 
   /// What the companion says on each step.
   static const guideLines = [
-    '嗨！我是你的夥伴。先告訴我，你是用什麼身分來的？',
-    '你最想先養成哪個習慣呢？我陪你一起。',
-    '我先幫你準備三個小委託，做完就能收到金幣喔。',
-    '換上你喜歡的樣子吧，之後還能在商城買新衣服。',
-    '要不要讓我在重要的時候輕輕提醒你？',
-    '最後一步！確認一下資料怎麼用，我們就出發。',
+    '嗨，我來陪你完成每天的小目標。',
+    '選一件想先做的事。',
+    '我準備了三個任務，做完就能領金幣。',
+    '挑一個你喜歡的樣子。',
+    '選你想收到的提醒。',
+    '確認後就能進小屋。',
   ];
 
   @override
@@ -41,6 +41,33 @@ class _OnboardingPageState extends State<OnboardingPage> {
   bool _deadlineReminder = true;
   bool _privacyChecked = false;
   String _roleSetting = 'personal';
+
+  static const List<_GoalOption> _roles = [
+    _GoalOption(
+      key: 'personal',
+      title: '個人',
+      subtitle: '專注與安排任務',
+      icon: Icons.person_outline_rounded,
+    ),
+    _GoalOption(
+      key: 'child',
+      title: '孩子',
+      subtitle: '接收家人鼓勵與學校任務',
+      icon: Icons.face_outlined,
+    ),
+    _GoalOption(
+      key: 'guardian',
+      title: '家長',
+      subtitle: '和孩子一起訂目標',
+      icon: Icons.family_restroom_outlined,
+    ),
+    _GoalOption(
+      key: 'group',
+      title: '老師與團隊',
+      subtitle: '發布團體任務',
+      icon: Icons.business_center_outlined,
+    ),
+  ];
 
   static const List<_GoalOption> _goals = [
     _GoalOption(
@@ -214,7 +241,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                           foregroundColor: const Color(0xFFF3D9B0),
                         ),
                         onPressed: () => _skip(appState),
-                        child: const Text('略過'),
+                        child: const Text('直接進小屋'),
                       ),
                     ],
                   ),
@@ -232,10 +259,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     physics: const NeverScrollableScrollPhysics(),
                     children: [
                       _OnboardingStep(
-                        title: '選擇您的自律身份',
-                        subtitle: 'Nudge 會依據您的身份載入不同的功能與數據端。',
-                        child: _RoleGrid(
-                          selectedRole: _roleSetting,
+                        title: '你想怎麼使用 Nudge？',
+                        subtitle: '',
+                        child: _OnboardingChoices(
+                          choices: _roles,
+                          selectedKey: _roleSetting,
                           accentColor: accentColor,
                           onSelected: (value) =>
                               setState(() => _roleSetting = value),
@@ -243,17 +271,17 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       ),
                       _OnboardingStep(
                         title: '你現在最想養成什麼？',
-                        subtitle: 'Nudge 會依目標先建立第一批任務。',
-                        child: _GoalGrid(
-                          goals: _goals,
-                          selectedGoal: _goal,
+                        subtitle: '',
+                        child: _OnboardingChoices(
+                          choices: _goals,
+                          selectedKey: _goal,
                           accentColor: accentColor,
                           onSelected: (value) => setState(() => _goal = value),
                         ),
                       ),
                       _OnboardingStep(
                         title: '先放進 3 個起步任務',
-                        subtitle: '這些不是壓力，是讓系統開始陪跑的第一批目標。',
+                        subtitle: '',
                         child: Column(
                           children: _templates
                               .map(
@@ -270,7 +298,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       ),
                       _OnboardingStep(
                         title: '選一個今天的角色',
-                        subtitle: '之後可以在商城購買更多完整角色。',
+                        subtitle: '',
                         child: _AvatarPicker(
                           selectedIndex: _avatarIndex,
                           accentColor: accentColor,
@@ -280,7 +308,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       ),
                       _OnboardingStep(
                         title: '打開重要提醒',
-                        subtitle: '提醒是必做功能，先決定哪些事情要被 Nudge 輕推一下。',
+                        subtitle: '',
                         child: Column(
                           children: [
                             _ReminderSwitch(
@@ -430,7 +458,12 @@ class _OnboardingStep extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(AppUI.pagePadding),
       children: [
-        GamePanel(
+        Container(
+          decoration: BoxDecoration(
+            color: GamePalette.of(context).panel,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: GamePalette.of(context).panelBorder),
+          ),
           padding: const EdgeInsets.all(AppUI.innerPadding),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -443,8 +476,10 @@ class _OnboardingStep extends StatelessWidget {
                   color: GamePalette.of(context).ink,
                 ),
               ),
-              const SizedBox(height: 8),
-              Text(subtitle, style: AppUI.bodyOf(context)),
+              if (subtitle.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(subtitle, style: AppUI.bodyOf(context)),
+              ],
               const SizedBox(height: 18),
               child,
             ],
@@ -486,87 +521,51 @@ class _StepDots extends StatelessWidget {
   }
 }
 
-class _GoalGrid extends StatelessWidget {
-  final List<_GoalOption> goals;
-  final String selectedGoal;
-  final Color accentColor;
-  final ValueChanged<String> onSelected;
-
-  const _GoalGrid({
-    required this.goals,
-    required this.selectedGoal,
+class _OnboardingChoices extends StatelessWidget {
+  const _OnboardingChoices({
+    required this.choices,
+    required this.selectedKey,
     required this.accentColor,
     required this.onSelected,
   });
 
+  final List<_GoalOption> choices;
+  final String selectedKey;
+  final Color accentColor;
+  final ValueChanged<String> onSelected;
+
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isNarrow = constraints.maxWidth < 430;
-        return GridView.count(
-          crossAxisCount: isNarrow ? 1 : 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisSpacing: 10,
-          mainAxisSpacing: 10,
-          childAspectRatio: isNarrow ? 3.25 : 1.45,
-          children: goals.map((goal) {
-            final selected = selectedGoal == goal.key;
-            return InkWell(
-              borderRadius: BorderRadius.circular(18),
-              onTap: () => onSelected(goal.key),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 160),
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: selected
-                      ? accentColor.withValues(
-                          alpha: AppUI.isDark(context) ? 0.22 : 0.12,
-                        )
-                      : GamePalette.of(context).wood.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: selected
-                        ? accentColor
-                        : GamePalette.of(
-                            context,
-                          ).panelBorder.withValues(alpha: 0.6),
-                    width: selected ? 1.6 : 1,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: AppUI.softCardOf(context, accentColor),
-                      child: Icon(goal.icon, color: accentColor),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(goal.title, style: AppUI.cardTitleOf(context)),
-                          const SizedBox(height: 4),
-                          Text(
-                            goal.subtitle,
-                            style: AppUI.bodyOf(context),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+    return Column(
+      children: [
+        for (final choice in choices) ...[
+          if (choice != choices.first) const Divider(height: 1),
+          Semantics(
+            selected: selectedKey == choice.key,
+            child: ListTile(
+              selected: selectedKey == choice.key,
+              selectedTileColor: GamePalette.accentOf(
+                context,
+              ).withValues(alpha: 0.12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
               ),
-            );
-          }).toList(),
-        );
-      },
+              minTileHeight: 64,
+              leading: Icon(choice.icon, color: GamePalette.accentOf(context)),
+              title: Text(choice.title, style: AppUI.cardTitleOf(context)),
+              subtitle: Text(choice.subtitle, style: AppUI.bodyOf(context)),
+              trailing: selectedKey == choice.key
+                  ? Icon(
+                      Icons.check_rounded,
+                      color: GamePalette.accentOf(context),
+                    )
+                  : null,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+              onTap: () => onSelected(choice.key),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
@@ -817,121 +816,6 @@ class _PrivacyConsentCard extends StatelessWidget {
   }
 }
 
-class _RoleGrid extends StatelessWidget {
-  final String selectedRole;
-  final Color accentColor;
-  final ValueChanged<String> onSelected;
-
-  const _RoleGrid({
-    required this.selectedRole,
-    required this.accentColor,
-    required this.onSelected,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final roles = [
-      {
-        'key': 'personal',
-        'title': '個人自律模式',
-        'subtitle': '獨自記錄與精進專注，寫信給未來的自己。',
-        'icon': Icons.person_outline_rounded,
-      },
-      {
-        'key': 'child',
-        'title': '孩子端',
-        'subtitle': '接收家長陪伴邀請與鼓勵卡，匯入學校任務模板。',
-        'icon': Icons.face_outlined,
-      },
-      {
-        'key': 'guardian',
-        'title': '家長陪伴端',
-        'subtitle': '送鼓勵卡、建立共同目標，即時查看孩子的自律數據。',
-        'icon': Icons.family_restroom_outlined,
-      },
-      {
-        'key': 'group',
-        'title': '教育/團體管理端',
-        'subtitle': '班級、補習班或企業自律大考挑戰發佈端。',
-        'icon': Icons.business_center_outlined,
-      },
-    ];
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isNarrow = constraints.maxWidth < 430;
-        return GridView.count(
-          crossAxisCount: isNarrow ? 1 : 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisSpacing: 10,
-          mainAxisSpacing: 10,
-          childAspectRatio: isNarrow ? 3.0 : 1.45,
-          children: roles.map((role) {
-            final key = role['key'] as String;
-            final title = role['title'] as String;
-            final subtitle = role['subtitle'] as String;
-            final icon = role['icon'] as IconData;
-            final selected = selectedRole == key;
-
-            return InkWell(
-              borderRadius: BorderRadius.circular(18),
-              onTap: () => onSelected(key),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 160),
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: selected
-                      ? accentColor.withValues(
-                          alpha: AppUI.isDark(context) ? 0.22 : 0.12,
-                        )
-                      : GamePalette.of(context).wood.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: selected
-                        ? accentColor
-                        : GamePalette.of(
-                            context,
-                          ).panelBorder.withValues(alpha: 0.6),
-                    width: selected ? 1.6 : 1,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: AppUI.softCardOf(context, accentColor),
-                      child: Icon(icon, color: accentColor),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(title, style: AppUI.cardTitleOf(context)),
-                          const SizedBox(height: 4),
-                          Text(
-                            subtitle,
-                            style: AppUI.bodyOf(context),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }).toList(),
-        );
-      },
-    );
-  }
-}
-
 /// The companion standing on the welcome screen, talking you through it.
 class _Guide extends StatelessWidget {
   const _Guide({super.key, required this.profile, required this.line});
@@ -947,12 +831,12 @@ class _Guide extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           SizedBox(
-            width: 92,
-            height: 92,
+            width: 72,
+            height: 72,
             child: CompanionSprite(
               profile: profile,
               pose: CompanionPose.idle,
-              size: 92,
+              size: 72,
             ),
           ),
           const SizedBox(width: 8),
@@ -961,7 +845,7 @@ class _Guide extends StatelessWidget {
               duration: const Duration(milliseconds: 220),
               child: Container(
                 key: ValueKey(line),
-                margin: const EdgeInsets.only(bottom: 26),
+                margin: const EdgeInsets.only(bottom: 8),
                 padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
                 decoration: BoxDecoration(
                   color: const Color(0xFFFFFAF0),

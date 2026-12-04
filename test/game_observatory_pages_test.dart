@@ -103,6 +103,8 @@ void main() {
           () => Future<void>.delayed(const Duration(milliseconds: 80)),
         );
         await tester.pump();
+        await tester.tap(find.text('看看場景'));
+        await tester.pump();
         expect(find.bySemanticsLabel('專注新星，已點亮'), findsOneWidget);
         expect(find.bySemanticsLabel('成就 1，尚未解鎖'), findsOneWidget);
         await capture(tester, boundary, 'r3-app-badges-$dark-scene');
@@ -115,7 +117,7 @@ void main() {
         await tester.pump();
         await tester.tap(find.text('翻開成就紀錄簿'));
         await tester.pump();
-        expect(find.text('闔上，回到場景'), findsOneWidget);
+        expect(find.text('看看場景'), findsOneWidget);
         expect(tester.takeException(), isNull);
         await capture(tester, boundary, 'r3-app-badges-$dark-book');
         final unlockedFilter = find.widgetWithText(ChoiceChip, '已解鎖');
@@ -124,7 +126,7 @@ void main() {
         await tester.pump();
         expect(find.text('1 個'), findsOneWidget);
         expect(tester.takeException(), isNull);
-        await tester.tap(find.text('闔上，回到場景'));
+        await tester.tap(find.text('看看場景'));
         await tester.pump();
         state.pending();
         await tester.pump();

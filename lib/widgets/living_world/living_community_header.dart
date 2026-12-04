@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../models/character_catalog.dart';
 import '../../theme/game_ui.dart';
 import '../community_scene_header.dart';
-import '../npc_dialog.dart';
 import 'living_scene_banner.dart';
 
 /// Places in the courtyard / hall art that sections can live in, in order.
@@ -71,145 +70,98 @@ List<LivingSpot> livingCommunitySpots({
   ];
 }
 
-/// #200 H8: a walkable family courtyard / group hall. Takes the same
-/// sections as [CommunitySceneSections]; pages swap only the widget, never
-/// their logic. 建議收進共用元件.
-class LivingCommunitySections extends StatefulWidget {
+/// Routes in the courtyard and hall, with an optional interactive scene.
+class LivingCommunitySections extends StatelessWidget {
   const LivingCommunitySections({
     super.key,
     required this.family,
     required this.greeting,
     required this.sections,
+    required this.pageForSection,
+    this.selectedSection,
     this.leading,
   });
 
   final bool family;
   final String greeting;
   final List<CommunitySceneSection> sections;
+  final Widget Function(String label) pageForSection;
+  final String? selectedSection;
   final Widget? leading;
 
-  @override
-  State<LivingCommunitySections> createState() =>
-      _LivingCommunitySectionsState();
-}
-
-class _LivingCommunitySectionsState extends State<LivingCommunitySections> {
-  String? _selected;
-  final _panel = GlobalKey();
-
-  void _open(CommunitySceneSection section) {
-    if (section.onOpen != null) {
-      section.onOpen!();
+  void _open(BuildContext context, CommunitySceneSection section) {
+    if (section.onOpen case final open?) {
+      open();
       return;
     }
-    setState(() => _selected = section.label);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final context = _panel.currentContext;
-      if (!mounted || context == null) return;
-      Scrollable.ensureVisible(
-        context,
-        alignment: .12,
-        duration: MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : const Duration(milliseconds: 240),
-      );
-    });
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => pageForSection(section.label)),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final active = widget.sections
-        .where((entry) => entry.label == _selected)
-        .firstOrNull;
-    final title = widget.family ? '家庭庭院' : '團體會館';
-    final actor = widget.family ? GameCharacters.sprout : GameCharacters.scroll;
-    return GameBackground(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            LivingSceneBanner(
-              art: widget.family
-                  ? 'assets/scenes/family_courtyard/courtyard.webp'
-                  : 'assets/scenes/guild_hall/hall.webp',
-              aspect: 1.5,
-              tallArt: widget.family
-                  ? 'assets/scenes/family_courtyard/courtyard_tall.webp'
-                  : 'assets/scenes/guild_hall/guild_hall_tall.webp',
-              tallNpcAt: widget.family
-                  ? const Offset(0.82, 0.62)
-                  : const Offset(0.16, 0.7),
-              tallHome: widget.family
-                  ? const Offset(0.5, 0.62)
-                  : const Offset(0.5, 0.66),
-              title: title,
-              npc: actor,
-              npcAt: widget.family
-                  ? const Offset(0.14, 0.9)
-                  : const Offset(0.5, 0.62),
-              npcLine: widget.greeting,
-              home: const Offset(0.5, 0.92),
-              night: widget.family,
-              spots: livingCommunitySpots(
-                family: widget.family,
-                labels: [for (final s in widget.sections) s.label],
-                open: (i) => _open(widget.sections[i]),
-              ),
-              objects: [
-                for (final section in widget.sections)
-                  Semantics(
-                    label: section.label,
-                    selected: active == section,
-                    child: GameButton(
-                      label: section.label,
-                      icon: section.icon,
-                      onPressed: () => _open(section),
-                    ),
-                  ),
-                Semantics(
-                  label: '$title的嚮導',
-                  child: GameButton(
-                    label: '問問嚮導',
-                    icon: Icons.chat_bubble_outline,
-                    onPressed: () => NpcDialog.show(
-                      context,
-                      speaker: actor,
-                      lines: [widget.greeting],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            if (widget.leading != null) ...[
-              const SizedBox(height: 12),
-              widget.leading!,
-            ],
-            if (active != null) ...[
-              const SizedBox(height: 14),
-              GamePanel(
-                key: _panel,
-                title: active.label,
-                trailing: GameButton(
-                  label: '關閉',
-                  primary: false,
-                  onPressed: () => setState(() => _selected = null),
-                ),
-                child: Theme(
-                  data: Theme.of(context).copyWith(
-                    cardTheme: CardThemeData(
-                      color: GamePalette.of(context).panel,
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: active.children,
-                  ),
-                ),
-              ),
-            ],
-          ],
+    final label = selectedSection;
+    if (label != null) {
+      final section = sections
+          .where((entry) => entry.label == label)
+          .firstOrNull;
+      return GameBackground(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: section?.children ?? const [Text('此項目目前無法開啟。')],
         ),
+      );
+    }
+    final title = family ? '家庭庭院' : '團體會館';
+    final actor = family ? GameCharacters.sprout : GameCharacters.scroll;
+    final palette = GamePalette.of(context);
+    final iconColor = Theme.of(context).brightness == Brightness.dark
+        ? GamePalette.gold
+        : GamePalette.goldDeep;
+    return GameBackground(
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (leading != null) ...[leading!, const SizedBox(height: 12)],
+          for (final section in sections) ...[
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+              leading: Icon(section.icon, color: iconColor),
+              title: Text(section.label, style: TextStyle(color: palette.ink)),
+              trailing: Icon(Icons.chevron_right, color: iconColor),
+              onTap: () => _open(context, section),
+            ),
+            const Divider(height: 1),
+          ],
+          const SizedBox(height: 20),
+          LivingSceneBanner(
+            art: family
+                ? 'assets/scenes/family_courtyard/courtyard.webp'
+                : 'assets/scenes/guild_hall/hall.webp',
+            aspect: 1.5,
+            tallArt: family
+                ? 'assets/scenes/family_courtyard/courtyard_tall.webp'
+                : 'assets/scenes/guild_hall/guild_hall_tall.webp',
+            tallNpcAt: family
+                ? const Offset(0.82, 0.62)
+                : const Offset(0.16, 0.7),
+            tallHome: family
+                ? const Offset(0.5, 0.62)
+                : const Offset(0.5, 0.66),
+            title: title,
+            npc: actor,
+            npcAt: family ? const Offset(0.14, 0.9) : const Offset(0.5, 0.62),
+            npcLine: greeting,
+            home: const Offset(0.5, 0.92),
+            night: family,
+            spots: livingCommunitySpots(
+              family: family,
+              labels: [for (final section in sections) section.label],
+              open: (index) => _open(context, sections[index]),
+            ),
+          ),
+        ],
       ),
     );
   }
