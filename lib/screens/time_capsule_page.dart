@@ -52,7 +52,7 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
       firstDate: DateTime.now().add(const Duration(days: 1)),
       lastDate: DateTime.now().add(const Duration(days: 365)),
     );
-    if (picked != null && picked != _selectedDate) {
+    if (mounted && picked != null && picked != _selectedDate) {
       setState(() {
         _selectedDate = picked;
       });

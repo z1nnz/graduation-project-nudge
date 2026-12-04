@@ -134,18 +134,31 @@ export function createManageGrowthCapsuleHandler({ firestore, clock = () => new 
   };
 }
 
+const PAGE = 100;
 export function createNotifyDueGrowthCapsulesHandler({ firestore, clock = () => new Date() }) {
   return async () => {
     const now = clock().toISOString();
-    const due = await firestore.collectionGroup("growth_capsules")
+    const query = firestore.collectionGroup("growth_capsules")
       .where("status", "==", "sealed").where("notifiedAt", "==", null)
-      .where("unlockAt", "<=", now).orderBy("unlockAt", "asc").limit(100).get();
-    let notified = 0;
-    for (const doc of due.docs) {
+      .where("unlockAt", "<=", now).orderBy("unlockAt", "asc").limit(PAGE);
+    let notified = 0, examined = 0, failed = 0, last = null, page;
+    // Old capsules that can never be announced stay in the query, so read on
+    // past them instead of only ever seeing the first page.
+    do {
+      page = await (last ? query.startAfter(last) : query).get();
+      examined += page.size;
+      last = page.docs.at(-1);
+      for (const doc of page.docs) {
+        try { if (await announce(doc)) notified++; } catch (error) { failed++; console.error("growth capsule notice", doc.id, error.code ?? error.name); }
+      }
+    } while (page.size === PAGE && examined < PAGE * 10);
+    return { examined, notified, failed, hasMore: page.size === PAGE };
+
+    async function announce(doc) {
       const parts = doc.ref.path.split("/");
-      if (parts.length !== 4 || parts[0] !== "users" || parts[2] !== "growth_capsules") continue;
+      if (parts.length !== 4 || parts[0] !== "users" || parts[2] !== "growth_capsules") return false;
       const uid = parts[1], ref = refs(firestore, uid, doc.id);
-      const changed = await firestore.runTransaction(async tx => {
+      return firestore.runTransaction(async tx => {
         const [current,user,fence] = await Promise.all([tx.get(ref.meta),tx.get(ref.user),tx.get(ref.fence)]);
         const meta = current.exists ? current.data() : null;
         if (!user.exists || fence.exists || !canOpenCapsule(meta,uid,now) ||
@@ -159,9 +172,7 @@ export function createNotifyDueGrowthCapsulesHandler({ firestore, clock = () => 
         tx.update(ref.meta, { notifiedAt: now, updatedAt: now });
         return true;
       });
-      if (changed) notified++;
     }
-    return { examined: due.size, notified, hasMore: due.size === 100 };
   };
 }
 

@@ -1659,7 +1659,7 @@ class _BindingGatedCardState extends State<_BindingGatedCard> {
                           setState(() => _submitting = true);
                           try {
                             await widget.appState.sendGuardianRequest(id);
-                            _idController.clear();
+                            if (mounted) _idController.clear();
                             messenger.showSnackBar(
                               SnackBar(content: Text('已成功發送綁定申請至 $id！ 🚀')),
                             );
@@ -1672,7 +1672,7 @@ class _BindingGatedCardState extends State<_BindingGatedCard> {
                               ),
                             );
                           } finally {
-                            setState(() => _submitting = false);
+                            if (mounted) setState(() => _submitting = false);
                           }
                         },
                   style: ElevatedButton.styleFrom(
@@ -1864,7 +1864,7 @@ class _GroupBindingGatedCardState extends State<_GroupBindingGatedCard> {
                             SnackBar(content: Text('加入失敗: $e')),
                           );
                         } finally {
-                          setState(() => _isJoining = false);
+                          if (mounted) setState(() => _isJoining = false);
                         }
                       },
                 style: OutlinedButton.styleFrom(

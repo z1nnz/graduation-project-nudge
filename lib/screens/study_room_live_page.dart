@@ -459,6 +459,7 @@ class _StudyRoomLivePageState extends State<StudyRoomLivePage> {
       text: '${appState.profileNickname} 完成一輪${_metricName(room)}',
       type: StudyRoomEventType.complete,
     );
+    if (!mounted) return;
     setState(() {
       _isRunning = false;
       _elapsedSeconds = 0;
@@ -499,6 +500,7 @@ class _StudyRoomLivePageState extends State<StudyRoomLivePage> {
       text: '${appState.profileNickname} 離開即時房間',
       type: StudyRoomEventType.leave,
     );
+    if (!mounted) return;
     setState(() {
       _isRunning = false;
       _elapsedSeconds = 0;
