@@ -2,8 +2,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:provider/provider.dart';
 
 import '../theme/game_ui.dart';
+import '../state/app_state.dart';
 import '../widgets/player_avatar.dart';
 import '../widgets/world_life.dart';
 import 'firefly_game_page.dart';
@@ -128,6 +130,8 @@ class _ConstellationGamePageState extends State<ConstellationGamePage>
   int _bad = -1;
   PlayerAnimation _anim = PlayerAnimation.idle;
   String _say = '先看清楚星星亮起的順序。';
+  bool _starting = false;
+  String? get _account => context.read<AppState?>()?.currentUser?.id;
 
   DateTime get _now => widget.now ?? DateTime.now();
 
@@ -137,6 +141,7 @@ class _ConstellationGamePageState extends State<ConstellationGamePage>
     _ticker = createTicker(_tick);
     AppArcadePlays.left(
       _now,
+      userId: _account,
     ).then((v) => mounted ? setState(() => _left = v) : null);
   }
 
@@ -147,10 +152,20 @@ class _ConstellationGamePageState extends State<ConstellationGamePage>
   }
 
   Future<void> _start() async {
-    if ((_left ?? 0) <= 0) return;
-    await AppArcadePlays.spend(_now);
+    if ((_left ?? 0) <= 0 || _starting) return;
+    _starting = true;
+    final account = _account;
+    final remaining = await AppArcadePlays.spend(
+      _now,
+      userId: account,
+    ).whenComplete(() => _starting = false);
+    if (!mounted || _account != account) return;
+    if (remaining == null) {
+      setState(() => _left = 0);
+      return;
+    }
     setState(() {
-      _left = (_left ?? 1) - 1;
+      _left = remaining;
       _game = ConstellationGame(
         widget.seed ?? DateTime.now().millisecondsSinceEpoch % 100000,
       );

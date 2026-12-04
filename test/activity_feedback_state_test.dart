@@ -47,7 +47,7 @@ void main() {
       expect(state.feedback, isNull);
       expect(state.status, '正在讀取活動確認');
       state.begin(null);
-      expect(state.status, '登入後查看雲端活動確認');
+      expect(state.status, '登入後查看今天的紀錄');
     },
   );
 

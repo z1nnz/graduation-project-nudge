@@ -127,8 +127,8 @@ test("leaving, logout and lost access drop every room listener", () => {
   assert.match(reset, /stopWebRoomDetailListeners\(\)/);
   assert.match(reset, /activeWebRoomMembers = \[\]/);
 
-  const logoutStart = app.indexOf("clearWebSession();",app.indexOf("const handleUser"));
-  const logout = app.slice(logoutStart, logoutStart + 240);
+  const logoutStart = app.indexOf("const clearWebSession");
+  const logout = app.slice(logoutStart, app.indexOf("const redirectToLogin", logoutStart));
   assert.match(logout, /webRoomsSub\(\)/);
   assert.match(logout, /resetWebRoomState\(\)/);
 

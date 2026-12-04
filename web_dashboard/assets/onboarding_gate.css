@@ -12,6 +12,15 @@
 .gate-login button { min-height:44px; padding:10px 14px; font-family:var(--w-pixel); font-size:16px; background:var(--w-wood-dark); color:var(--w-ink); border:2px solid var(--w-wood-deep); cursor:pointer; }
 .gate-login button[aria-pressed="true"],.gate-login #submitBtn { background:var(--w-gold); color:var(--w-ink-dark); }
 .gate-login button:disabled { opacity:.6; cursor:wait; }
+body[data-town-gate="login"] .gate-login :is(label, .gate-notice) {
+  color: var(--w-ink-dark);
+  text-shadow: none;
+}
+body[data-town-gate="login"] .gate-login .gate-error { color: #852e2e; }
+body[data-town-gate="login"] .gate-login .gate-divider a {
+  color: var(--w-violet-deep);
+  text-decoration: underline;
+}
 .gate-login label { display:block; margin:16px 0 6px; }
 .gate-login input { min-height:44px; width:100%; padding:10px; color:var(--w-ink-dark); background:var(--w-parchment-hi); border:2px solid var(--w-wood); }
 .gate-password { display:flex; gap:8px; }

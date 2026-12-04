@@ -44,7 +44,13 @@
 @keyframes dr-rise { from { transform: translate(-50%, -40%); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
 .dr-tabs { display: flex; gap: 6px; flex-wrap: nowrap; }
 .dr-tabs .dr-tab { flex: 1 1 0; width: auto; min-width: 0; padding-inline: 4px; white-space: nowrap; }
-.dr-tab[aria-selected="true"] { background: var(--w-gold, #ffc54d); }
+body.w-page .dr-tab[aria-selected="true"] {
+  background: var(--w-gold);
+  color: var(--w-ink-dark);
+}
+@media (max-width: 600px) {
+  .dr-rack { top: 52px; }
+}
 .dr-rail {
   display: flex;
   gap: 10px;

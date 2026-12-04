@@ -139,14 +139,26 @@ class _GameFacilitySceneState extends State<GameFacilityScene>
                     top: 16,
                     left: 16,
                     right: 16,
-                    child: GamePanel(
-                      padding: const EdgeInsets.all(10),
-                      child: Text(
-                        widget.title,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontFamily: 'Cubic11',
-                          fontSize: 20,
+                    child: Center(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: const Color(0xE62A1718),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 8,
+                          ),
+                          child: Text(
+                            widget.title,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontFamily: 'Cubic11',
+                              fontSize: 20,
+                              color: Color(0xFFFFF1D4),
+                            ),
+                          ),
                         ),
                       ),
                     ),

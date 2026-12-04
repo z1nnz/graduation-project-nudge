@@ -51,7 +51,7 @@ class DeviceBenchPage extends StatelessWidget {
           label: '筆記本',
           hint: '設定與配對',
           rect: _r(0.82, 0.37, 0.16, 0.14),
-          onTap: (c, _) => _push(c, const NudgeDevicePage()),
+          onTap: (c, _) => _push(c, const _DevicePairingGuidePage()),
         ),
       ],
       effects: const [
@@ -62,6 +62,31 @@ class DeviceBenchPage extends StatelessWidget {
           Offset(0.35, 0.33),
         ], radius: 0.03),
         SceneEffect.dust(),
+      ],
+    ),
+  );
+}
+
+class _DevicePairingGuidePage extends StatelessWidget {
+  const _DevicePairingGuidePage();
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('裝置筆記本')),
+    body: ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        Text('配對 Nudge 裝置', style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 12),
+        const Text('開啟裝置和手機藍牙，把兩者放在附近。'),
+        const SizedBox(height: 8),
+        const Text('進入連線頁後，點「搜尋並連線」。如果手機詢問藍牙權限，請允許。'),
+        const SizedBox(height: 24),
+        FilledButton.icon(
+          onPressed: () => _push(context, const NudgeDevicePage()),
+          icon: const Icon(Icons.bluetooth_searching_rounded),
+          label: const Text('前往裝置連線'),
+        ),
       ],
     ),
   );

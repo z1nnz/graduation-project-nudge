@@ -1,10 +1,10 @@
 {
-  "frameWidth": 32,
-  "frameHeight": 32,
+  "frameWidth": 128,
+  "frameHeight": 128,
   "columns": 8,
   "pivot": [
-    16,
-    29
+    64,
+    122
   ],
   "animations": [
     {

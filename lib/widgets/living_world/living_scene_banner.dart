@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -12,6 +11,7 @@ import '../npc_dialog.dart';
 import '../sprite_animation.dart';
 import '../player_avatar.dart';
 import '../world_life.dart';
+import '../scene_signs.dart';
 
 /// How a spot reacts when the companion reaches it.
 enum LivingChange { open, lit, flutter, shake, pulse, rise }
@@ -25,6 +25,7 @@ class LivingSpot {
     required this.label,
     required this.rect,
     this.tallRect,
+    this.tallStandAt,
     this.change = LivingChange.pulse,
     this.onArrive,
     this.line,
@@ -36,6 +37,7 @@ class LivingSpot {
 
   /// The same object in the portrait art (fractions of that art).
   final Rect? tallRect;
+  final Offset? tallStandAt;
   final LivingChange change;
   final VoidCallback? onArrive;
   final String? line;
@@ -53,10 +55,10 @@ bool livingUsesTall(Size screen) =>
 const livingPeek = 72.0;
 
 /// Where portrait art of [aspect] sits in a [box]: cover when the crop is
-/// small, otherwise contain at the top (a blurred copy fills the rest).
-Rect livingArtRect(Size box, double aspect) {
+/// small, otherwise contain at the top with a themed surround.
+Rect livingArtRect(Size box, double aspect, {double minCoverRatio = 0.76}) {
   final ratio = (box.width / box.height) / aspect;
-  final cover = ratio >= 0.76 && ratio <= 1.19;
+  final cover = ratio >= minCoverRatio && ratio <= 1.19;
   final fitHeight = cover ? ratio < 1 : ratio > 1;
   final w = fitHeight ? box.height * aspect : box.width;
   final h = fitHeight ? box.height : box.width / aspect;
@@ -99,6 +101,50 @@ double livingFullHeight(double viewport, double top) =>
 Offset livingStandPoint(Rect rect) =>
     Offset(rect.center.dx, math.min(0.94, rect.bottom + 0.04));
 
+/// Finds a short route around a single scenery obstacle, in art coordinates.
+List<Offset> livingWalkRoute(Offset from, Offset to, Rect obstacle) {
+  final corners = [
+    obstacle.topLeft,
+    obstacle.topRight,
+    obstacle.bottomRight,
+    obstacle.bottomLeft,
+  ];
+  final inner = obstacle.deflate(0.00001);
+  bool crosses(Offset a, Offset b) {
+    final d = b - a;
+    var enter = 0.0, leave = 1.0;
+    for (final (start, delta, low, high) in [
+      (a.dx, d.dx, inner.left, inner.right),
+      (a.dy, d.dy, inner.top, inner.bottom),
+    ]) {
+      if (delta.abs() < 0.000001) {
+        if (start <= low || start >= high) return false;
+        continue;
+      }
+      final p = (low - start) / delta, q = (high - start) / delta;
+      enter = math.max(enter, math.min(p, q));
+      leave = math.min(leave, math.max(p, q));
+    }
+    return enter < leave;
+  }
+
+  if (!crosses(from, to)) return [to];
+  var best = [to];
+  var shortest = double.infinity;
+  for (final a in corners) {
+    if (crosses(from, a)) continue;
+    for (final b in corners) {
+      if (crosses(a, b) || crosses(b, to)) continue;
+      final length = (from - a).distance + (a - b).distance + (b - to).distance;
+      if (length < shortest) {
+        shortest = length;
+        best = [a, if (a != b) b, to];
+      }
+    }
+  }
+  return best;
+}
+
 /// Which walk cycle faces from [from] to [to].
 CharacterAnimation livingWalkAnimation(Offset from, Offset to) {
   final d = to - from;
@@ -113,7 +159,7 @@ CharacterAnimation livingWalkAnimation(Offset from, Offset to) {
 /// Walk time for a distance in logical pixels; zero when motion is reduced.
 Duration livingWalkDuration(double pixels, {required bool reduced}) {
   if (reduced) return Duration.zero;
-  return Duration(milliseconds: (pixels * 4.5).clamp(280, 1300).round());
+  return Duration(milliseconds: (pixels * 3.3).clamp(280, 980).round());
 }
 
 /// Banner height for a width: the art's own shape when [aspect] is known.
@@ -138,8 +184,10 @@ class LivingSceneBanner extends StatefulWidget {
     this.objects = const [],
     this.night = false,
     this.fillViewport = false,
+    this.moreBelow = true,
     this.showSceneTitle = true,
-    this.characterSize = 56,
+    this.tallWalkAround,
+    this.characterSize,
     this.characterProfile,
     this.overlay,
     this.tallArt,
@@ -160,6 +208,7 @@ class LivingSceneBanner extends StatefulWidget {
   final String? tallArt;
   final double tallAspect;
   final Offset tallNpcAt, tallHome;
+  final Rect? tallWalkAround;
 
   /// Art width / height. When set, the banner keeps the art's shape (within
   /// 160–340 px) so spots stay on the drawn objects.
@@ -167,7 +216,12 @@ class LivingSceneBanner extends StatefulWidget {
   final List<Widget> objects;
   final bool night;
   final bool fillViewport, showSceneTitle;
-  final double characterSize;
+
+  /// Whether the page goes on under the scene, so it offers to scroll there.
+  final bool moreBelow;
+
+  /// Height of the player; by default 88 in portrait scenes and 56 in banners.
+  final double? characterSize;
   final AvatarProfile? characterProfile;
   final Widget? overlay;
 
@@ -191,6 +245,7 @@ class LivingSceneBannerState extends State<LivingSceneBanner>
   String? _going;
   VoidCallback? _arrive;
   Timer? _settle;
+  Timer? _clearChange;
   bool _motion = false, _foreground = true;
 
   bool get _reduced => !_motion;
@@ -232,6 +287,7 @@ class LivingSceneBannerState extends State<LivingSceneBanner>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _settle?.cancel();
+    _clearChange?.cancel();
     _clock.dispose();
     super.dispose();
   }
@@ -239,21 +295,41 @@ class LivingSceneBannerState extends State<LivingSceneBanner>
   /// Walk to the spot, change it, then run its action.
   void _use(LivingSpot spot, _Geo geo) {
     if (_going != null) return;
-    final target = livingStandPoint(geo.fraction(spot));
-    final pixels = (geo.px(target) - geo.px(_at)).distance;
-    setState(() {
-      _going = spot.id;
-      _pose = livingWalkAnimation(_at, target);
-      _walk = livingWalkDuration(pixels, reduced: _reduced);
-      _at = target;
-      _arrive = () => _reach(spot);
-    });
-    if (_walk == Duration.zero) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _arrived());
+    final target =
+        (_tall == true ? spot.tallStandAt : null) ??
+        livingStandPoint(geo.fraction(spot));
+    final obstacle = _tall == true ? widget.tallWalkAround : null;
+    final path = obstacle != null && !_reduced && target != _at
+        ? livingWalkRoute(_at, target, obstacle)
+        : [target];
+    final points = [_at, ...path];
+    final distances = [
+      for (var i = 0; i < path.length; i++)
+        (geo.px(points[i + 1]) - geo.px(points[i])).distance,
+    ];
+    final total = distances.reduce((a, b) => a + b);
+    final time = livingWalkDuration(total, reduced: _reduced || total < 1);
+    void move(int i) {
+      final next = path[i];
+      setState(() {
+        _going = spot.id;
+        _pose = livingWalkAnimation(_at, next);
+        _walk = time == Duration.zero
+            ? Duration.zero
+            : time * (distances[i] / total);
+        _at = next;
+        _arrive = i + 1 == path.length ? () => _reach(spot) : () => move(i + 1);
+      });
+      if (_walk == Duration.zero) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _arrived());
+      }
     }
+
+    move(0);
   }
 
   void _arrived() {
+    if (!mounted) return;
     final arrive = _arrive;
     _arrive = null;
     arrive?.call();
@@ -261,17 +337,22 @@ class LivingSceneBannerState extends State<LivingSceneBanner>
 
   void _reach(LivingSpot spot) {
     if (!mounted) return;
+    _clearChange?.cancel();
     setState(() {
       _pose = CharacterAnimation.happy;
       _changed = spot.id;
     });
     _settle?.cancel();
-    _settle = Timer(Duration(milliseconds: _reduced ? 0 : 420), () {
+    _settle = Timer(Duration(milliseconds: _reduced ? 0 : 200), () {
       if (!mounted) return;
       setState(() {
         _going = null;
         _pose = CharacterAnimation.idle;
       });
+      if (ModalRoute.of(context)?.isCurrent == false) {
+        setState(() => _changed = null);
+        return;
+      }
       if (spot.revealsBelow && _tall == true) _revealBelow();
       if (spot.onArrive != null) {
         spot.onArrive!();
@@ -282,7 +363,7 @@ class LivingSceneBannerState extends State<LivingSceneBanner>
           lines: [spot.line!],
         );
       }
-      Timer(const Duration(milliseconds: 900), () {
+      _clearChange = Timer(const Duration(milliseconds: 650), () {
         if (mounted && _changed == spot.id) setState(() => _changed = null);
       });
     });
@@ -358,13 +439,13 @@ class LivingSceneBannerState extends State<LivingSceneBanner>
     };
   }
 
+  Color _glowOf(LivingSpot spot) => switch (spot.change) {
+    LivingChange.lit => GamePalette.gold,
+    LivingChange.flutter => const Color(0xFFF7A8C4),
+    _ => GamePalette.gold.withValues(alpha: 0.8),
+  };
+
   Widget _spot(LivingSpot spot, _Geo geo) {
-    final on = _changed == spot.id;
-    final glow = switch (spot.change) {
-      LivingChange.lit => GamePalette.gold,
-      LivingChange.flutter => const Color(0xFFF7A8C4),
-      _ => GamePalette.gold.withValues(alpha: 0.8),
-    };
     return Positioned.fromRect(
       rect: geo.rect(spot),
       child: Semantics(
@@ -376,33 +457,62 @@ class LivingSceneBannerState extends State<LivingSceneBanner>
           key: ValueKey('living-spot-${spot.id}'),
           behavior: HitTestBehavior.opaque,
           onTap: () => _use(spot, geo),
-          child: _changeOf(
-            spot,
-            AnimatedContainer(
-              duration: Duration(milliseconds: _reduced ? 0 : 220),
-              decoration: BoxDecoration(
-                border: Border.all(
-                  color: on ? glow : glow.withValues(alpha: 0.0),
-                  width: 2,
-                ),
-                color: on ? glow.withValues(alpha: 0.22) : Colors.transparent,
-              ),
-              alignment: Alignment.topCenter,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: _tag(spot.label),
-              ),
-            ),
-          ),
         ),
       ),
     );
   }
 
-  Widget _tag(String text) => DecoratedBox(
+  /// The signs of every spot: whole labels, inside the scene, never stacked.
+  List<Widget> _signs(_Geo geo) {
+    final rects = placeSceneSigns(
+      [
+        for (final spot in widget.spots)
+          (
+            anchor: geo.rect(spot).topCenter.translate(0, 2),
+            size: sceneSignSize(
+              spot.label,
+              fontSize: 13,
+              frame: const Size(14, 10),
+              textScaler: MediaQuery.textScalerOf(context),
+            ),
+          ),
+      ],
+      Rect.fromLTRB(
+        6,
+        widget.showSceneTitle ? 46 : 6,
+        geo.box.width - 6,
+        math.max(60, geo.box.height - 6),
+      ),
+    );
+    return [
+      for (final (i, spot) in widget.spots.indexed)
+        Positioned(
+          left: rects[i].left,
+          top: rects[i].top,
+          child: ExcludeSemantics(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _use(spot, geo),
+              child: _changeOf(
+                spot,
+                _tag(
+                  spot.label,
+                  highlight: _going == spot.id || _changed == spot.id
+                      ? _glowOf(spot)
+                      : null,
+                ),
+              ),
+            ),
+          ),
+        ),
+    ];
+  }
+
+  Widget _tag(String text, {Color? highlight}) => AnimatedContainer(
+    duration: Duration(milliseconds: _reduced ? 0 : 160),
     decoration: BoxDecoration(
-      color: GamePalette.dark.backgroundTop.withValues(alpha: 0.86),
-      border: Border.all(color: GamePalette.gold.withValues(alpha: 0.7)),
+      color: highlight ?? GamePalette.dark.backgroundTop.withValues(alpha: 0.9),
+      border: Border.all(color: GamePalette.gold.withValues(alpha: 0.8)),
     ),
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
@@ -410,8 +520,10 @@ class LivingSceneBannerState extends State<LivingSceneBanner>
         text,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(
-          color: GamePalette.gold,
+        style: TextStyle(
+          color: highlight == null
+              ? const Color(0xFFFFEBB6)
+              : GamePalette.dark.backgroundTop,
           fontFamily: 'Cubic11',
           fontSize: 13,
         ),
@@ -419,10 +531,24 @@ class LivingSceneBannerState extends State<LivingSceneBanner>
     ),
   );
 
+  Widget _sceneArt(String art) => Image.asset(
+    art,
+    fit: BoxFit.cover,
+    filterQuality: FilterQuality.none,
+    excludeFromSemantics: true,
+    frameBuilder: (_, image, frame, cached) =>
+        cached || frame != null ? image : const SizedBox.expand(),
+    errorBuilder: (_, _, _) => Center(child: _tag('場景暫時載入不到')),
+  );
+
   @override
   Widget build(BuildContext context) {
-    final size = widget.characterSize;
-    final npcSize = (size * .72).clamp(56.0, 100.0);
+    final size =
+        widget.characterSize ??
+        (widget.tallArt != null && livingUsesTall(MediaQuery.sizeOf(context))
+            ? 88.0
+            : 56.0);
+    final npcSize = (size * 1.2).clamp(56.0, 120.0);
     final animation = switch (_pose) {
       CharacterAnimation.walkDown => PlayerAnimation.walkDown,
       CharacterAnimation.walkUp => PlayerAnimation.walkUp,
@@ -436,14 +562,25 @@ class LivingSceneBannerState extends State<LivingSceneBanner>
         final screen = MediaQuery.sizeOf(context);
         final tall = widget.tallArt != null && livingUsesTall(screen);
         final viewport = widget.fillViewport && c.hasBoundedHeight;
+        // Below other content there is little room left: stay tall enough for
+        // the portrait art to fill a phone's width.
         final fullHeight = tall && !viewport
-            ? _full ?? _estimateFull(screen)
+            ? math.max(
+                _full ?? _estimateFull(screen),
+                c.maxWidth < 600 ? c.maxWidth / widget.tallAspect / 1.15 : 0.0,
+              )
             : null;
         if (tall && !viewport && _measuredFor != screen) {
           _measuredFor = screen;
           WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
         }
-        if (_tall != null && _tall != tall && _going == null) {
+        if (_tall != null && _tall != tall) {
+          _settle?.cancel();
+          _clearChange?.cancel();
+          _going = _changed = null;
+          _arrive = null;
+          _walk = Duration.zero;
+          _pose = CharacterAnimation.idle;
           _at = tall ? widget.tallHome : widget.home;
         }
         if (_tall == null && tall) _at = widget.tallHome;
@@ -463,6 +600,7 @@ class LivingSceneBannerState extends State<LivingSceneBanner>
               ? livingArtRect(
                   box,
                   tall ? widget.tallAspect : widget.aspect ?? 1.5,
+                  minCoverRatio: tall && viewport ? 0.70 : 0.76,
                 )
               : Offset.zero & box,
           tall,
@@ -476,31 +614,25 @@ class LivingSceneBannerState extends State<LivingSceneBanner>
           child: ClipRect(
             child: Stack(
               children: [
-                if (tall || viewport)
-                  Positioned.fill(
-                    child: ImageFiltered(
-                      imageFilter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-                      child: ColorFiltered(
-                        colorFilter: const ColorFilter.mode(
-                          Color(0x8C000000),
-                          BlendMode.darken,
-                        ),
-                        child: Image.asset(
-                          art,
-                          fit: BoxFit.cover,
-                          excludeFromSemantics: true,
-                        ),
+                const Positioned.fill(
+                  child: DecoratedBox(
+                    key: ValueKey('living-scene-backdrop'),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Color(0xFF332D44),
+                          Color(0xFF665041),
+                          Color(0xFF242F37),
+                        ],
                       ),
                     ),
                   ),
+                ),
                 Positioned.fromRect(
                   rect: geo.art,
-                  child: Image.asset(
-                    art,
-                    fit: BoxFit.cover,
-                    filterQuality: FilterQuality.none,
-                    excludeFromSemantics: true,
-                  ),
+                  child: RepaintBoundary(child: _sceneArt(art)),
                 ),
                 if (widget.night)
                   Positioned.fill(
@@ -512,10 +644,12 @@ class LivingSceneBannerState extends State<LivingSceneBanner>
                   ),
                 Positioned.fill(
                   child: IgnorePointer(
-                    child: AnimatedBuilder(
-                      animation: _clock,
-                      builder: (context, _) => CustomPaint(
-                        painter: _MotesPainter(_clock.value, widget.night),
+                    child: RepaintBoundary(
+                      child: AnimatedBuilder(
+                        animation: _clock,
+                        builder: (context, _) => CustomPaint(
+                          painter: _MotesPainter(_clock.value, widget.night),
+                        ),
                       ),
                     ),
                   ),
@@ -559,6 +693,7 @@ class LivingSceneBannerState extends State<LivingSceneBanner>
                     ),
                   ),
                 ),
+                ..._signs(geo),
                 if (widget.showSceneTitle)
                   Positioned(
                     left: 10,
@@ -586,7 +721,7 @@ class LivingSceneBannerState extends State<LivingSceneBanner>
                   ),
                 if (widget.overlay case final overlay?)
                   Positioned.fill(child: IgnorePointer(child: overlay)),
-                if (tall && !viewport)
+                if (tall && !viewport && widget.moreBelow)
                   Positioned(
                     left: 0,
                     right: 0,

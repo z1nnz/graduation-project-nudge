@@ -74,3 +74,38 @@ body[data-page="room-chat"] .room-chat-hero.hero.w-panel {
 }
 body[data-page="room-chat"] .room-chat-hero h2 { font: 400 clamp(27px, 4.5vw, 52px)/1.18 var(--w-pixel); }
 body[data-page="room-chat"] .room-chat-hero .room-chat-back { border: 0; border-radius: 0; box-shadow: none; background: transparent; padding-inline: 0; color: #ffdaaa; }
+
+[data-page="room-chat"] .room-chat-tools > summary { cursor: pointer; }
+[data-page="room-chat"] .room-message-composer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+[data-page="room-chat"] .room-message-composer > * { min-width: 0; }
+[data-page="room-chat"] .room-message-composer input { font-size: 16px; }
+body[data-page="room-chat"] .room-chat-hero.hero.w-panel { --page-gutter: clamp(16px, 4vw, 42px); }
+@media (max-width: 850px) {
+  body[data-page="room-chat"] .room-chat-hero.hero.w-panel {
+    min-height: 0;
+    margin-bottom: 12px;
+    padding-block: 10px 14px !important;
+  }
+  [data-page="room-chat"] .room-chat-hero h2 { margin-block: 0 5px; }
+  [data-page="room-chat"] .room-chat-hero p { margin-block: 0; }
+  [data-page="room-chat"] .room-chat-conversation { grid-row: 1; }
+  [data-page="room-chat"] .room-chat-conversation .room-message-list {
+    height: clamp(132px, calc(100svh - 330px), 40svh);
+    min-height: 132px;
+  }
+}
+.chat-quick { align-items: flex-start; margin-top: 4px; }
+[data-page="room-chat"] .chat-quick > button, [data-page="room-chat"] .chat-quick summary {
+  width: auto; min-height: 36px; padding: 4px 10px; border: 0; background: transparent; box-shadow: none;
+  color: #f0d2a0; font-size: 14px; cursor: pointer; list-style: none;
+}
+.chat-quick summary::-webkit-details-marker { display: none; }
+.chat-quick details[open] { flex-basis: 100%; }
+[data-page="room-chat"] .chat-quick details .chat-actions button { width: auto; min-height: 40px; flex: 0 1 auto; }
+[data-page="room-chat"] .room-message { padding: 10px 12px 4px; }
+[data-page="room-chat"] .room-message p { margin: 4px 0; font-size: 16px; line-height: 1.6; }
+body.w-page.world-page[data-page="room-chat"] main.main .room-chat-hero.hero.w-panel { margin-inline: 0 !important; padding-inline: 14px !important; }

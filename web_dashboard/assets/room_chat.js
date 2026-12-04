@@ -85,19 +85,27 @@
       : "";
   }
 
+  function senderName(state, message) {
+    const stored = message.senderName;
+    if (message.senderId === state.userId && (!stored || stored === "自律房成員")) {
+      return state.nickname?.()?.trim() || stored || "自律夥伴";
+    }
+    return stored || "自律夥伴";
+  }
+
   function messageBox(state, message, byId) {
     const article = make("article");
     article.className = "room-message";
     article.dataset.chatMessage = message.id;
     if (message.senderId === state.userId) article.classList.add("mine");
-    article.append(make("strong", message.senderName || "自律夥伴"));
+    article.append(make("strong", senderName(state, message)));
     if (message.replyTo) {
       const quoted = byId.get(message.replyTo);
       const quote = make("blockquote", "引用的訊息已無法顯示");
       article.append(quote);
       const apply = source => {
         if (session === state && source && !state.hidden.has(source.id)) {
-          quote.textContent = source.senderName + "：" + messageText(source);
+          quote.textContent = senderName(state, source) + "：" + messageText(source);
         }
       };
       if (quoted) apply(quoted);
@@ -115,31 +123,38 @@
     } else {
       article.append(make("p", message.text || ""));
     }
+    // Reply stays in view; everything else waits behind 「更多」 so the conversation is readable.
     const actions = make("div");
-    actions.className = "chat-actions";
+    actions.className = "chat-actions chat-quick";
+    const more = make("details");
+    more.className = "chat-more";
+    more.append(make("summary", "更多"));
+    const extra = make("div");
+    extra.className = "chat-actions";
+    more.append(extra);
     actions.append(button("回覆", () => {
       updateReply(message);
       composer.focus();
     }));
-    actions.append(actionButton(state, "隱藏", () => hiddenRef(state).doc(message.id).set({
+    extra.append(actionButton(state, "隱藏", () => hiddenRef(state).doc(message.id).set({
       userId: state.userId, messageId: message.id,
     })));
     if (message.senderId !== state.userId) {
       const report = button("檢舉", () => window.NudgeSafety.report(report, "roomMessage", message.id, state.room.id));
       const block = button("封鎖", () => window.NudgeSafety.block(block, message.senderId));
-      actions.append(report, block);
+      extra.append(report, block);
     }
     if (state.isOwner() && !message.moderated) {
       const remove = button("移除訊息", () => window.NudgeSafety.removeContent(remove, state.room.id, message.id));
-      actions.append(remove);
+      extra.append(remove);
     }
     if (state.isOwner()) {
-      actions.append(actionButton(state, "釘選", () => state.room.collection("chat_pin").doc("current").set({
+      extra.append(actionButton(state, "釘選", () => state.room.collection("chat_pin").doc("current").set({
         userId: state.userId, messageId: message.id,
       })));
     }
     const reactions = make("details");
-    reactions.append(make("summary", "表情回應"));
+    reactions.append(make("summary", "表情"));
     const choices = make("div");
     choices.className = "chat-actions";
     reactions.append(choices);
@@ -176,7 +191,8 @@
       }, () => state.notify("無法同步表情回應"));
       state.reactionStops.add(stop);
     });
-    article.append(actions, reactions);
+    actions.append(reactions, more);
+    article.append(actions);
     return article;
   }
 
@@ -198,11 +214,13 @@
     const activeMessage = activeControl?.closest("[data-chat-message]")?.dataset.chatMessage;
     const actionName = activeControl?.getAttribute("aria-label") || activeControl?.textContent;
     const expanded = new Set([...list.querySelectorAll("details[open]")].map(detail =>
-      detail.closest("[data-chat-message]").dataset.chatMessage));
+      detail.closest("[data-chat-message]").dataset.chatMessage + detail.className));
     list.replaceChildren(...visible.map(message => messageBox(state, message, byId)));
     if (!visible.length) list.append(make("p", "沒有可顯示的訊息。"));
     for (const article of list.querySelectorAll("[data-chat-message]")) {
-      if (expanded.has(article.dataset.chatMessage)) article.querySelector("details").open = true;
+      for (const detail of article.querySelectorAll("details")) {
+        if (expanded.has(article.dataset.chatMessage + detail.className)) detail.open = true;
+      }
     }
     if (activeMessage) {
       const restored = [...list.children].find(node => node.dataset.chatMessage === activeMessage);

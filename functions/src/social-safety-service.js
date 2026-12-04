@@ -221,7 +221,14 @@ export function createSocialSafetyHandler(db, clock = () => new Date()) {
           tx.set(scope.collection("safety_mutes").doc(targetId), { userId: targetId, until });
         } else {
           if (roomScope) {
-            tx.delete(scope.collection("members").doc(targetId));
+            const member = scope.collection("members").doc(targetId);
+            const current = await tx.get(member);
+            if (current.data()?.approvalStatus !== "pending") {
+              tx.set(scope.collection("removed").doc(targetId), {
+                userId: targetId, removedAt: Timestamp.fromDate(instant),
+              });
+            }
+            tx.delete(member);
           } else {
             const projection = db.collection("relationship_memberships").doc("group--" + scope.id + "--" + targetId);
             const membership = await tx.get(projection);
@@ -231,7 +238,7 @@ export function createSocialSafetyHandler(db, clock = () => new Date()) {
           }
           tx.update(scope, {
             memberIds: FieldValue.arrayRemove(targetId), updatedAt: now,
-            ...(!roomScope ? { lastMembershipChange: { type: "member_removed", memberId: targetId, by: uid, at: now } } : {}),
+            ...(roomScope ? { lastRemovedMemberId: targetId } : { lastMembershipChange: { type: "member_removed", memberId: targetId, by: uid, at: now } }),
           });
         }
       }

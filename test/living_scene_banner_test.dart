@@ -31,6 +31,27 @@ void main() {
     expect(livingStandPoint(const Rect.fromLTWH(0.2, 0.2, 0.2, 0.9)).dy, 0.94);
   });
 
+  test('a plaza crossing follows the pavement around the basin', () {
+    const basin = Rect.fromLTRB(.19, .34, .805, .55);
+    const start = Offset(.51, .875);
+    const destination = Offset(.51, .325);
+    final stops = livingWalkRoute(start, destination, basin);
+    expect(stops.length, greaterThan(1));
+    expect(stops.last, destination);
+    var from = start;
+    for (final to in stops) {
+      for (var step = 0; step <= 20; step++) {
+        expect(
+          basin.deflate(.0001).contains(Offset.lerp(from, to, step / 20)!),
+          isFalse,
+        );
+      }
+      from = to;
+    }
+    const nearby = Offset(.6, .85);
+    expect(livingWalkRoute(start, nearby, basin), [nearby]);
+  });
+
   test('phones use portrait art that fills the scene, like the Web rooms', () {
     expect(livingUsesTall(const Size(390, 844)), isTrue);
     expect(livingUsesTall(const Size(800, 600)), isTrue);
@@ -43,6 +64,12 @@ void main() {
     final contain = livingArtRect(const Size(800, 500), 2 / 3);
     expect(contain.height, 500);
     expect(contain.left, closeTo(400 - 500 / 3, 0.01));
+    final fullPhone = livingArtRect(
+      const Size(390, 788),
+      2 / 3,
+      minCoverRatio: 0.70,
+    );
+    expect(fullPhone.height, greaterThanOrEqualTo(788));
     expect(livingFullHeight(700, 16), 700 - 16 - livingPeek);
     expect(livingFullHeight(300, 16), 320);
     // Small drawn objects still get a 44 px target inside the box.
@@ -212,5 +239,86 @@ void main() {
     await tester.pump(const Duration(milliseconds: 10));
     expect(opened, 1);
     await tester.pump(const Duration(seconds: 2));
+  });
+
+  testWidgets('rapid taps open once and the same spot can reopen', (
+    tester,
+  ) async {
+    var opened = 0;
+    await tester.pumpWidget(
+      _host(
+        LivingSceneBanner(
+          art: 'assets/scenes/town_plaza/plaza.webp',
+          title: '社交廣場',
+          spots: [
+            LivingSpot(
+              id: 'friends',
+              label: '好友',
+              rect: const Rect.fromLTWH(0.05, 0.3, 0.3, 0.3),
+              onArrive: () => opened++,
+            ),
+          ],
+        ),
+      ),
+    );
+    final spot = find.byKey(const ValueKey('living-spot-friends'));
+    await tester.tap(spot);
+    await tester.tap(spot);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(opened, 1);
+
+    await tester.tap(spot);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(opened, 2);
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('scene has a backdrop before the art finishes decoding', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        const LivingSceneBanner(
+          art: 'assets/scenes/town_plaza/plaza.webp',
+          title: '社交廣場',
+          spots: [],
+        ),
+      ),
+    );
+    expect(find.byKey(const ValueKey('living-scene-backdrop')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a multi-leg plaza walk opens its destination', (tester) async {
+    var opened = 0;
+    await tester.pumpWidget(
+      _host(
+        LivingSceneBanner(
+          art: 'assets/scenes/town_plaza/plaza.webp',
+          tallArt: 'assets/scenes/town_plaza/plaza_tall.webp',
+          tallWalkAround: const Rect.fromLTRB(.19, .28, .805, .55),
+          title: '社交廣場',
+          spots: [
+            LivingSpot(
+              id: 'invite',
+              label: '加好友',
+              rect: const Rect.fromLTWH(.34, .125, .34, .16),
+              tallStandAt: const Offset(.51, .265),
+              onArrive: () => opened++,
+            ),
+          ],
+        ),
+      ),
+    );
+    final invite = find.byKey(const ValueKey('living-spot-invite'));
+    await tester.tap(invite);
+    for (var i = 0; i < 24; i++) {
+      await tester.pump(const Duration(milliseconds: 90));
+    }
+    expect(opened, 1);
+    expect(tester.takeException(), isNull);
   });
 }

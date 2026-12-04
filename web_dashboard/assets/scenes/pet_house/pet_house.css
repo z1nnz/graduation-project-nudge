@@ -24,36 +24,20 @@ body.ph-open .w-npc-dialog { z-index: 950; }
 .ph-bar .w-chip, .ph-bar .w-btn { white-space: nowrap; }
 .ph-host { position: relative; min-height: 0; }
 .ph-host .room-stage { height: 100%; }
-.ph-prop, .ph-pet, .ph-board, .pet-follower {
+.ph-overlay .w-btn { width: auto; flex: none; }
+/* Signs under the pets and the things they use, so faces stay clear. */
+.ph-host :is([data-object^="pick_"], [data-object="bowl"], [data-object="cushion"]) .room-sign { top: auto; bottom: -18px; }
+.ph-overlay.has-pet [data-object^="pick_"] { display: none; }
+.ph-pet, .pet-follower {
   position: absolute;
-  image-rendering: pixelated;
-  pointer-events: none;
+  image-rendering: auto;
+  /* Feet sit at 122/128 of the frame. */
+  transform: translate(-50%, calc(-122 / 128 * 100%));
 }
-.ph-prop { object-fit: contain; object-position: 50% 100%; }
-.ph-pet { pointer-events: auto; cursor: pointer; display: grid; place-items: end center; }
-.ph-pet { overflow: visible; }
-.ph-pet > span { flex: none; }
-.pet-follower { transform: translate(-50%, calc(-29 / 32 * 100%)); }
-.ph-board {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  align-content: start;
-  gap: 2px;
-  box-sizing: border-box;
-  padding: 6px;
-  background: #8a5a34;
-  border: 3px solid #3a2216;
-  box-shadow: inset 0 0 0 2px #c9934f;
-}
-.ph-board::after {
-  content: "";
-  position: absolute;
-  left: 46%;
-  bottom: -30%;
-  width: 8%;
-  height: 30%;
-  background: #5a3a26;
-}
+.ph-pet { cursor: pointer; }
+.ph-pet[hidden] { display: none; }
+.ph-pet > span, .pet-follower { image-rendering: auto !important; }
+.ph-pet > span { display: block; }
 .ph-star {
   display: inline-block;
   width: 12px;
@@ -63,15 +47,6 @@ body.ph-open .w-npc-dialog { z-index: 950; }
   clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 60%, 80% 100%, 50% 76%, 20% 100%, 30% 60%, 0 38%, 38% 36%);
 }
 .ph-star.is-on { background: #ffc54d; }
-.ph-sprout {
-  grid-column: 1 / -1;
-  justify-self: center;
-  width: 12%;
-  height: calc(var(--ph-grow, 0.3) * 45%);
-  min-height: 6px;
-  background: linear-gradient(#6fbf5a, #3f7a34);
-  box-shadow: -6px -4px 0 -2px #6fbf5a, 6px -8px 0 -2px #6fbf5a;
-}
 .ph-board-panel .ph-stars { display: flex; gap: 6px; justify-content: center; }
 .ph-board-panel .ph-star { width: 28px; height: 28px; }
 .ph-stages { list-style: none; padding: 0; display: grid; gap: 8px; }
@@ -79,21 +54,24 @@ body.ph-open .w-npc-dialog { z-index: 950; }
 .ph-stages li.is-done { opacity: 1; }
 .ph-stages small { margin-left: auto; color: var(--w-muted, #8a6a4a); }
 .ph-mini {
-  width: 48px;
-  height: 48px;
-  image-rendering: pixelated;
-  background-size: 384px 384px;
+  width: 80px;
+  height: 80px;
+  background-size: 640px 640px;
   background-position: 0 0;
 }
-.ph-mini[data-species="owl"][data-stage="baby"] { background-image: url("../../characters/pets/owl_baby.webp"); }
-.ph-mini[data-species="owl"][data-stage="teen"] { background-image: url("../../characters/pets/owl_teen.webp"); }
-.ph-mini[data-species="owl"][data-stage="adult"] { background-image: url("../../characters/pets/owl_adult.webp"); }
-.ph-mini[data-species="fox"][data-stage="baby"] { background-image: url("../../characters/pets/fox_baby.webp"); }
-.ph-mini[data-species="fox"][data-stage="teen"] { background-image: url("../../characters/pets/fox_teen.webp"); }
-.ph-mini[data-species="fox"][data-stage="adult"] { background-image: url("../../characters/pets/fox_adult.webp"); }
-.ph-mini[data-species="slime"][data-stage="baby"] { background-image: url("../../characters/pets/slime_baby.webp"); }
-.ph-mini[data-species="slime"][data-stage="teen"] { background-image: url("../../characters/pets/slime_teen.webp"); }
-.ph-mini[data-species="slime"][data-stage="adult"] { background-image: url("../../characters/pets/slime_adult.webp"); }
+.ph-mini[data-species="owl"][data-stage="baby"] { background-image: url("../../characters/pets/owl_baby.webp?v=2"); }
+.ph-mini[data-species="owl"][data-stage="teen"] { background-image: url("../../characters/pets/owl_teen.webp?v=2"); }
+.ph-mini[data-species="owl"][data-stage="adult"] { background-image: url("../../characters/pets/owl_adult.webp?v=2"); }
+.ph-mini[data-species="fox"][data-stage="baby"] { background-image: url("../../characters/pets/fox_baby.webp?v=2"); }
+.ph-mini[data-species="fox"][data-stage="teen"] { background-image: url("../../characters/pets/fox_teen.webp?v=2"); }
+.ph-mini[data-species="fox"][data-stage="adult"] { background-image: url("../../characters/pets/fox_adult.webp?v=2"); }
+.ph-mini[data-species="slime"][data-stage="baby"] { background-image: url("../../characters/pets/slime_baby.webp?v=2"); }
+.ph-mini[data-species="slime"][data-stage="teen"] { background-image: url("../../characters/pets/slime_teen.webp?v=2"); }
+.ph-mini[data-species="slime"][data-stage="adult"] { background-image: url("../../characters/pets/slime_adult.webp?v=2"); }
 @media (prefers-reduced-motion: reduce) {
   .ph-overlay { animation: none; }
 }
+/* Top of the pet's head, where hearts appear. */
+.ph-head { position: absolute; left: 50%; top: 46%; }
+.ph-pet[data-stage="teen"] .ph-head { top: 30%; }
+.ph-pet[data-stage="adult"] .ph-head { top: 10%; }

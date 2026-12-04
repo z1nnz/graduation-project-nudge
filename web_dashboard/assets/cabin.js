@@ -67,7 +67,7 @@
     state.spots = layoutCore.spots(state.layout, catalog);
     state.grid = layoutCore.grid(state.layout.aspect);
   }).catch(() => {
-    setStatus('家具目錄載入失敗，請確認網路後重新整理。你的擺設仍保存在雲端。');
+    setStatus('家具目錄載入失敗，請確認網路後重新整理。你的擺設都還在。');
     return Promise.reject(new Error('assets'));
   });
 
@@ -257,7 +257,7 @@
       layoutCore.same(h.present, layoutCore.defaultArrangement(state.catalog));
     els('cabinCancel').disabled = state.saving;
     els('cabinSave').disabled = !dirty() || state.saving;
-    els('cabinSave').textContent = state.saving ? '雲端確認中…' : '儲存';
+    els('cabinSave').textContent = state.saving ? '讀取中…' : '儲存';
     stage.classList.toggle('is-decorating', editing);
     if (state.grid) {
       stage.style.setProperty('--cabin-cell-w', `${state.grid.cellW * 100}%`);
@@ -296,7 +296,7 @@
     const next = core.choose(state.history.present, state.owned, slot, index);
     const before = state.history;
     state.history = layoutCore.record(state.history, next);
-    if (state.history !== before) setSaveStatus(`${message || ''}按「儲存」才會寫到雲端。`.trim());
+    if (state.history !== before) setSaveStatus(`${message || ''}按「儲存」才會存起來。`.trim());
     render();
   }
 
@@ -343,7 +343,7 @@
   function resetToDefault() {
     if (state.saving) return;
     state.history = layoutCore.record(state.history, layoutCore.defaultArrangement(state.catalog));
-    setSaveStatus('已換回預設家具。按「儲存」才會寫到雲端，按「復原」可以拿回剛才的布置。');
+    setSaveStatus('已換回預設家具。按「儲存」才會存起來，按「復原」可以拿回剛才的布置。');
     render();
   }
   function cancelDecorate() {
@@ -386,7 +386,7 @@
   els('cabinDialogLeave').addEventListener('click', () => {
     els('cabinDialog').hidden = true;
     dialogReturn = null;
-    leaveDecorate('已放棄變更，小屋維持雲端的擺設。');
+    leaveDecorate('已放棄變更，小屋維持上次儲存的擺設。');
   });
   els('cabinDialog').addEventListener('keydown', event => {
     if (event.key === 'Escape') { event.preventDefault(); closeDialog(); }
@@ -481,7 +481,7 @@
     if (state.saving || !state.uid || !dirty()) return;
     const fb = root.firebase;
     if (!fb?.apps?.length || typeof fb.app().functions !== 'function') {
-      setSaveStatus('雲端服務尚未載入，請稍後再試。沒有儲存任何變更。', 'bad');
+      setSaveStatus('還沒連上網路，這次沒有存到。請稍後再試。', 'bad');
       return;
     }
     const sent = core.normalizeArrangement(state.history.present, state.catalog);
@@ -491,7 +491,7 @@
     state.pending = { id, key };
     state.saving = true;
     const own = state.generation;
-    setSaveStatus('雲端確認中…');
+    setSaveStatus('讀取中…');
     setLocked(true);
     render();
     try {
@@ -503,7 +503,7 @@
       state.saved = { ...sent };
       state.saving = false;
       setLocked(false);
-      leaveDecorate(response.data.replayed ? '這個擺設已經儲存過了。' : '已儲存到雲端，其他裝置也會看到一樣的擺設。');
+      leaveDecorate(response.data.replayed ? '這個擺設已經儲存過了。' : '已儲存，其他裝置也會看到一樣的擺設。');
       els('cabinSaveStatus').dataset.tone = 'ok';
     } catch (error) {
       if (own !== state.generation) return;
@@ -513,7 +513,7 @@
       setLocked(false);
       // Show what Cloud has; the attempt stays one 「復原」 away for a retry.
       state.history = layoutCore.record(state.history, state.saved);
-      setSaveStatus(`${failure.message} 小屋已還原成雲端的擺設，按「復原」可以拿回剛才的布置。`, 'bad');
+      setSaveStatus(`${failure.message} 小屋已還原成上次儲存的擺設，按「復原」可以拿回剛才的布置。`, 'bad');
       render();
     }
   }
@@ -725,14 +725,14 @@
       const kept = core.visibleArrangement(state.history.present, state.catalog, state.owned);
       if (!layoutCore.same(kept, state.history.present)) state.history = layoutCore.record(state.history, kept);
       if (remoteChanged && !state.saving) {
-        setSaveStatus('另一台裝置更新了擺設。按「離開布置」放棄變更，就會看到雲端的擺設。');
+        setSaveStatus('另一台裝置更新了擺設。按「離開布置」放棄變更，就會看到上次儲存的擺設。');
       }
     }
-    const coins = Number(state.data.disciplineCoins);
+    const coins = Number(state.data.disciplineCoins ?? 0);
     const chip = els('cabinCoins');
     chip.textContent = Number.isSafeInteger(coins) ? `自律幣 ${coins}` : '自律幣 —';
     chip.className = 'w-chip is-ok';
-    setStatus('這是你的小屋。家具和擺設都來自雲端帳本。');
+    setStatus('這是你的小屋，可以自由擺放已擁有的家具。');
     updateActivity();
     render();
     schedule();
@@ -752,6 +752,7 @@
         });
         setLocked(false);
         els('cabinScene').hidden = true;
+        els('cabinCoins').textContent = user ? '讀取餘額中' : '登入後顯示';
         if (!user) {
           setStatus('請先登入，小屋只顯示你自己的夥伴和家具。');
           return;

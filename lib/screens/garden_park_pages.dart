@@ -21,21 +21,23 @@ Rect _r(double x, double y, double w, double h) => Rect.fromLTWH(x, y, w, h);
 class GardenScenePage extends StatelessWidget {
   const GardenScenePage({super.key, this.now});
 
+  static const _playerScale = 0.76;
+
   /// Overrides the clock (tests pick a season).
   final DateTime? now;
 
   // Soil inside each bed, measured from the art.
   static const _tallBeds = [
-    Rect.fromLTWH(0.136, 0.357, 0.235, 0.089),
-    Rect.fromLTWH(0.403, 0.356, 0.212, 0.088),
-    Rect.fromLTWH(0.654, 0.356, 0.226, 0.081),
-    Rect.fromLTWH(0.082, 0.468, 0.275, 0.107),
+    Rect.fromLTWH(0.140, 0.359, 0.220, 0.079),
+    Rect.fromLTWH(0.405, 0.359, 0.200, 0.079),
+    Rect.fromLTWH(0.650, 0.359, 0.220, 0.079),
+    Rect.fromLTWH(0.102, 0.470, 0.240, 0.090),
   ];
   static const _wideBeds = [
-    Rect.fromLTWH(0.31, 0.339, 0.13, 0.098),
-    Rect.fromLTWH(0.462, 0.335, 0.134, 0.113),
-    Rect.fromLTWH(0.62, 0.334, 0.128, 0.102),
-    Rect.fromLTWH(0.291, 0.475, 0.145, 0.119),
+    Rect.fromLTWH(0.315, 0.347, 0.124, 0.086),
+    Rect.fromLTWH(0.469, 0.347, 0.121, 0.086),
+    Rect.fromLTWH(0.626, 0.347, 0.121, 0.086),
+    Rect.fromLTWH(0.294, 0.479, 0.139, 0.100),
   ];
 
   @override
@@ -54,7 +56,8 @@ class GardenScenePage extends StatelessWidget {
         art: 'assets/scenes/garden/garden.webp',
         title: '星光花園',
         npc: GameCharacters.sprout,
-        npcAt: const Offset(0.4, 0.86),
+        npcScale: 0.84,
+        npcAt: const Offset(0.20, 0.84),
         greeting: () => [
           open
               ? '每塊地種一株，點植物看它怎麼長大。'
@@ -101,10 +104,14 @@ class GardenScenePage extends StatelessWidget {
             SceneEffect.fireflies(count: 20, top: 0.25, band: 0.6),
           ],
           walkers: [
-            SceneWalker(GameCharacters.companion, [
-              Offset(0.52, 0.96),
-              Offset(0.52, 0.64),
-            ]),
+            SceneWalker(
+              GameCharacters.companion,
+              [Offset(0.56, 0.93), Offset(0.56, 0.69)],
+              player: true,
+              characterScale: _playerScale,
+              speed: 0.10,
+              pause: Duration(milliseconds: 750),
+            ),
           ],
         ),
         effects: const [
@@ -113,10 +120,14 @@ class GardenScenePage extends StatelessWidget {
           SceneEffect.flutter(count: 5, top: 0.05, band: 0.3),
         ],
         walkers: const [
-          SceneWalker(GameCharacters.companion, [
-            Offset(0.5, 0.97),
-            Offset(0.5, 0.62),
-          ]),
+          SceneWalker(
+            GameCharacters.companion,
+            [Offset(0.54, 0.93), Offset(0.52, 0.71)],
+            player: true,
+            characterScale: _playerScale,
+            speed: 0.10,
+            pause: Duration(milliseconds: 750),
+          ),
         ],
         overlay: (context, art, wide) {
           final life = [
@@ -263,7 +274,11 @@ class _Bed extends StatelessWidget {
                           size: 20,
                         ),
                       )
-                    : _GrowingPlant(row: plant.row, stage: week.stage),
+                    // The atlas puts the roots near the bottom of each tile.
+                    : Transform.translate(
+                        offset: Offset(0, -size * 0.34),
+                        child: _GrowingPlant(row: plant.row, stage: week.stage),
+                      ),
               ),
             ),
           ),
@@ -559,11 +574,18 @@ class ParkScenePage extends StatelessWidget {
           ],
         ),
         footer: Center(
-          child: Text(
-            '螢火蟲燈和望遠鏡直接在 App 裡玩；其他設施會打開網頁版遊樂園。',
-            style: TextStyle(
-              color: GamePalette.inkLight.withValues(alpha: 0.9),
-              fontSize: 13,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: GamePalette.woodDeep,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Text(
+                '螢火蟲燈和望遠鏡在 App 裡玩，其餘遊戲會開啟網頁',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: GamePalette.inkLight, fontSize: 14),
+              ),
             ),
           ),
         ),

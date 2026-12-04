@@ -41,7 +41,7 @@ class VaultPage extends StatelessWidget {
       npc: GameCharacters.bell,
       npcAt: const Offset(0.2, 0.95),
       greeting: () => ['我是保險箱的守門人鐘鐘。你的資料怎麼用，由你決定。'],
-      tips: const ['大門後面是匯出和刪除申請；封蠟台是健康資料同意。', '清除本機快取不等於刪除雲端資料，我們不會騙你。'],
+      tips: const ['大門後面是匯出和刪除申請；封蠟台是健康資料同意。', '清除這支手機的暫存，不等於刪除帳號資料，我們不會騙你。'],
       objects: [
         SceneObject(
           id: 'door',

@@ -9,7 +9,7 @@ const windowCore = require('../web_dashboard/assets/town_window_core.js');
 const root = path.join(__dirname, '..', 'web_dashboard');
 const migrated = new Set([
   'dashboard.html', 'personal-focus.html', 'planet.html', 'planet-builder.html', 'operations.html',
-  'profile.html', 'privacy.html', 'safety-center.html', 'buddies.html', 'thanks-cards.html', 'exchange-journal.html', 'clubs.html', 'town-goals.html', 'quests.html',
+  'profile.html', 'shared-post.html', 'privacy.html', 'safety-center.html', 'buddies.html', 'thanks-cards.html', 'exchange-journal.html', 'clubs.html', 'town-goals.html', 'quests.html',
 ]);
 // TODO: remove entries as the page owners migrate them. town.html has its own
 // full-screen game shell.
@@ -51,7 +51,7 @@ test('migrated player pages use town chrome without old dashboard or star layers
   for (const page of migrated) {
     const html = fs.readFileSync(path.join(root, page), 'utf8');
     assert.match(html, /<body class="w-page world-page"/, page);
-    assert.match(html, /assets\/world_ui\.css\?v=3/, page);
+    assert.match(html, /assets\/world_ui\.css\?v=\d+/, page);
     assert.match(html, /data-town-return/, page);
     assert.match(html, /assets\/town_routes\.js/, page);
     assert.match(html, /assets\/town_return\.js/, page);
@@ -59,7 +59,7 @@ test('migrated player pages use town chrome without old dashboard or star layers
     assert.doesNotMatch(html, /class="stars(?:\s|\")/, page);
   }
   const builder = fs.readFileSync(path.join(root, 'planet-builder.html'), 'utf8');
-  assert.match(builder, /assets\/world_ui\.css\?v=3/);
+  assert.match(builder, /assets\/world_ui\.css\?v=\d+/);
   assert.match(builder, /data-town-return/);
   assert.equal(windowCore.windowPath('planet-builder.html', 'https://nudge.example/web/town.html'), 'planet-builder.html');
 });
@@ -86,8 +86,8 @@ test('focus desk controls parse and keep the Cloud pending state explicit', () =
   assert.doesNotThrow(() => new vm.Script(script));
   assert.match(html, /data-focus-mins="25"/);
   assert.match(html, /data-focus-mins="50"/);
-  assert.match(html, /獎勵由雲端確認中/);
+  assert.match(html, /正在記錄並計算獎勵/);
   assert.match(html, /activitySessionId.*completedSessionId/);
   assert.match(html, /NudgeConfirmedActivityFeedback\?\.parse/);
-  assert.match(html, /獎勵仍以雲端獎勵帳本為準/);
+  assert.match(html, /這次專注已記錄/);
 });

@@ -93,3 +93,20 @@ test("capsule emulator: owner-only rules, server unlock, retries, cancellation, 
       assert.equal((await db.doc("users/"+bob).get()).exists,true);
     } finally {await db.recursiveDelete(db.collection("users").doc(alice));await db.recursiveDelete(db.collection("users").doc(bob));await env.cleanup();await deleteApp(admin);}
   });
+
+test("due notices read past stuck capsules",{skip:!enabled,timeout:120000},async()=>{
+  const projectId="demo-capsule-stuck-"+process.pid,admin=initializeApp({projectId},projectId),db=getFirestore(admin);
+  let now="2026-11-01T00:00:00.000Z";
+  const clock=()=>new Date(now),handle=createManageGrowthCapsuleHandler({firestore:db,clock});
+  try{
+    // 100 older capsules whose owner no longer exists can never be announced.
+    const batch=db.batch();
+    for(let i=0;i<100;i++)batch.set(db.doc("users/gone/growth_capsules/stuck_"+i),{status:"sealed",notifiedAt:null,unlockAt:"2026-10-01T00:00:00.000Z"});
+    await batch.commit();
+    await db.doc("users/owner").set({nickname:"Owner",tasks:[]});
+    await handle({auth:{uid:"owner"},app:{appId:"fixture"},data:{action:"seal",capsuleId:"capsule_behind_01",title:"T",message:"M",unlockDate:"2026-11-02"}});
+    now="2026-11-03T00:00:00.000Z";
+    const result=await createNotifyDueGrowthCapsulesHandler({firestore:db,clock})();
+    assert.equal(result.notified,1);assert.equal(result.examined,101);
+  }finally{await deleteApp(admin);}
+});

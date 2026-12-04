@@ -1,4 +1,3 @@
-import '../widgets/page_links.dart';
 import 'package:flutter/material.dart';
 
 import '../models/character_catalog.dart';
@@ -13,32 +12,14 @@ import '../theme/app_ui.dart';
 import '../widgets/avatar_preview.dart';
 import 'friend_public_profile_page.dart';
 
-enum LeaderboardType { todayFocus, weekFocus, taskCompleted, disciplineScore }
-
+/// Today's focus time of you and your friends: the only number friends share.
 class LeaderboardPage extends StatelessWidget {
-  const LeaderboardPage({super.key}) : _type = null;
-  const LeaderboardPage._(this._type);
-  final LeaderboardType? _type;
-
-  static const _titles = ['今日專注', '本週專注', '任務完成', '自律分數'];
+  const LeaderboardPage({super.key});
 
   String _formatMMSS(int totalSeconds) {
     final minutes = totalSeconds ~/ 60;
     final seconds = totalSeconds % 60;
     return '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
-  }
-
-  int _calculateMyScore(AppState appState) {
-    return appState.todayWeightedDisciplineScore;
-  }
-
-  int _estimateWeeklyFocus(int todayFocusSeconds) {
-    return todayFocusSeconds * 4 + 1800;
-  }
-
-  int _estimateTaskCompleted(int todayFocusSeconds) {
-    final base = (todayFocusSeconds / 1800).round();
-    return (base + 1).clamp(1, 8);
   }
 
   List<_LeaderboardEntry> _buildRoomFriends(
@@ -64,11 +45,6 @@ class LeaderboardPage extends StatelessWidget {
               member.avatarProfile ??
               appState.avatarVariantForSeed(member.memberId.hashCode),
           todayFocusSeconds: member.todayFocusSeconds,
-          weekFocusSeconds: _estimateWeeklyFocus(member.todayFocusSeconds),
-          completedTasks: _estimateTaskCompleted(member.todayFocusSeconds),
-          disciplineScore: (40 + (member.todayFocusSeconds / 60 / 2))
-              .clamp(0, 100)
-              .round(),
         );
 
         final existing = merged[member.name];
@@ -96,11 +72,6 @@ class LeaderboardPage extends StatelessWidget {
             avatarProfile:
                 f.avatarProfile ?? appState.avatarVariantForSeed(f.id.hashCode),
             todayFocusSeconds: f.todayFocusSeconds,
-            weekFocusSeconds: _estimateWeeklyFocus(f.todayFocusSeconds),
-            completedTasks: _estimateTaskCompleted(f.todayFocusSeconds),
-            disciplineScore: (35 + (f.todayFocusSeconds / 60 / 2))
-                .clamp(0, 100)
-                .round(),
           ),
         )
         .toList();
@@ -120,7 +91,6 @@ class LeaderboardPage extends StatelessWidget {
           name: entry.name,
           signature: entry.subtitle,
           todayFocusSeconds: entry.todayFocusSeconds,
-          score: entry.disciplineScore,
           isStudying: entry.todayFocusSeconds > 0,
           avatarColor: entry.avatarColor,
           isCurrentUser: isCurrentUser,
@@ -130,82 +100,20 @@ class LeaderboardPage extends StatelessWidget {
     );
   }
 
-  String _tabDescription(LeaderboardType type) {
-    switch (type) {
-      case LeaderboardType.todayFocus:
-        return '看看今天誰最專注。';
-      case LeaderboardType.weekFocus:
-        return '比較這週累積的專注時數。';
-      case LeaderboardType.taskCompleted:
-        return '看看誰完成最多任務。';
-      case LeaderboardType.disciplineScore:
-        return '用綜合表現查看整體排名。';
-    }
-  }
-
-  String _valueText(LeaderboardType type, _LeaderboardEntry entry) {
-    switch (type) {
-      case LeaderboardType.todayFocus:
-        return _formatMMSS(entry.todayFocusSeconds);
-      case LeaderboardType.weekFocus:
-        return _formatMMSS(entry.weekFocusSeconds);
-      case LeaderboardType.taskCompleted:
-        return '${entry.completedTasks} 個';
-      case LeaderboardType.disciplineScore:
-        return '${entry.disciplineScore} 分';
-    }
-  }
-
-  int _metricValue(LeaderboardType type, _LeaderboardEntry entry) {
-    switch (type) {
-      case LeaderboardType.todayFocus:
-        return entry.todayFocusSeconds;
-      case LeaderboardType.weekFocus:
-        return entry.weekFocusSeconds;
-      case LeaderboardType.taskCompleted:
-        return entry.completedTasks;
-      case LeaderboardType.disciplineScore:
-        return entry.disciplineScore;
-    }
-  }
-
-  String _gapText(LeaderboardType type, int gap) {
-    switch (type) {
-      case LeaderboardType.todayFocus:
-      case LeaderboardType.weekFocus:
-        return _formatMMSS(gap);
-      case LeaderboardType.taskCompleted:
-        return '$gap 個';
-      case LeaderboardType.disciplineScore:
-        return '$gap 分';
-    }
-  }
-
-  String _myRankingSummary(
-    LeaderboardType type,
-    List<_LeaderboardEntry> sorted,
-  ) {
+  String _myRankingSummary(List<_LeaderboardEntry> sorted) {
     final myIndex = sorted.indexWhere((e) => e.isCurrentUser);
     if (myIndex == -1) return '尚未上榜';
-
-    final myRank = myIndex + 1;
-    if (myRank == 1) {
-      return '你目前是第 1 名，保持領先中';
-    }
-
-    final current = sorted[myIndex];
-    final previous = sorted[myIndex - 1];
-    final gap = (_metricValue(type, previous) - _metricValue(type, current))
-        .abs();
-
-    return '你目前第 $myRank 名，距離前一名差 ${_gapText(type, gap)}';
+    if (myIndex == 0) return '你目前是第 1 名，保持領先中';
+    final gap =
+        sorted[myIndex - 1].todayFocusSeconds -
+        sorted[myIndex].todayFocusSeconds;
+    return '你目前第 ${myIndex + 1} 名，距離前一名差 ${_formatMMSS(gap)}';
   }
 
   @override
   Widget build(BuildContext context) {
     final appState = context.watch<AppState>();
     final myAvatar = appState.avatarProfile;
-    final myCompletedTasks = appState.todayActionableTaskCompleted;
 
     final roomFriends = _buildRoomFriends(appState.studyRooms, appState);
     final manualFriends = _buildManualFriends(appState.socialFriends, appState);
@@ -222,44 +130,13 @@ class LeaderboardPage extends StatelessWidget {
       avatarColor: appState.currentIconColor,
       avatarProfile: myAvatar,
       todayFocusSeconds: appState.focusSeconds,
-      weekFocusSeconds: _estimateWeeklyFocus(appState.focusSeconds),
-      completedTasks: myCompletedTasks,
-      disciplineScore: _calculateMyScore(appState),
       isCurrentUser: true,
     );
 
     final entries = [myEntry, ...merged.values];
 
-    final type = _type;
-    if (type == null) {
-      return Scaffold(
-        appBar: AppBar(title: const Text('本週努力榜')),
-        body: PageLinks(
-          links: [
-            for (final entry in LeaderboardType.values)
-              PageLink(
-                _titles[entry.index],
-                Icons.leaderboard_outlined,
-                LeaderboardPage._(entry),
-              ),
-          ],
-        ),
-      );
-    }
-
     final sorted = [...entries]
-      ..sort((a, b) {
-        switch (type) {
-          case LeaderboardType.todayFocus:
-            return b.todayFocusSeconds.compareTo(a.todayFocusSeconds);
-          case LeaderboardType.weekFocus:
-            return b.weekFocusSeconds.compareTo(a.weekFocusSeconds);
-          case LeaderboardType.taskCompleted:
-            return b.completedTasks.compareTo(a.completedTasks);
-          case LeaderboardType.disciplineScore:
-            return b.disciplineScore.compareTo(a.disciplineScore);
-        }
-      });
+      ..sort((a, b) => b.todayFocusSeconds.compareTo(a.todayFocusSeconds));
 
     final featured = sorted
         .take(sorted.isEmpty ? 0 : sorted.length - 1)
@@ -268,7 +145,7 @@ class LeaderboardPage extends StatelessWidget {
     final rest = featured.skip(3);
 
     return Scaffold(
-      appBar: AppBar(title: Text(_titles[type.index])),
+      appBar: AppBar(title: const Text('今日專注榜')),
       body: ListView(
         padding: const EdgeInsets.all(AppUI.pagePadding),
         children: [
@@ -279,7 +156,7 @@ class LeaderboardPage extends StatelessWidget {
             tallAspect: 2 / 3,
             tallNpcAt: const Offset(0.14, 0.78),
             tallHome: const Offset(0.5, 0.75),
-            title: '本週努力榜',
+            title: '今日專注榜',
             npc: GameCharacters.scroll,
             npcAt: const Offset(0.3, 0.42),
             npcLine: '公告欄只貼出值得喝采的努力，不會公布最後一名。',
@@ -291,7 +168,7 @@ class LeaderboardPage extends StatelessWidget {
                 tallRect: Rect.fromLTWH(0.08, 0.13, 0.22, 0.1),
                 revealsBelow: true,
                 change: LivingChange.shake,
-                line: '這週的名字都貼好了！點頒獎台上的人可以去他的小屋。',
+                line: '今天的名字都貼好了！點頒獎台上的人可以去他的小屋。',
               ),
               LivingSpot(
                 id: 'fountain',
@@ -310,8 +187,9 @@ class LeaderboardPage extends StatelessWidget {
                 for (final item in topThree)
                   PodiumPlace(
                     name: item.name,
-                    value: _valueText(type, item),
+                    value: _formatMMSS(item.todayFocusSeconds),
                     color: item.avatarColor,
+                    profile: item.avatarProfile,
                     isMe: item.isCurrentUser,
                     onTap: () => _openPublicProfile(
                       context,
@@ -331,7 +209,7 @@ class LeaderboardPage extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  _tabDescription(type),
+                  '和好友一起看看今天專注了多久。',
                   style: TextStyle(
                     color: Colors.white,
                     fontSize: 15,
@@ -349,7 +227,7 @@ class LeaderboardPage extends StatelessWidget {
                   ),
                   child: Text(
                     featured.any((entry) => entry.isCurrentUser)
-                        ? _myRankingSummary(type, sorted)
+                        ? _myRankingSummary(sorted)
                         : '每一點進步都值得記下。',
                     style: TextStyle(
                       color: Colors.white,
@@ -374,7 +252,7 @@ class LeaderboardPage extends StatelessWidget {
                 child: _TopLeaderboardTile(
                   rank: index + 1,
                   entry: item,
-                  valueText: _valueText(type, item),
+                  valueText: _formatMMSS(item.todayFocusSeconds),
                   currentUserAvatar: myAvatar,
                   onTap: () => _openPublicProfile(
                     context,
@@ -400,7 +278,7 @@ class LeaderboardPage extends StatelessWidget {
                 child: _LeaderboardTile(
                   rank: rank,
                   entry: item,
-                  valueText: _valueText(type, item),
+                  valueText: _formatMMSS(item.todayFocusSeconds),
                   currentUserAvatar: myAvatar,
                   onTap: () => _openPublicProfile(
                     context,
@@ -425,9 +303,6 @@ class _LeaderboardEntry {
   final Color avatarColor;
   final AvatarProfile? avatarProfile;
   final int todayFocusSeconds;
-  final int weekFocusSeconds;
-  final int completedTasks;
-  final int disciplineScore;
   final bool isCurrentUser;
 
   const _LeaderboardEntry({
@@ -437,9 +312,6 @@ class _LeaderboardEntry {
     required this.avatarColor,
     this.avatarProfile,
     required this.todayFocusSeconds,
-    required this.weekFocusSeconds,
-    required this.completedTasks,
-    required this.disciplineScore,
     this.isCurrentUser = false,
   });
 }

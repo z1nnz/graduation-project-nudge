@@ -135,9 +135,9 @@ test('a plant tells which week and which action grew it', () => {
   const rows = [parse(session({ activityFingerprint: 'x', metricValue: 30 })).row];
   const plot = garden.grow(rows, weeks)[0].plots.at(-1);
   assert.equal(garden.describe(plot),
-    '第 48 週（11/23–11/29）由 1 筆雲端確認的專注紀錄（1 天、共 30 分鐘）長出，現在是第 2 階段「嫩芽」。');
+    '第 48 週（11/23–11/29）由 1 筆專注紀錄（1 天、共 30 分鐘）長出，現在是第 2 階段「嫩芽」。');
   const empty = garden.grow([], weeks)[2].plots[0];
-  assert.match(garden.describe(empty), /還沒有雲端確認的睡眠紀錄/);
+  assert.match(garden.describe(empty), /還沒有睡眠紀錄/);
 });
 
 test('garden page keeps the gate, reads only its own sessions and never writes', () => {

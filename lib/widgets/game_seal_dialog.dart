@@ -188,7 +188,7 @@ class _GameDeletionReasonDialogState extends State<GameDeletionReasonDialog> {
         ),
         const SizedBox(height: 12),
         const Text(
-          '送出後會進入 7 天冷靜期，再由有權限的承辦者核對關係、Ledger 保留義務與刪除證明。冷靜期內可以取消；正式執行開始後帳號會停用，若作業失敗將由承辦者依案件編號安全重試。',
+          '送出後會進入 7 天冷靜期，再由有權限的承辦者核對資料。冷靜期內可以取消；正式執行開始後帳號會停用，若作業失敗會由承辦者依案件編號處理。',
         ),
         const SizedBox(height: 14),
         TextField(

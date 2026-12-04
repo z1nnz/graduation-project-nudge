@@ -118,15 +118,15 @@
     const message = String(error?.message || '');
     if (c === 'unauthenticated') return { kind: 'login', charged: 'no', message: '請先登入自己的帳號再兌換。' };
     if (c === 'failed-precondition' && /insufficient/i.test(message)) {
-      return { kind: 'balance', charged: 'no', message: '自律幣不足，沒有扣款。完成雲端確認的行動可以累積自律幣。' };
+      return { kind: 'balance', charged: 'no', message: '自律幣不足，沒有扣款。完成任務和專注可以累積自律幣。' };
     }
     if (c === 'not-found') return { kind: 'gone', charged: 'no', message: '這個商品已下架或售完，沒有扣款。' };
     if (c === 'unavailable' && /paused/i.test(message)) {
-      return { kind: 'paused', charged: 'no', message: '雲端帳本正在維護，商城暫停兌換，沒有扣款。' };
+      return { kind: 'paused', charged: 'no', message: '商城維護中，暫停兌換，沒有扣款。' };
     }
     if (c === 'already-exists') return { kind: 'conflict', charged: 'no', message: '這筆兌換和先前的要求不一致，沒有扣款。請重新整理後再試。' };
     if (c === 'failed-precondition' || c === 'invalid-argument' || c === 'permission-denied') {
-      return { kind: 'rejected', charged: 'no', message: '雲端拒絕了這次兌換，沒有扣款。請重新整理後再試。' };
+      return { kind: 'rejected', charged: 'no', message: '這次沒有兌換成功，也沒有扣款。請重新整理後再試。' };
     }
     return {
       kind: 'network', charged: 'unknown',

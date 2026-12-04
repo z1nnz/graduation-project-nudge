@@ -24,7 +24,6 @@ class FriendPublicProfilePage extends StatelessWidget {
   final String name;
   final String signature;
   final int todayFocusSeconds;
-  final int score;
   final bool isStudying;
   final Color avatarColor;
   final bool isCurrentUser;
@@ -40,7 +39,6 @@ class FriendPublicProfilePage extends StatelessWidget {
     required this.name,
     required this.signature,
     required this.todayFocusSeconds,
-    required this.score,
     required this.isStudying,
     required this.avatarColor,
     this.isCurrentUser = false,
@@ -215,9 +213,6 @@ class FriendPublicProfilePage extends StatelessWidget {
             }
           }
 
-          final currentScore = (35 + (currentFocusSeconds / 60 / 2))
-              .clamp(0, 100)
-              .round();
           final isFriend = friend != null;
           final canViewDetails = isCurrentUser || isFriend;
 
@@ -275,7 +270,6 @@ class FriendPublicProfilePage extends StatelessWidget {
                 signature: currentSignature,
                 statusText: _statusText(),
                 focusText: '今日 ${_formatMMSS(currentFocusSeconds)}',
-                scoreText: '$currentScore 分',
                 roomName: roomName,
               ),
 
@@ -801,11 +795,10 @@ class _FriendShowcaseHero extends StatelessWidget {
     required this.signature,
     required this.statusText,
     required this.focusText,
-    required this.scoreText,
     required this.roomName,
   });
 
-  final String name, signature, statusText, focusText, scoreText;
+  final String name, signature, statusText, focusText;
   final String? roomName;
 
   @override
@@ -831,7 +824,7 @@ class _FriendShowcaseHero extends StatelessWidget {
             spacing: 12,
             runSpacing: 6,
             children: [
-              for (final label in [statusText, focusText, scoreText])
+              for (final label in [statusText, focusText])
                 Text(
                   label,
                   style: TextStyle(

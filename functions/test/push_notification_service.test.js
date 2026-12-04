@@ -316,6 +316,7 @@ test("delivery sends only server-held tokens and revokes invalid ones", async ()
     "stale-token-that-is-long-enough-for-fcm-002",
   ]);
   assert.equal(capturedMessage.data.route, "guardian");
+  assert.equal(capturedMessage.data.recipientUserId, "child");
   assert.deepEqual(
     firestore.documents.get("push_delivery_state/child").activeInstallationIds,
     ["device_good"],

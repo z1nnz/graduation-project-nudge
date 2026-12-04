@@ -62,7 +62,7 @@
     function render() {
       const list = chains();
       const b = L().board;
-      place(notes, [b[0] + b[2] * 0.06, b[1] + b[3] * 0.12, b[2] * 0.88, b[3] * 0.78]);
+      place(notes, [b[0] + b[2] * 0.06, b[1] + b[3] * 0.26, b[2] * 0.88, b[3] * 0.64]);
       notes.textContent = '';
       list.slice(0, 6).forEach((c, i) => {
         const n = make('span', `qbl-note${c.status === 'completed' ? ' is-done' : ''}${c.fresh ? ' is-fresh' : ''}`);

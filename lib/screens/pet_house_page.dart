@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -31,45 +30,63 @@ class _Spot {
   Rect of(bool w) => w ? wide : tall;
 }
 
+// The house, bowl, cushion and board are painted into the room art.
 const _spots = {
   'house': _Spot(
-    Rect.fromLTWH(0.05, 0.55, 0.26, 0.12),
-    Rect.fromLTWH(0.08, 0.54, 0.12, 0.2),
+    Rect.fromLTWH(0.13, 0.32, 0.24, 0.19),
+    Rect.fromLTWH(0.17, 0.34, 0.16, 0.23),
   ),
   'bowl': _Spot(
-    Rect.fromLTWH(0.08, 0.84, 0.1, 0.035),
-    Rect.fromLTWH(0.2, 0.82, 0.05, 0.05),
+    Rect.fromLTWH(0.13, 0.78, 0.24, 0.09),
+    Rect.fromLTWH(0.06, 0.74, 0.14, 0.12),
   ),
   'cushion': _Spot(
-    Rect.fromLTWH(0.24, 0.84, 0.16, 0.04),
-    Rect.fromLTWH(0.31, 0.83, 0.08, 0.06),
+    Rect.fromLTWH(0.63, 0.78, 0.24, 0.09),
+    Rect.fromLTWH(0.79, 0.73, 0.14, 0.13),
   ),
   'board': _Spot(
-    Rect.fromLTWH(0.44, 0.6, 0.14, 0.09),
-    Rect.fromLTWH(0.57, 0.62, 0.07, 0.13),
+    Rect.fromLTWH(0.67, 0.25, 0.14, 0.25),
+    Rect.fromLTWH(0.695, 0.29, 0.11, 0.28),
   ),
   'pick_owl': _Spot(
-    Rect.fromLTWH(0.1, 0.69, 0.1, 0.06),
-    Rect.fromLTWH(0.23, 0.62, 0.045, 0.08),
+    Rect.fromLTWH(0.18, 0.58, 0.2, 0.11),
+    Rect.fromLTWH(0.29, 0.6, 0.11, 0.17),
   ),
   'pick_fox': _Spot(
-    Rect.fromLTWH(0.23, 0.73, 0.1, 0.06),
-    Rect.fromLTWH(0.3, 0.68, 0.045, 0.08),
+    Rect.fromLTWH(0.4, 0.58, 0.2, 0.11),
+    Rect.fromLTWH(0.435, 0.6, 0.11, 0.17),
   ),
   'pick_slime': _Spot(
-    Rect.fromLTWH(0.35, 0.68, 0.1, 0.06),
-    Rect.fromLTWH(0.37, 0.62, 0.045, 0.08),
+    Rect.fromLTWH(0.62, 0.58, 0.2, 0.11),
+    Rect.fromLTWH(0.58, 0.6, 0.11, 0.17),
   ),
+};
+
+/// Where the chosen pet's feet rest (tall, wide).
+const _petFeet = {
+  'rest': (Offset(0.5, 0.69), Offset(0.49, 0.77)),
+  'bowl': (Offset(0.42, 0.85), Offset(0.235, 0.84)),
+  'cushion': (Offset(0.75, 0.825), Offset(0.86, 0.8)),
+};
+
+/// Where the player stands to use each object (tall, wide).
+const _stand = {
+  'house': (Offset(0.26, 0.59), Offset(0.25, 0.68)),
+  'board': (Offset(0.7, 0.59), Offset(0.75, 0.68)),
+  'bowl': (Offset(0.56, 0.95), Offset(0.34, 0.95)),
+  'cushion': (Offset(0.56, 0.9), Offset(0.74, 0.92)),
+  'pick_owl': (Offset(0.28, 0.82), Offset(0.345, 0.95)),
+  'pick_fox': (Offset(0.5, 0.84), Offset(0.49, 0.96)),
+  'pick_slime': (Offset(0.72, 0.82), Offset(0.635, 0.95)),
 };
 
 class _PetHousePageState extends State<PetHousePage> {
   PetSpecies? _choice;
-  Offset _at = const Offset(0.5, 0.9);
+  Offset _at = const Offset(0.5, 0.95);
   PlayerAnimation _anim = PlayerAnimation.idle;
   Duration _walk = Duration.zero;
   PetAnimation _petAnim = PetAnimation.idle;
-  String? _petAt;
-  bool _bowlFull = false;
+  String _petAt = 'rest';
   String? _note;
   PetStage? _savedStage;
 
@@ -91,11 +108,8 @@ class _PetHousePageState extends State<PetHousePage> {
 
   /// The player walks below [id] first; the feature follows on arrival.
   Future<void> _walkTo(String id, bool wide) async {
-    final r = _spots[id]!.of(wide);
-    final target = Offset(
-      (r.center.dx).clamp(0.06, 0.94),
-      (r.bottom + 0.04).clamp(0.62, 0.95),
-    );
+    final (tallAt, wideAt) = _stand[id]!;
+    final target = wide ? wideAt : tallAt;
     final d = (target - _at).distance;
     final ms = _still ? 0 : math.min(1400, (d / 0.32 * 1000).round());
     final dx = target.dx - _at.dx, dy = target.dy - _at.dy;
@@ -119,7 +133,7 @@ class _PetHousePageState extends State<PetHousePage> {
     setState(() {
       _choice = s;
       _petAnim = PetAnimation.happy;
-      _petAt = 'cushion';
+      _petAt = 'rest';
       _note = '${petNames[s]!.$1}成為你的寵物了！';
     });
   }
@@ -133,6 +147,7 @@ class _PetHousePageState extends State<PetHousePage> {
     id: id,
     label: label,
     hint: hint,
+    signBelow: id != 'house' && id != 'board',
     rect: _spots[id]!.tall,
     onTap: (c, room) async {
       final wide =
@@ -156,27 +171,28 @@ class _PetHousePageState extends State<PetHousePage> {
     final name = _choice == null ? null : petNames[_choice]!.$1;
     return Scaffold(
       body: SceneRoom(
-        art: 'assets/scenes/garden/garden.webp',
+        art: 'assets/scenes/pet_house/room_tall.webp',
         title: '寵物小屋',
         npc: GameCharacters.sprout,
-        npcAt: const Offset(0.75, 0.93),
+        npcAt: const Offset(0.84, 0.6),
         greeting: () => [
           name == null ? '這三個小傢伙在等一個家，走過去看看誰跟你最合得來？' : '$name今天也很有精神！',
         ],
         tips: const ['點心只是一起玩，不會改變任何數字。', '專注分鐘累積起來，寵物就會慢慢長大。'],
         objects: [
-          for (final s in PetSpecies.values)
-            _obj('pick_${s.name}', petNames[s]!.$1, '就是牠了嗎？', (c, _) async {
-              setState(() => _anim = PlayerAnimation.wave);
-              await NpcDialog.show(
-                c,
-                speaker: GameCharacters.sprout,
-                lines: ['${petNames[s]!.$1}歪著頭看你，好像在問「要帶我回家嗎？」'],
-                actions: [
-                  NpcDialogAction('帶${petNames[s]!.$1}回家', () => _choose(s)),
-                ],
-              );
-            }),
+          if (_choice == null)
+            for (final s in PetSpecies.values)
+              _obj('pick_${s.name}', petNames[s]!.$1, '就是牠了嗎？', (c, _) async {
+                setState(() => _anim = PlayerAnimation.wave);
+                await NpcDialog.show(
+                  c,
+                  speaker: GameCharacters.sprout,
+                  lines: ['${petNames[s]!.$1}歪著頭看你，好像在問「要帶我回家嗎？」'],
+                  actions: [
+                    NpcDialogAction('帶${petNames[s]!.$1}回家', () => _choose(s)),
+                  ],
+                );
+              }),
           _obj('bowl', '飯碗', '放一塊點心', (c, _) async {
             if (_choice == null) {
               setState(() => _note = '先選一隻寵物，牠才會來吃點心喔。');
@@ -184,16 +200,10 @@ class _PetHousePageState extends State<PetHousePage> {
             }
             setState(() {
               _anim = PlayerAnimation.snack;
-              _bowlFull = true;
               _petAt = 'bowl';
               _petAnim = PetAnimation.happy;
               _note = '喀滋喀滋！點心只是互動，不會改變任何數字。';
             });
-            unawaited(
-              Future<void>.delayed(const Duration(milliseconds: 2400), () {
-                if (mounted) setState(() => _bowlFull = false);
-              }),
-            );
           }),
           _obj('cushion', '坐墊', '摸摸牠', (c, _) async {
             if (_choice == null) {
@@ -218,22 +228,28 @@ class _PetHousePageState extends State<PetHousePage> {
               ),
             );
           }),
-          _obj('house', '寵物屋', '看看牠', (c, _) async {
-            setState(
-              () =>
-                  _note = name == null ? '先在屋前挑一隻吧！' : '$name的家，屋頂上的星星是牠最喜歡的。',
+          _obj('house', '寵物屋', '換一隻寵物', (c, _) async {
+            if (name == null) {
+              setState(() => _note = '先在地毯上挑一隻吧！');
+              return;
+            }
+            await NpcDialog.show(
+              c,
+              speaker: GameCharacters.sprout,
+              lines: ['這是$name的家。想換一隻陪你嗎？'],
+              actions: [
+                for (final s in PetSpecies.values)
+                  if (s != _choice)
+                    NpcDialogAction('換成${petNames[s]!.$1}', () => _choose(s)),
+              ],
             );
           }),
         ],
         wide: SceneWideLayout(
-          art: 'assets/scenes/garden/garden_wide.webp',
-          npcAt: const Offset(0.62, 0.92),
+          art: 'assets/scenes/pet_house/room_wide.webp',
+          npcAt: const Offset(0.88, 0.7),
           rects: {for (final e in _spots.entries) e.key: e.value.wide},
-          effects: const [
-            SceneEffect.fireflies(count: 16, top: 0.3, band: 0.5),
-          ],
         ),
-        effects: const [SceneEffect.fireflies(count: 12, top: 0.35, band: 0.5)],
         overlay: (context, art, wide) => _overlay(art, wide, stage),
         footer: _note == null
             ? null
@@ -251,66 +267,33 @@ class _PetHousePageState extends State<PetHousePage> {
   }
 
   List<Widget> _overlay(Rect art, bool wide, PetStage stage) {
-    Rect at(String id) {
-      final r = _spots[id]!.of(wide);
-      return Rect.fromLTWH(
-        art.left + r.left * art.width,
-        art.top + r.top * art.height,
-        r.width * art.width,
-        r.height * art.height,
-      );
+    final petSize = art.width * (wide ? 0.17 : 0.34);
+    Offset feet(PetSpecies s) {
+      if (_choice == s) {
+        final (tallAt, wideAt) = _petFeet[_petAt]!;
+        return wide ? wideAt : tallAt;
+      }
+      return _spots['pick_${s.name}']!.of(wide).bottomCenter;
     }
 
-    Widget prop(String id, String file) => Positioned.fromRect(
-      rect: at(id),
-      child: IgnorePointer(
-        child: Image.asset(
-          'assets/scenes/pet_house/$file',
-          key: Key('pet-prop-$id'),
-          fit: BoxFit.contain,
-          alignment: Alignment.bottomCenter,
-          filterQuality: FilterQuality.none,
-          errorBuilder: (_, _, _) => const SizedBox.shrink(),
-        ),
-      ),
-    );
-    final petScale = (art.width / 340).roundToDouble().clamp(2.0, 4.0);
     final player = Offset(
       art.left + _at.dx * art.width,
       art.top + _at.dy * art.height,
     );
     final ps = (art.width / 400).roundToDouble().clamp(2.0, 3.0);
     return [
-      prop('house', 'house.png'),
-      prop('bowl', _bowlFull ? 'bowl_full.png' : 'bowl.png'),
-      prop('cushion', 'cushion.png'),
-      Positioned.fromRect(
-        rect: at('board'),
-        child: IgnorePointer(child: _BoardSign(stage: stage)),
-      ),
       for (final s in PetSpecies.values)
         if (_choice == null || _choice == s)
           Positioned(
-            left:
-                (_choice == s && _petAt != null
-                        ? at(_petAt!)
-                        : at('pick_${s.name}'))
-                    .center
-                    .dx -
-                16 * petScale,
-            top:
-                (_choice == s && _petAt != null
-                        ? at(_petAt!)
-                        : at('pick_${s.name}'))
-                    .bottom -
-                30 * petScale,
+            left: art.left + feet(s).dx * art.width - petSize / 2,
+            top: art.top + feet(s).dy * art.height - petSize * petFeetAt,
             child: IgnorePointer(
               child: PetSprite(
                 key: Key('pet-${s.name}'),
                 species: s,
                 stage: stage,
                 animation: _choice == s ? _petAnim : PetAnimation.idle,
-                scale: petScale,
+                size: petSize,
                 onEnd: () => setState(() => _petAnim = PetAnimation.idle),
               ),
             ),
@@ -324,67 +307,7 @@ class _PetHousePageState extends State<PetHousePage> {
           child: CompanionActor(animation: _anim, size: companionHeight * ps),
         ),
       ),
-      Positioned.fromRect(
-        rect: art,
-        child: IgnorePointer(
-          child: WorldClock(
-            builder: (_, f, _) => CustomPaint(
-              key: const Key('pet-house-near'),
-              painter: WorldNearPainter(
-                frame: f,
-                fall: WorldFall.petals,
-                count: 12,
-                plants: const [
-                  WorldPlant(0.02, size: 0.16, bloom: Color(0xFFE27AA6)),
-                  WorldPlant(0.98, size: 0.14),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
     ];
-  }
-}
-
-class _BoardSign extends StatelessWidget {
-  const _BoardSign({required this.stage});
-  final PetStage stage;
-
-  @override
-  Widget build(BuildContext context) {
-    final lvl = stage.index;
-    return Container(
-      decoration: BoxDecoration(
-        color: const Color(0xFF8A5A34),
-        border: Border.all(color: const Color(0xFF3A2216), width: 2),
-      ),
-      padding: const EdgeInsets.all(3),
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              for (var i = 0; i < 3; i++)
-                Icon(
-                  Icons.star,
-                  size: 10,
-                  color: i <= lvl
-                      ? const Color(0xFFFFC54D)
-                      : const Color(0xFF3A2216),
-                ),
-            ],
-          ),
-          Expanded(
-            child: FractionallySizedBox(
-              heightFactor: (lvl + 1) / 3,
-              alignment: Alignment.bottomCenter,
-              child: Container(width: 5, color: const Color(0xFF6FBF5A)),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }
 
@@ -407,7 +330,7 @@ class _GrowthBoard extends StatelessWidget {
             Opacity(
               opacity: st.index <= stage.index ? 1 : 0.45,
               child: ListTile(
-                leading: PetSprite(species: species, stage: st, scale: 1.5),
+                leading: PetSprite(species: species, stage: st, size: 72),
                 title: Text(names[st.index]),
                 trailing: Text(switch (st) {
                   PetStage.baby => '一開始',

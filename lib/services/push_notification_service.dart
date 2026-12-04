@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -48,7 +49,14 @@ class PushNotificationService {
     if (_started || !isSupported) return;
     try {
       NotificationService.setPayloadHandler((route) {
-        _routeHandler?.call(route);
+        if (route.startsWith('{')) {
+          try {
+            final payload = jsonDecode(route) as Map<String, dynamic>;
+            _openAccountRoute(payload);
+          } on FormatException {
+            return;
+          }
+        }
       });
       _tokenSubscription = _client.onTokenRefresh.listen((token) {
         if (_signedInUserId != null && _registrationEnabled) {
@@ -57,13 +65,16 @@ class PushNotificationService {
       });
       _foregroundSubscription = FirebaseMessaging.onMessage.listen((message) {
         final notification = message.notification;
-        if (notification == null) return;
+        if (notification == null || !_ownsRemoteMessage(message.data)) return;
         unawaited(
           NotificationService.showRemoteNotification(
             notificationId: message.messageId ?? message.data['notificationId'],
             title: notification.title ?? 'Nudge',
             body: notification.body ?? '',
-            payload: message.data['route']?.toString(),
+            payload: jsonEncode({
+              'route': message.data['route'],
+              'recipientUserId': message.data['recipientUserId'],
+            }),
           ),
         );
       });
@@ -219,7 +230,15 @@ class PushNotificationService {
   }
 
   void _handleOpenedMessage(RemoteMessage message) {
-    final route = message.data['route']?.toString().trim() ?? '';
+    _openAccountRoute(message.data);
+  }
+
+  bool _ownsRemoteMessage(Map<String, dynamic> data) =>
+      _signedInUserId != null && data['recipientUserId'] == _signedInUserId;
+
+  void _openAccountRoute(Map<String, dynamic> data) {
+    if (!_ownsRemoteMessage(data)) return;
+    final route = data['route']?.toString().trim() ?? '';
     if (route.isNotEmpty) _routeHandler?.call(route);
   }
 

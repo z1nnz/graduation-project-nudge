@@ -61,8 +61,12 @@ class _CommissionHallPageState extends State<CommissionHallPage>
 
   /// Walk over, act it out, then open the page.
   Future<void> _go(BuildContext c, String id, Widget page) async {
-    await walkBelow((isWideRoom(c) ? _wide : _tall)[id]!, floorTop: 0.7);
-    if (!c.mounted) return;
+    if (_tearing) return;
+    final arrived = await walkBelow(
+      (isWideRoom(c) ? _wide : _tall)[id]!,
+      floorTop: 0.7,
+    );
+    if (!arrived || !c.mounted) return;
     if (id == 'board') {
       setState(() => _tearing = true);
       await Future<void>.delayed(Duration(milliseconds: worldStill ? 0 : 600));
@@ -70,7 +74,7 @@ class _CommissionHallPageState extends State<CommissionHallPage>
       setState(() => _tearing = false);
     }
     act(id == 'desk' ? PlayerAnimation.read : PlayerAnimation.think);
-    if (!c.mounted) return;
+    if (!c.mounted || ModalRoute.of(c)?.isCurrent == false) return;
     await Navigator.of(c).push(MaterialPageRoute<void>(builder: (_) => page));
     final n = await PinnedNotes.load();
     if (mounted) setState(() => _pinned = n);
@@ -413,7 +417,7 @@ class CommissionNote extends StatelessWidget {
                   maxLines: compact ? 3 : null,
                   overflow: compact ? TextOverflow.ellipsis : null,
                   style: TextStyle(
-                    fontSize: compact ? 9 : 14,
+                    fontSize: compact ? 12 : 14,
                     height: 1.4,
                     color: GamePalette.inkDark,
                   ),
@@ -461,7 +465,7 @@ class CommissionNote extends StatelessWidget {
                       '完成',
                       style: TextStyle(
                         color: const Color(0xFFD8452E),
-                        fontSize: compact ? 8 : 14,
+                        fontSize: compact ? 11 : 14,
                         fontWeight: FontWeight.w900,
                       ),
                     ),

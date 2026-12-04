@@ -1,6 +1,6 @@
 /* Nudge world UI: the pixel look shared by the App cabin and every Web page.
  *
- * Load on a page:  <link rel="stylesheet" href="assets/world_ui.css?v=3">
+ * Load on a page:  <link rel="stylesheet" href="assets/world_ui.css?v=5">
  * and give <body class="w-page">. See world-ui-kit.html for every component.
  * Colours and fonts come only from the tokens below; do not hard-code new
  * ones in page CSS. The old starry background is not used any more.
@@ -724,3 +724,53 @@ body.w-page .w-btn.is-violet { background: linear-gradient(#61516b,#483a53); bor
   body[data-town-gate="login"] .gate-brand { display: none; }
   body[data-town-gate="login"] .gate-top h1 { text-align: end; }
 }
+
+/* ---------- readability: text that had inherited a colour made for the other background ---------- */
+body[data-social-facility] .scene-hero .hero-card :is(span, p) { color: #e9cfa8; }
+body.world-page .planning-ledger, body.world-page .planning-ledger p { color: var(--w-ink-dark); }
+body.world-page[data-page="room-chat"] .room-message-list .room-inline-empty { color: #5a3a1c; }
+body.world-page[data-page="privacy"] .w-main [data-privacy-request-deletion] { color: #ffb4a2; border-color: #d9674f; }
+body.world-page[data-page="privacy"] .w-main p a { color: var(--w-gold); text-decoration: underline; }
+body.world-page[data-page="personal"] .room-float--focus .timer-display { color: var(--w-ink-dark); }
+/* words on a picture sit on their own plate */
+body.world-page #clubDirectory > p { margin: 0; padding: 10px 12px; background: rgb(35 22 16 / 0.86); border-radius: 6px; }
+.w-empty { color: #6b4a33; }
+/* records rooms: the back link is part of the bar, not floating over the title */
+body[data-growth-museum] .w-hud #museumWorld { position: static; padding: 0; min-height: 44px; border: 0; background: none; box-shadow: none; max-width: none; font-size: inherit; }
+body[data-growth-museum] .w-hud h1 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+.family-role-choice { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 18px; padding: 12px; border: 2px solid var(--w-frame); border-radius: 6px; }
+.family-role-choice legend { padding: 0 6px; font-family: var(--w-pixel); color: var(--w-gold); }
+.family-role-choice .button { flex: 1 1 120px; min-height: 44px; }
+.family-role-choice .button[aria-pressed="true"] { background: var(--w-gold); color: #2a1600; border-color: #2a1600; }
+.family-role-choice p { flex-basis: 100%; margin: 0; font-size: 14px; }
+
+/* family link banner and the group member list */
+.family-linked-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;margin:0 0 24px;padding:16px 20px;border:3px solid #7a4a26;border-radius:14px;background:#f6e6c5;color:#3b2417}
+.family-linked-banner strong{font-size:18px;color:#1f6b45}.family-linked-banner p{margin:4px 0 0;font-size:14px;line-height:1.6;color:#5b3a24}
+.family-linked-banner button{min-height:44px;padding:8px 16px;border:2px solid #a3352c;border-radius:10px;background:#fff8e8;color:#8f2a22;font-weight:700;font-size:15px;cursor:pointer}
+@media (max-width:760px){
+  .table-responsive table:has(#webGroupMembersListTable) thead{display:none}
+  .table-responsive table:has(#webGroupMembersListTable),#webGroupMembersListTable,#webGroupMembersListTable tr,#webGroupMembersListTable td{display:block;width:auto!important}
+  #webGroupMembersListTable tr{padding:10px 0}
+  #webGroupMembersListTable td{padding:4px 2px!important;text-align:left!important}
+  #webGroupMembersListTable td[data-label]::before{content:attr(data-label) "：";color:#d9c3a0;font-weight:400}
+  #webGroupMembersListTable td:last-child>div{justify-content:flex-start!important}
+}
+
+.social-scene-card .social-badge,.scene-panel .social-badge{color:#2d233a!important;background:#ffe3a4!important}
+
+/* old glass highlights do not belong on the wooden panels */
+body.world-page .tool-panel::before,body.world-page .scene-panel::before{display:none}
+[data-safety-family] label{display:flex;flex-direction:row-reverse;align-items:center;justify-content:flex-end;gap:12px;min-height:44px}
+[data-safety-family] input[type=checkbox]{width:22px;height:22px;margin:0;flex:none}
+body.world-page .scene-panel .saved-list article span{color:#e8d6b8}
+body[data-social-facility] :is(.scene-panel,.tool-panel) .eyebrow{color:#f0bd6c}
+body[data-social-facility] .permission-grid .mini-card strong,body[data-social-facility] .chart-card strong{color:#fff0d8}
+body[data-social-facility] .permission-grid .mini-card p,body[data-social-facility] .chart-card :is(p,small,span:not(.eyebrow)){color:#e8d6b8}
+body.world-page .planet-ledger #planetNote{color:#5b3a24}
+body.world-page .stage-hud #hudDesc{font-size:13px!important}
+.growth-nav a{color:#fff0d8;background:#54321f}
+.museum-view a:not(.w-btn){color:#7a3d12;font-weight:700;text-decoration:underline}
+body[data-living-room="guardian-report"] .metric-grid{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.metric-card .metric-info strong{white-space:nowrap}

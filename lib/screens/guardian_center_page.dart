@@ -394,7 +394,7 @@ class GuardianCenterPage extends StatelessWidget {
             const SizedBox(height: 8),
             if (memories.isEmpty)
               Text(
-                '完成共同目標或回應家庭鼓勵卡後，經 Cloud 驗證的事件會出現在這裡。',
+                '一起完成目標或回應鼓勵卡後，紀錄會出現在這裡。',
                 style: TextStyle(color: secondaryText, fontSize: 12),
               )
             else
@@ -630,6 +630,14 @@ class GuardianCenterPage extends StatelessWidget {
         ],
       ),
     );
-    if (confirmed == true) await appState.removeGuardian();
+    if (confirmed != true || !context.mounted) return;
+    try {
+      await appState.removeGuardian();
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('解除家人連結失敗，請稍後再試')));
+    }
   }
 }

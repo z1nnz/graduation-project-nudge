@@ -28,7 +28,6 @@
           { type: 'flicker', points: [[0.75, 0.15], [0.19, 0.42], [0.86, 0.55]], radius: 0.02 },
           { type: 'dust', count: 20 }, { type: 'birds', y: 0.2, count: 3 },
         ],
-        walkers: [{ id: 'companion', path: [[0.15, 0.85], [0.3, 0.8], [0.22, 0.92]], speed: 0.03, pause: 3000 }],
       },
     },
 
@@ -39,7 +38,7 @@
       npc: 'inky',
       npcAt: [0.16, 0.9],
       greeting: () => ['我是圖書館員墨墨。選好時間，夥伴就會坐到書桌前，桌上的沙漏會開始流。'],
-      tips: ['書架上放著你的各種紀錄。', '專注結束後，活動會送到雲端確認。', '累了就休息五分鐘，看看窗外吧。'],
+      tips: ['書架上放著你的各種紀錄。', '專注結束後，會自動記到你的紀錄裡。', '累了就休息五分鐘，看看窗外吧。'],
       float: ['.focus-timer-section'],
       hide: ['main > .hero'],
       objects: [
@@ -95,10 +94,10 @@
       npcAt: [0.18, 0.96],
       greeting: doc => [text(doc, '#qbRequestLine', '我是告示員阿紙。板子上釘的都是你自己的委託。')],
       tips: [
-        '告示板上是進行中的委託，每一格印章都來自雲端確認的行動。',
+        '告示板上是進行中的委託，每一格印章都是你完成的行動。',
         '右邊的冒險地圖，可以接一條新的委託路線。',
         '桌上的證書盒，收著你完成過的委託鏈。',
-        '牆上的時鐘可以重新讀取雲端紀錄。',
+        '牆上的時鐘可以重新讀取紀錄。',
       ],
       objects: [
         { id: 'board', label: '告示板', hint: '進行中的委託', x: 0.12, y: 0.17, w: 0.63, h: 0.36,
@@ -107,7 +106,7 @@
           section: '#qbTemplates', panelTitle: '冒險地圖：接一條新委託' },
         { id: 'desk', label: '證書盒', hint: '完成的委託', x: 0.52, y: 0.63, w: 0.44, h: 0.2,
           section: '#qbCerts', panelTitle: '證書盒' },
-        { id: 'clock', label: '掛鐘', hint: '委託冊與雲端紀錄', x: 0.0, y: 0.0, w: 0.16, h: 0.12,
+        { id: 'clock', label: '掛鐘', hint: '重新讀取委託冊', x: 0.0, y: 0.0, w: 0.16, h: 0.12,
           section: '.qb-hero', panelTitle: '委託冊' },
         { id: 'request', label: '鎮民的請託', hint: '今天的請託', x: 0.0, y: 0.2, w: 0.11, h: 0.4,
           section: '#request', panelTitle: '鎮民的請託' },

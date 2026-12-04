@@ -354,20 +354,36 @@ service cloud.firestore {
         ).data.status in ['active', 'ended'];
     }
 
+    function acceptedGroupInvite(groupId, requestId, ownerId) {
+      let invite = /databases/$(database)/documents/group_requests/$(requestId);
+      return exists(invite) && existsAfter(invite)
+        && get(invite).data.status == 'pending'
+        && get(invite).data.groupId == groupId
+        && get(invite).data.senderId == ownerId
+        && get(invite).data.receiverId == request.auth.uid
+        && getAfter(invite).data.status == 'accepted';
+    }
+
     function changesOnlyOwnGroupMembership(groupId) {
       let beforeMembers = resource.data.memberIds.toSet();
       let afterMembers = request.resource.data.memberIds.toSet();
       let addedMembers = afterMembers.difference(beforeMembers);
       let removedMembers = beforeMembers.difference(afterMembers);
+      let change = request.resource.data.get('lastMembershipChange', {});
       return request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['memberIds', 'updatedAt'])
+          .hasOnly(['memberIds', 'lastMembershipChange', 'updatedAt'])
         && request.resource.data.ownerId == resource.data.ownerId
         && request.resource.data.ownerId in request.resource.data.memberIds
         && (
           (
-            addedMembers.hasOnly([request.auth.uid])
+            addedMembers.size() == 1 && addedMembers.hasOnly([request.auth.uid])
             && removedMembers.size() == 0
             && resource.data.status == 'active'
+            && change.keys().hasOnly(['type', 'memberId', 'by', 'at', 'requestId'])
+            && change.type == 'member_joined'
+            && change.memberId == request.auth.uid && change.by == request.auth.uid
+            && change.requestId is string && change.requestId.matches('^[^/]{1,180}$')
+            && acceptedGroupInvite(groupId, change.requestId, resource.data.ownerId)
             && hasActiveRelationshipMembershipAfter(
               'group',
               groupId,
@@ -376,8 +392,9 @@ service cloud.firestore {
             )
           )
           || (
-            removedMembers.hasOnly([request.auth.uid])
+            removedMembers.size() == 1 && removedMembers.hasOnly([request.auth.uid])
             && addedMembers.size() == 0
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['lastMembershipChange'])
             && !existsAfter(
               /databases/$(database)/documents/groups/$(groupId)/member_summaries/$(request.auth.uid)
             )
@@ -779,7 +796,8 @@ service cloud.firestore {
         ]);
       allow update: if isAuth()
         && (
-          (resource.data.receiverId == request.auth.uid
+          (resource.data.status == 'pending'
+            && resource.data.receiverId == request.auth.uid
             && (
               request.resource.data.status != 'accepted'
               || (
@@ -795,10 +813,12 @@ service cloud.firestore {
                 /databases/$(database)/documents/family_links/$(requestId)
               )
             )) ||
-          (resource.data.senderId == request.auth.uid
+          (resource.data.status == 'pending'
+            && resource.data.senderId == request.auth.uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
             && request.resource.data.status == 'cancelled') ||
-          ((resource.data.senderId == request.auth.uid
+          (resource.data.status == 'accepted'
+            && (resource.data.senderId == request.auth.uid
               || resource.data.receiverId == request.auth.uid)
             && request.resource.data.diff(resource.data).affectedKeys()
               .hasOnly(['status', 'updatedAt'])
@@ -870,6 +890,7 @@ service cloud.firestore {
       allow create: if isAuth()
         && isAccountReferenceableAfter(request.resource.data.guardianId)
         && isAccountReferenceableAfter(request.resource.data.childId)
+        && get(/databases/$(database)/documents/guardian_requests/$(linkId)).data.status == 'pending'
         && existsAfter(
           /databases/$(database)/documents/guardian_requests/$(linkId)
         )
@@ -1058,34 +1079,46 @@ service cloud.firestore {
 
         function isFamilyParticipant() {
           return isAuth()
+            && familyLink() != null
             && familyLink().participantIds.hasAny([request.auth.uid]);
         }
 
         function dataObeysConsent(data, scopes) {
-          return (
-              scopes.summary == true
+          return data.keys().hasOnly([
+              'schemaVersion', 'childId', 'summary', 'weeklyReport',
+              'taskCategories', 'healthTrends', 'updatedAt'
+            ]) && (
+              scopes.get('summary', false) == true
               || !data.keys().hasAny(['summary'])
             )
             && (
-              scopes.weeklyReport == true
+              scopes.get('weeklyReport', false) == true
               || !data.keys().hasAny(['weeklyReport'])
             )
             && (
-              scopes.taskCategories == true
+              scopes.get('taskCategories', false) == true
               || !data.keys().hasAny(['taskCategories'])
             )
             && (
-              scopes.healthTrends == true
+              scopes.get('healthTrends', false) == true
               || !data.keys().hasAny(['healthTrends'])
             );
+        }
+
+        function familyConsentScopes(link) {
+          let scopes = link.get('consentScopes', {});
+          return scopes is map ? scopes : {};
         }
 
         allow read: if isFamilyParticipant()
           && (
             request.auth.uid == familyLink().childId
-            || dataObeysConsent(
-              resource.data,
-              familyLink().consentScopes
+            || (
+              familyLink().status == 'active'
+              && (resource == null || dataObeysConsent(
+                resource.data,
+                familyConsentScopes(familyLink())
+              ))
             )
           );
         allow create, update: if summaryId == 'current'
@@ -1094,13 +1127,9 @@ service cloud.firestore {
           && request.auth.uid == familyLinkAfter().childId
           && request.resource.data.childId == familyLinkAfter().childId
           && request.resource.data.schemaVersion == 1
-          && request.resource.data.keys().hasOnly([
-            'schemaVersion', 'childId', 'summary', 'weeklyReport',
-            'taskCategories', 'healthTrends', 'updatedAt'
-          ])
           && dataObeysConsent(
             request.resource.data,
-            familyLinkAfter().consentScopes
+            familyConsentScopes(familyLinkAfter())
           );
         allow delete: if false;
       }
@@ -1474,7 +1503,8 @@ service cloud.firestore {
         function isActiveGroupMember() {
           return isAuth()
             && group().status == 'active'
-            && group().memberIds.hasAny([request.auth.uid]);
+            && group().memberIds.hasAny([request.auth.uid])
+            && get(/databases/$(database)/documents/relationship_memberships/$('group--' + groupId + '--' + request.auth.uid)).data.status == 'active';
         }
 
         function validMemberSummary() {
@@ -1568,7 +1598,8 @@ service cloud.firestore {
         ]);
       allow update: if isAuth() && (
         (
-          resource.data.receiverId == request.auth.uid
+          resource.data.status == 'pending'
+          && resource.data.receiverId == request.auth.uid
           && (
             request.resource.data.status != 'accepted'
             || (
@@ -1585,6 +1616,9 @@ service cloud.firestore {
               getAfter(
                 /databases/$(database)/documents/groups/$(resource.data.groupId)
               ).data.memberIds.hasAny([request.auth.uid])
+              && getAfter(
+                /databases/$(database)/documents/groups/$(resource.data.groupId)
+              ).data.lastMembershipChange.requestId == requestId
               && hasActiveRelationshipMembershipAfter(
                 'group',
                 resource.data.groupId,
@@ -1595,7 +1629,8 @@ service cloud.firestore {
           )
         )
         || (
-          resource.data.senderId == request.auth.uid
+          resource.data.status == 'pending'
+          && resource.data.senderId == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['status', 'updatedAt'])
           && request.resource.data.status == 'cancelled'
@@ -1661,6 +1696,21 @@ service cloud.firestore {
         return getAfter(
           /databases/$(database)/documents/rooms/$(roomId)
         );
+      }
+
+      function roomRemovalPath(memberId) {
+        return /databases/$(database)/documents/rooms/$(roomId)/removed/$(memberId);
+      }
+
+      function canRejoinRoom(memberId) {
+        let removal = roomRemovalPath(memberId);
+        return !exists(removal)
+          || request.time >= get(removal).data.removedAt + duration.value(24, 'h');
+      }
+
+      function recordsRoomRemoval(memberId) {
+        let removal = roomRemovalPath(memberId);
+        return existsAfter(removal) && getAfter(removal).data.removedAt == request.time;
       }
 
       function isRoomParticipant() {
@@ -1732,6 +1782,7 @@ service cloud.firestore {
               && !('guildGroupId' in resource.data)
               && !('clubScopeId' in resource.data)
               && addedMembers.hasOnly([request.auth.uid])
+              && canRejoinRoom(request.auth.uid)
               && removedMembers.size() == 0
               && afterMembers.size() <= resource.data.memberLimit
               && existsAfter(
@@ -1754,15 +1805,20 @@ service cloud.firestore {
         let afterMembers = request.resource.data.memberIds.toSet();
         let addedMembers = afterMembers.difference(beforeMembers);
         let removedMembers = beforeMembers.difference(afterMembers);
+        let memberId = request.resource.data.get('lastRemovedMemberId', '');
+        let member = /databases/$(database)/documents/rooms/$(roomId)/members/$(memberId);
         return resource.data.status == 'active'
           && request.resource.data.status == 'active'
           && resource.data.ownerId == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['memberIds', 'updatedAt'])
+            .hasOnly(['memberIds', 'lastRemovedMemberId', 'updatedAt'])
           && request.resource.data.ownerId == resource.data.ownerId
           && request.resource.data.ownerId in request.resource.data.memberIds
           && addedMembers.size() == 0
-          && removedMembers.size() == 1;
+          && memberId is string && memberId.matches('^[^/]{1,180}$')
+          && removedMembers.size() == 1 && removedMembers.hasOnly([memberId])
+          && exists(member) && !existsAfter(member)
+          && (get(member).data.approvalStatus == 'pending' || recordsRoomRemoval(memberId));
       }
 
       function ownerTransfersRoom() {
@@ -1791,6 +1847,7 @@ service cloud.firestore {
           && resource.data.ownerId == request.auth.uid
           && request.resource.data.ownerId == resource.data.ownerId
           && request.resource.data.memberIds == resource.data.memberIds
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['lastRemovedMemberId'])
           && (
             request.resource.data.status == 'active'
             || (
@@ -1812,7 +1869,7 @@ service cloud.firestore {
       allow create: if isAuth()
         && validRoomMetadata()
         && request.resource.data.ownerId == request.auth.uid
-        && !request.resource.data.keys().hasAny(['lobbyManaged', 'joinQuestion', 'tags', 'theme', 'clubScopeId', 'guildGroupId', 'guildClosesAt', 'guildClosePendingAt'])
+        && !request.resource.data.keys().hasAny(['lobbyManaged', 'joinQuestion', 'tags', 'theme', 'clubScopeId', 'guildGroupId', 'guildClosesAt', 'guildClosePendingAt', 'lastRemovedMemberId'])
         && request.resource.data.get('voiceEnabled', false) == false
         && request.resource.data.memberIds.hasOnly([request.auth.uid])
         && request.resource.data.status == 'active';
@@ -1838,6 +1895,21 @@ service cloud.firestore {
       // Closing preserves the canonical audit trail. Physical deletion and
       // recursive subcollection cleanup belong to a trusted server process.
       allow delete: if false;
+
+      match /removed/{memberId} {
+        allow get: if isAuth() && (request.auth.uid == memberId || roomDocument().data.ownerId == request.auth.uid);
+        allow create, update: if isAuth()
+          && roomDocument().data.status == 'active'
+          && roomDocument().data.ownerId == request.auth.uid
+          && memberId != request.auth.uid
+          && roomDocument().data.memberIds.hasAny([memberId])
+          && !roomDocumentAfter().data.memberIds.hasAny([memberId])
+          && roomDocumentAfter().data.lastRemovedMemberId == memberId
+          && request.resource.data.keys().hasOnly(['userId', 'removedAt'])
+          && request.resource.data.userId == memberId
+          && request.resource.data.removedAt == request.time;
+        allow list, delete: if false;
+      }
 
       match /members/{memberId} {
         function validRoomMember() {
@@ -1915,6 +1987,7 @@ service cloud.firestore {
         allow create: if isAuth()
           && roomDocumentAfter().data.status == 'active'
           && request.auth.uid == memberId
+          && canRejoinRoom(memberId)
           && validRoomMember()
           && roomDocumentAfter().data.memberIds.hasAny([memberId])
           && request.resource.data.role
@@ -1953,7 +2026,9 @@ service cloud.firestore {
           && !roomDocumentAfter().data.memberIds.hasAny([memberId])
           && (
             request.auth.uid == memberId
-            || roomDocument().data.ownerId == request.auth.uid
+            || (roomDocument().data.ownerId == request.auth.uid
+              && roomDocumentAfter().data.lastRemovedMemberId == memberId
+              && (resource.data.approvalStatus == 'pending' || recordsRoomRemoval(memberId)))
           );
       }
 
@@ -2665,22 +2740,32 @@ service cloud.firestore {
           );
       }
 
-      allow read: if canReadOutcome();
+      function outcomePath() {
+        return /databases/$(database)/documents/relationship_outcomes/$(outcomeId);
+      }
+
+      function canReadUncreatedOutcome() {
+        let key = outcomeId.split('--');
+        return isAuth() && !exists(outcomePath())
+          && key.size() == 2 && key[0] in ['family', 'group']
+          && hasRelationshipMembership(key[0], key[1], request.auth.uid);
+      }
+
+      allow get: if canReadUncreatedOutcome() || canReadOutcome();
+      allow list: if canReadOutcome();
       allow write: if false;
 
       match /memories/{memoryId} {
         function parentOutcome() {
-          return get(
-            /databases/$(database)/documents/relationship_outcomes/$(outcomeId)
-          ).data;
+          return get(outcomePath()).data;
         }
 
-        allow read: if isAuth()
+        allow read: if canReadUncreatedOutcome() || (isAuth()
           && hasRelationshipMembership(
             parentOutcome().scopeType,
             parentOutcome().scopeId,
             request.auth.uid
-          );
+          ));
         allow write: if false;
       }
     }

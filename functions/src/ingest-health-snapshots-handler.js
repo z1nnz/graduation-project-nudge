@@ -150,7 +150,8 @@ function normalizeSnapshot({
 export function createIngestHealthSnapshotsHandler({
   service,
   clock = () => new Date(),
-  requireHealthConsent = async () => true,
+  // Fail closed: a handler wired without a consent checker accepts nothing.
+  requireHealthConsent = async () => false,
 }) {
   return async function ingestHealthSnapshotsRequest(request) {
     const userId = request?.auth?.uid;

@@ -198,6 +198,20 @@ async function run() {
     createdAt: now,
     updatedAt: now,
   };
+  for (const [status, participant] of [["cancelled", guardian], ["declined", child]]) {
+    const closedId = `${requestId}-${status}`;
+    response = await createDoc(`guardian_requests/${closedId}`, requestData, guardian.idToken);
+    assert.equal(response.status, 200, await response.clone().text());
+    response = await commit([updateWrite(`guardian_requests/${closedId}`, { status, updatedAt: now })], participant.idToken);
+    assert.equal(response.status, 200, await response.clone().text());
+    response = await commit([
+      updateWrite(`guardian_requests/${closedId}`, { status: "accepted", updatedAt: now }),
+      createWrite(`family_links/${closedId}`, linkData),
+      createWrite(`relationship_memberships/family--${closedId}--${guardian.localId}`, familyMembership(closedId, guardian.localId, "guardian", "active", now)),
+      createWrite(`relationship_memberships/family--${closedId}--${child.localId}`, familyMembership(closedId, child.localId, "child", "active", now)),
+    ], child.idToken);
+    assert.equal(response.status, 403, "A closed family invitation cannot be accepted");
+  }
   response = await commit(
     [
       updateWrite(`guardian_requests/${requestId}`, {
@@ -660,6 +674,7 @@ async function run() {
     [
       updateWrite(`groups/${groupId}`, {
         memberIds: [guardian.localId, child.localId],
+        lastMembershipChange: { type: "member_joined", memberId: child.localId, by: child.localId, at: now, requestId: groupRequestId },
         updatedAt: now,
       }),
       createWrite(

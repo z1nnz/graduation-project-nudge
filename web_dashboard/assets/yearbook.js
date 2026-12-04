@@ -26,9 +26,9 @@
     clear();if(!ctx?.user){signedOut(host);return;}const own=request;
     const y=Number(year.value),m=Number(month.value);
     if(!year.reportValidity()||`${y}-${String(m).padStart(2,'0')}`>today.slice(0,7)){say('請選擇今天以前的月份。');return;}
-    say('雲端確認中；尚未顯示本月數字。');
-    try{const range=core.monthRange(y,m),rows=await sessions(ctx,range.start,range.end);if(!ctx.alive()||own!==request)return;chapter=core.chapter(rows,y,m);index=0;paint();say('本月雲端紀錄已確認。以臺北時間清晨 05:00 換日；跨月週分章呈現。');}
-    catch(_){if(!ctx.alive()||own!==request)return;clear();host.append(el('p','本月讀取未完成，可能離線、格式不符或超過 500 筆。沒有用部分資料當完整總計。'),button('重新讀取',load),el('a','使用正式資料匯出',{href:'privacy.html'}));say('尚待雲端確認，本月內容已清空。');}
+    say('正在讀取本月紀錄…');
+    try{const range=core.monthRange(y,m),rows=await sessions(ctx,range.start,range.end);if(!ctx.alive()||own!==request)return;chapter=core.chapter(rows,y,m);index=0;paint();say('這是你本月的紀錄。每天清晨 05:00 換日；跨月週分章呈現。');}
+    catch(_){if(!ctx.alive()||own!==request)return;clear();host.append(el('p','本月讀取未完成，可能離線、格式不符或超過 500 筆。沒有用部分資料當完整總計。'),button('重新讀取',load),el('a','匯出我的資料',{href:'privacy.html'}));say('正在更新本月內容。');}
   }
   document.getElementById('yearbookLoad').addEventListener('click',()=>{opened=false;load();});
   connect(c=>{ctx=c;opened=false;load();return clear;});

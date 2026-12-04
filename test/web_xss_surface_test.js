@@ -165,13 +165,13 @@ test("profile timeline escapes user-authored posts and comments", () => {
   for (const sink of [
     "${escapeHtml(post.content)}",
     "${escapeHtml(c.text)}",
-    "${escapeHtml(c.author)}",
+    "${escapeHtml(author)}",
     "${escapeHtml(nickname)}",
     "${escapeHtml(post.dateStr)}",
   ]) {
     assert.ok(feed.includes(sink), `missing ${sink}`);
   }
-  assert.doesNotMatch(feed, /\$\{(post\.content|c\.text|c\.author|nickname)\}/);
+  assert.doesNotMatch(feed, /\$\{(post\.content|c\.text|c\.author|author|nickname)\}/);
   assert.doesNotMatch(feed, /\('\$\{post\.id\}'/);
 });
 

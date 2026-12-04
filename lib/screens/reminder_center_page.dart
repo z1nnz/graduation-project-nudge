@@ -22,9 +22,21 @@ class ReminderCenterPage extends StatefulWidget {
 
 class _ReminderCenterPageState extends State<ReminderCenterPage> {
   _PostOfficeObject? _open;
+  final GlobalKey _contentKey = GlobalKey();
 
   void _show(_PostOfficeObject destination) {
     setState(() => _open = destination);
+    // The content opens below the first screen: bring it into view.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _contentKey.currentContext;
+      if (target == null || !target.mounted) return;
+      Scrollable.ensureVisible(
+        target,
+        duration: MediaQuery.disableAnimationsOf(target)
+            ? Duration.zero
+            : const Duration(milliseconds: 280),
+      );
+    });
   }
 
   static const List<String> _timeOptions = [
@@ -433,6 +445,7 @@ class _ReminderCenterPageState extends State<ReminderCenterPage> {
           if (_open != null) ...[
             const SizedBox(height: AppUI.cardGap),
             Align(
+              key: _contentKey,
               alignment: Alignment.centerRight,
               child: TextButton(
                 onPressed: () => setState(() => _open = null),
@@ -495,7 +508,7 @@ class _ReminderCenterPageState extends State<ReminderCenterPage> {
                               appState.isNotificationPreferenceCloudVerified
                                   ? 'App／Web 已同步'
                                   : appState.isSignedIn
-                                  ? '等待 Cloud 同步'
+                                  ? '等待同步'
                                   : '訪客：僅此裝置',
                               appState.isNotificationPreferenceCloudVerified
                                   ? Icons.cloud_done_outlined
@@ -576,7 +589,7 @@ class _ReminderCenterPageState extends State<ReminderCenterPage> {
                 child: Padding(
                   padding: const EdgeInsets.all(AppUI.innerPadding),
                   child: Text(
-                    '登入後可接收家庭與團體邀請的 Cloud 站內通知。',
+                    '登入後，家庭和團體的邀請會出現在這裡。',
                     style: AppUI.bodyOf(context),
                   ),
                 ),
@@ -587,7 +600,7 @@ class _ReminderCenterPageState extends State<ReminderCenterPage> {
                 child: Padding(
                   padding: const EdgeInsets.all(AppUI.innerPadding),
                   child: Text(
-                    '目前沒有站內通知。新的家庭／團體邀請與處理結果會由 Cloud 顯示在這裡。',
+                    '目前沒有通知。家庭和團體的邀請與結果會出現在這裡。',
                     style: AppUI.bodyOf(context),
                   ),
                 ),

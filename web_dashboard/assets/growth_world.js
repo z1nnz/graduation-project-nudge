@@ -14,13 +14,13 @@
         const alive=()=>active&&own===version&&root.firebase.auth().currentUser?.uid===user?.uid;
         const ctx={user:user&&!user.isAnonymous?user:null,db:root.firebase.firestore(),alive,functions:root.firebase.app().functions('asia-east1')};
         try{const cleanup=await render(ctx);if(alive())stop=typeof cleanup==='function'?cleanup:()=>{};else if(typeof cleanup==='function')cleanup();}
-        catch(_){if(alive())say('這次無法讀取。請檢查連線後重試；未用範例代替本人資料。');}
+        catch(_){if(alive())say('這次無法讀取。請檢查網路後再試一次。');}
       });
     }
     doc.addEventListener('firebase-ready',boot);
     root.addEventListener('pagehide',()=>{++version;active=false;off?.();off=null;stop();stop=()=>{};doc.dispatchEvent(new Event('growth-clear'));});
     root.addEventListener('pageshow',boot);
-    if(!root.firebase?.apps?.length&&!doc.querySelector('script[src^="assets/app.js"]')){const s=el('script',null,{src:'assets/app.js?v=30&surface=growth-world-1'});s.onerror=()=>{s.remove();say('連線未就緒，請重新整理。');};doc.head.append(s);}boot();
+    if(!root.firebase?.apps?.length&&!doc.querySelector('script[src^="assets/app.js"]')){const s=el('script',null,{src:'assets/app.js?v=39&surface=growth-world-1'});s.onerror=()=>{s.remove();say('連線未就緒，請重新整理。');};doc.head.append(s);}boot();
   }
   async function sessions(ctx,start,end){
     const now=new Date().toISOString();
@@ -29,6 +29,6 @@
     const rows=[];for(const d of snap.docs){const row=await root.NudgeGrowthReview.parseSession(d.id,d.data(),ctx.user.uid,now);if(!row)throw Error('Invalid receipt');if(!row.withdrawn)rows.push(row);}
     if(!ctx.alive())throw Error('Account changed');return rows;
   }
-  function signedOut(host){host.replaceChildren(el('h2','這一頁只屬於你'),el('p','登入後讀取本人的雲端紀錄。'),el('a','登入帳號',{href:'login.html',class:'w-btn'}));say('尚未登入；沒有載入個人資料。');}
+  function signedOut(host){host.replaceChildren(el('h2','這一頁只屬於你'),el('p','登入後看看你的紀錄。'),el('a','登入帳號',{href:'login.html',class:'w-btn'}));say('尚未登入；沒有載入個人資料。');}
   root.NudgeGrowthWorld=Object.freeze({el,button,say,confirmed,connect,sessions,signedOut});
 })(typeof globalThis!=='undefined'?globalThis:this);

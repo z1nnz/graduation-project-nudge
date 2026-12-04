@@ -60,7 +60,7 @@
     else delete button.dataset.routine;
   }
 
-  const pet = root.NudgePets?.follow(actors, () => pos(), { reduced, scale: 3 });
+  const pet = root.NudgePets?.follow(actors, () => pos(), { reduced, size: 144 });
 
   function place(n, r) {
     Object.assign(n.style, { left: r[0] * 100 + '%', top: r[1] * 100 + '%', width: r[2] * 100 + '%', height: r[3] * 100 + '%' });

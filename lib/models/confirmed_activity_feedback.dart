@@ -39,6 +39,6 @@ class ConfirmedActivityFeedback {
         verifiedDate.toUtc().toIso8601String() != verifiedAt) {
       return null;
     }
-    return ConfirmedActivityFeedback(id, '$label紀錄已由雲端確認');
+    return ConfirmedActivityFeedback(id, '$label紀錄已存好');
   }
 }

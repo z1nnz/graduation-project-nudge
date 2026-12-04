@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const core = require('../web_dashboard/assets/town_atmosphere_core.js');
+const world = require('../web_dashboard/assets/town_world_core.js');
 
 test('Taipei clock selects four phases with twenty minute blending', () => {
   const taipei = (h, m) => new Date(`2026-05-10T${h}:${m}:00+08:00`);
@@ -50,4 +51,22 @@ test('town loads atmosphere rules before renderer and main loop', () => {
   const html = fs.readFileSync(path.join(__dirname, '../web_dashboard/town.html'), 'utf8');
   assert.ok(html.indexOf('town_atmosphere_core.js') < html.indexOf('town_atmosphere.js'));
   assert.ok(html.indexOf('town_atmosphere.js') < html.indexOf('town.js'));
+});
+
+test('the owl and townsfolk keep separate positions along every plaza patrol', () => {
+  const check = (actors) => {
+    for (const [i, a] of actors.entries()) {
+      for (const b of actors.slice(i + 1)) {
+        const apart = Math.abs(a.x - b.x) * 1672 >= 50 || Math.abs(a.y - b.y) * 941 >= 48;
+        assert.ok(apart, `${a.id} and ${b.id} overlap`);
+      }
+    }
+  };
+  for (let time = 0; time < 60; time += 0.125) {
+    const patrols = core.NPCS.map(npc => ({ npc, spot: core.npcPosition(npc, time) }));
+    check([...patrols.map(({ npc, spot }) => ({ id: npc.id, ...spot })), core.OWL]);
+    for (const hour of [0, 8, 12, 15, 20]) {
+      check([...patrols.map(({ npc, spot }) => ({ id: npc.id, ...world.scheduledPosition(npc, spot, hour) })), core.OWL]);
+    }
+  }
 });

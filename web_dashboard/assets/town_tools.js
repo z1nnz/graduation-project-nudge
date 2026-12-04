@@ -2,7 +2,7 @@
   'use strict';
   const steps=[
     {title:'問題與定位',text:'從一件做得到的小事開始。Nudge 把日常行動、陪伴與回顧放在同一個循環，使用者保留自己的步調。'},
-    {title:'日常行動',text:'由本人選任務與開始活動，成果以 Cloud Activity Ledger 接受的紀錄為準。畫面動畫不會代替使用者完成行動。'},
+    {title:'日常行動',text:'由你自己選任務、開始活動；動畫不會代替你完成。'},
     {title:'關係與同意',text:'家庭與團體只看本人同意分享的摘要。管理者能提出共同目標，不能控制另一個人的活動。'},
     {title:'成長回顧',text:'紀錄館顯示有來源的本人活動與可修改的下一步；沒有資料就說明空狀態，提示不是健康或性格診斷。'},
     {title:'驗收與限制',text:'展示時應指出使用的提交版本、資料來源、CI 與實際驗收結果；未部署、實機或正式網站驗證未完成的項目要保留待驗。'}
@@ -21,7 +21,7 @@
   function download(name,text){const url=URL.createObjectURL(new Blob([text],{type:'text/plain;charset=utf-8'})),a=node('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),0);}
   if($('scenarioForm')){
     let draft=null;
-    $('scenarioForm').addEventListener('submit',e=>{e.preventDefault();try{draft=scenarioDraft($('scenarioTitle').value,$('scenarioBody').value);$('scenarioOutput').textContent=draft;$('scenarioDownload').disabled=false;$('scenarioStatus').textContent='草稿已產生；只在此頁，尚未保存到雲端。';}catch(e){$('scenarioStatus').textContent=e.message;}});
+    $('scenarioForm').addEventListener('submit',e=>{e.preventDefault();try{draft=scenarioDraft($('scenarioTitle').value,$('scenarioBody').value);$('scenarioOutput').textContent=draft;$('scenarioDownload').disabled=false;$('scenarioStatus').textContent='草稿已產生；只在這一頁，還沒有儲存。';}catch(e){$('scenarioStatus').textContent=e.message;}});
     for(const input of $('scenarioForm').querySelectorAll('input,textarea'))input.addEventListener('input',()=>{$('scenarioDownload').disabled=true;draft=null;$('scenarioStatus').textContent='內容已修改，請重新產生草稿後下載。';});
     $('scenarioDownload').addEventListener('click',()=>{if(draft)download('nudge-presentation-draft.txt',draft);});
   }
@@ -50,7 +50,7 @@
       if(isAdmin){
         docOff=root.firebase.firestore().collection('users').doc(user.uid).onSnapshot({includeMetadataChanges:true},snap=>{
           if(own!==epoch)return;
-          if(!snap.exists||snap.metadata.fromCache||snap.metadata.hasPendingWrites){root.clearAdminWorkbench('權限尚待 Cloud 確認。');return;}
+          if(!snap.exists||snap.metadata.fromCache||snap.metadata.hasPendingWrites){root.clearAdminWorkbench('正在確認權限。');return;}
           const data=snap.data();
           if(data.developerAccess!==true&&!['developer','operator','admin'].includes(data.staffRole)){root.clearAdminWorkbench('這個帳號沒有後台權限。');return;}
           root.enforceAdminAccess();
@@ -58,7 +58,7 @@
       }else{
         dataOff=root.firebase.firestore().collection('shop_items').where('status','==','published').onSnapshot({includeMetadataChanges:true},snap=>{
           if(own!==epoch)return;$('toolCatalogList').replaceChildren();
-          if(snap.metadata.fromCache||snap.metadata.hasPendingWrites){$('toolCatalogStatus').textContent='目錄尚待 Cloud 確認；不顯示快取商品。';return;}
+          if(snap.metadata.fromCache||snap.metadata.hasPendingWrites){$('toolCatalogStatus').textContent='商品目錄讀取中。';return;}
           const rows=catalogRows(snap.docs.map(d=>({id:d.id,data:d.data()})));
           $('toolCatalogStatus').textContent=rows.length?'已讀取正式已發布目錄；包含排程或已過期項目，不表示目前可購買。':'目前沒有正式已發布商品。';
           for(const row of rows){const card=node('article');card.append(node('h3',row.name),node('p','商品 ID：'+row.id+'；類型：'+row.type));$('toolCatalogList').append(card);}

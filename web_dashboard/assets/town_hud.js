@@ -45,7 +45,7 @@
     if (xp) state.previousLevel = level;
     el('townXpRing').style.setProperty('--xp-progress', `${Math.round((xp?.fraction || 0) * 100)}%`);
     el('townXpRing').title = xp ? `Lv ${level}・${exp} EXP，距下一級 ${xp.remaining}` : '經驗值尚未同步';
-    const coins = data.disciplineCoins;
+    const coins = data.disciplineCoins ?? 0; // a new person has none yet
     count('townCoins', Number.isSafeInteger(coins) && coins >= 0 ? coins : '—');
   }
 
@@ -54,8 +54,8 @@
     const result = core.streak(receipts, new Date(), capped);
     count('townStreak', `${result.count}${result.lowerBound ? '+' : ''}`);
     el('townStreak').title = result.lowerBound
-      ? '依最近 90 筆雲端活動確認計算，實際連續日可能更多'
-      : '依雲端活動確認計算的連續日';
+      ? '依最近 90 筆活動計算，實際連續日可能更多'
+      : '連續完成活動的天數';
   }
 
   function setBuildings(buildings) {

@@ -47,6 +47,15 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the device notebook opens the pairing guide', (tester) async {
+    await pumpRoom(tester, const DeviceBenchPage());
+    await tester.tap(find.byKey(const ValueKey('scene-object-notebook')));
+    await tester.pumpAndSettle();
+    expect(find.text('裝置筆記本'), findsOneWidget);
+    expect(find.text('前往裝置連線'), findsOneWidget);
+    expect(find.text('連線狀態'), findsNothing);
+  });
+
   for (final MapEntry(key: title, value: (page, labels)) in rooms.entries) {
     testWidgets(
       '$title is a room whose objects are labelled buttons at 360px',

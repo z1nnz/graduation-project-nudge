@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
+import 'package:firebase_core/firebase_core.dart' show Firebase;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -191,6 +192,7 @@ class AppState extends ChangeNotifier {
   }
 
   bool _isGuestMode = false;
+  Future<void>? _accountCacheCleanup;
   bool? _pushInstallationConfigured;
   String? _pendingPushNotificationRoute;
   bool get isGuestMode => _isGuestMode;
@@ -254,9 +256,15 @@ class AppState extends ChangeNotifier {
   bool _groupChallengeProgressSyncQueued = false;
   String? _activePersonalFocusCorrelationId;
   String? _cloudConfirmedPersonalFocusCorrelationId;
+  final Set<Object> _personalFocusPages = {};
+  bool get hasPersonalFocusPage => _personalFocusPages.isNotEmpty;
+  void registerPersonalFocusPage(Object page) => _personalFocusPages.add(page);
+  void unregisterPersonalFocusPage(Object page) =>
+      _personalFocusPages.remove(page);
   List<StudyRoomData> _discoverableStudyRooms = [];
   final Map<String, RoomActivitySession> _roomActivitySessions = {};
   final Map<String, String> _roomActiveSessionIds = {};
+  final Map<(String, String), Future<RoomActivitySession>> _roomStarts = {};
   List<Map<String, dynamic>> _canonicalActivitySessionDocuments = [];
   final Map<String, RoomResonancePreference> _roomResonancePreferences = {};
   final Map<String, List<RoomResonanceSignal>> _roomResonanceSignals = {};
@@ -288,7 +296,18 @@ class AppState extends ChangeNotifier {
     final outbox = activityLedgerOutbox ?? _activityLedgerOutbox;
     final resolveActorUserId =
         currentActorUserId ??
-        () => fb_auth.FirebaseAuth.instance.currentUser?.uid;
+        () {
+          try {
+            final userId = fb_auth.FirebaseAuth.instance.currentUser?.uid;
+            if (userId == null) {
+              throw const DeviceAssignmentException('請先登入帳號，才能驗證裝置指派。');
+            }
+            return userId;
+          } on FirebaseException catch (error) {
+            if (error.code != 'no-app') rethrow;
+            throw const DeviceAssignmentException('雲端服務尚未就緒，請重新開啟 App 後再試。');
+          }
+        };
     return NudgeDeviceRuntime(
       transport: transport ?? AndroidNudgeBleTransport.platform(),
       assignmentRepository:
@@ -316,6 +335,7 @@ class AppState extends ChangeNotifier {
       fb_auth.FirebaseAuth.instance.authStateChanges().listen((
         fb_auth.User? user,
       ) async {
+        final cleanup = _isolateAccountChange(user?.uid);
         _activityFeedbackSubscription?.cancel();
         _activityFeedbackSubscription = null;
         final feedbackAuthGeneration = _activityFeedback.begin(user?.uid);
@@ -328,6 +348,8 @@ class AppState extends ChangeNotifier {
         _confirmedBadgeSubscription = null;
         _confirmedBadges.begin(user?.uid);
         notifyListeners();
+        await cleanup;
+        if (!_activityFeedback.isCurrent(feedbackAuthGeneration)) return;
         if (user != null) {
           _isGuestMode = false;
           await _syncProfileFromFirebaseUser(user);
@@ -658,13 +680,7 @@ class AppState extends ChangeNotifier {
                   _backgroundThemeSetting = bt;
                 }
               }
-              if (data['focusSeconds'] != null) {
-                final cloudFocusSeconds =
-                    (data['focusSeconds'] as num?)?.toInt() ?? 0;
-                if (cloudFocusSeconds > _focusSeconds) {
-                  _focusSeconds = cloudFocusSeconds;
-                }
-              }
+              _mergeCloudFocusForToday(data);
               _syncTaskRewards();
               checkWeeklyPlanetSettlement();
               notifyListeners();
@@ -2002,10 +2018,13 @@ class AppState extends ChangeNotifier {
 
   Future<void> _syncProfileFromFirebaseUser(fb_auth.User user) async {
     try {
+      await _isolateAccountChange(user.uid);
+      if (fb_auth.FirebaseAuth.instance.currentUser?.uid != user.uid) return;
       final docRef = FirebaseFirestore.instance
           .collection('users')
           .doc(user.uid);
       final docSnap = await docRef.get();
+      if (fb_auth.FirebaseAuth.instance.currentUser?.uid != user.uid) return;
 
       if (docSnap.exists) {
         final data = docSnap.data()!;
@@ -2037,6 +2056,8 @@ class AppState extends ChangeNotifier {
         _myNudgeId = _currentUser!.username;
         await syncDataToFirestore();
       }
+      if (_currentUser?.id != user.uid) return;
+      await _saveCurrentUser();
       notifyListeners();
     } catch (e) {
       debugPrint('Error syncing user profile from Firebase: $e');
@@ -2126,6 +2147,7 @@ class AppState extends ChangeNotifier {
         'lastSettledWeekMonday': _lastSettledWeekMonday,
         'focusSeconds':
             _focusSeconds, // ← synced for web dashboard real-time stats
+        'focusDate': _todayKey(),
         'dailySummaries': _dailySummaries.map((s) => s.toJson()).toList(),
         'unlockedBadgeDates': _unlockedBadgeDates,
         'userRole': _userRole,
@@ -2233,15 +2255,7 @@ class AppState extends ChangeNotifier {
             _backgroundThemeSetting = bt;
           }
         }
-        // Restore today's focus seconds
-        if (data['focusSeconds'] != null) {
-          final cloudFocusSeconds =
-              (data['focusSeconds'] as num?)?.toInt() ?? 0;
-          // Only restore if cloud data is more recent (higher value) — avoids overwriting fresh session
-          if (cloudFocusSeconds > _focusSeconds) {
-            _focusSeconds = cloudFocusSeconds;
-          }
-        }
+        _mergeCloudFocusForToday(data);
         _syncTaskRewards();
         await checkWeeklyPlanetSettlement();
         notifyListeners();
@@ -2290,53 +2304,8 @@ class AppState extends ChangeNotifier {
     ),
   ];
 
-  final List<Map<String, dynamic>> _defaultTasks = [
-    {
-      'title': '完成 2 小時讀書',
-      'done': false,
-      'isDone': false,
-      'category': '讀書',
-      'taskType': 'fixed',
-      'dueDate': null,
-      'priority': '高',
-    },
-    {
-      'title': '步行超過 6000 步',
-      'done': false,
-      'isDone': false,
-      'category': '運動',
-      'taskType': 'fixed',
-      'dueDate': null,
-      'priority': '中',
-    },
-    {
-      'title': '運動 30 分鐘',
-      'done': false,
-      'isDone': false,
-      'category': '運動',
-      'taskType': 'fixed',
-      'dueDate': null,
-      'priority': '中',
-    },
-    {
-      'title': '晚上 11:30 前睡覺',
-      'done': false,
-      'isDone': false,
-      'category': '睡眠',
-      'taskType': 'fixed',
-      'dueDate': null,
-      'priority': '高',
-    },
-    {
-      'title': '準備期中報告',
-      'done': false,
-      'isDone': false,
-      'category': '讀書',
-      'taskType': 'deadline',
-      'dueDate': null,
-      'priority': '高',
-    },
-  ];
+  // New accounts start empty; onboarding adds the three starter tasks.
+  final List<Map<String, dynamic>> _defaultTasks = [];
 
   static const String _themeModeKey = 'theme_mode_setting';
   static const String _iconColorKey = 'icon_color_setting';
@@ -3146,7 +3115,7 @@ class AppState extends ChangeNotifier {
     if (task.taskType != TaskType.deadline) return true;
     if (task.dueDate == null) return false;
 
-    final now = DateTime.now();
+    final now = _logicalNow();
     final today = DateTime(now.year, now.month, now.day);
     final due = DateTime(
       task.dueDate!.year,
@@ -3170,7 +3139,7 @@ class AppState extends ChangeNotifier {
       return '已到驗收日，完成可獲得 +$availableReward 自律幣（本月剩 $monthlyRemaining）';
     }
 
-    final now = DateTime.now();
+    final now = _logicalNow();
     final today = DateTime(now.year, now.month, now.day);
     final due = DateTime(
       task.dueDate!.year,
@@ -3325,7 +3294,7 @@ class AppState extends ChangeNotifier {
         if (task.taskType != TaskType.deadline || task.dueDate == null) {
           return false;
         }
-        final now = DateTime.now();
+        final now = _logicalNow();
         final today = DateTime(now.year, now.month, now.day);
         final due = DateTime(
           task.dueDate!.year,
@@ -4088,7 +4057,7 @@ class AppState extends ChangeNotifier {
     final dueDate = _readTaskDueDate(task);
     if (dueDate == null) return false;
 
-    final now = DateTime.now();
+    final now = _logicalNow();
     final today = DateTime(now.year, now.month, now.day);
     final due = DateTime(dueDate.year, dueDate.month, dueDate.day);
     return !today.isBefore(due);
@@ -4279,6 +4248,17 @@ class AppState extends ChangeNotifier {
 
   Future<void> loadAllLocalData() async {
     try {
+      await _accountCacheCleanup;
+      final initialPrefs = await SharedPreferences.getInstance();
+      final cachedUser = initialPrefs.getString(_currentUserKey);
+      if (cachedUser != null &&
+          cachedUser.isNotEmpty &&
+          Firebase.apps.isNotEmpty) {
+        final cachedId = (jsonDecode(cachedUser) as Map)['id'];
+        if (cachedId != fb_auth.FirebaseAuth.instance.currentUser?.uid) {
+          await _clearCachedAccountFields();
+        }
+      }
       final data = await LocalStorageService.loadAppData(
         defaultTasks: _defaultTasks,
       );
@@ -4550,10 +4530,20 @@ class AppState extends ChangeNotifier {
     await syncDataToFirestore();
   }
 
+  void _mergeCloudFocusForToday(Map<String, dynamic> data) {
+    final day = _todayKey();
+    if (data['focusDate'] != day) return;
+    _checkDailyResetSync();
+    _focusSeconds = math.max(
+      _focusSeconds,
+      (data['focusSeconds'] as num?)?.toInt() ?? 0,
+    );
+  }
+
   Future<void> _saveTasks() async {
-    await LocalStorageService.saveTasks(_tasks);
     final user = _currentUser;
-    if (user == null) return;
+    await LocalStorageService.saveTasks(_tasks);
+    if (user == null || _currentUser?.id != user.id) return;
     try {
       await FirebaseFirestore.instance.collection('users').doc(user.id).update({
         'tasks': _tasks,
@@ -5134,6 +5124,7 @@ class AppState extends ChangeNotifier {
   }
 
   void _handlePushNotificationRoute(String route) {
+    if (_currentUser == null) return;
     _pendingPushNotificationRoute = route;
     notifyListeners();
   }
@@ -5562,7 +5553,7 @@ class AppState extends ChangeNotifier {
   }
 
   String _todayKey() {
-    return _formatDate(DateTime.now().subtract(const Duration(hours: 5)));
+    return TaskActivityEvidenceFactory.activityDateKeyFor(DateTime.now());
   }
 
   DateTime getMonday5AMOfThisWeek(DateTime time) {
@@ -5640,50 +5631,41 @@ class AppState extends ChangeNotifier {
     return list;
   }
 
-  Future<void> checkWeeklyPlanetSettlement() async {
-    final now = DateTime.now();
-    final currentMonday5AM = getMonday5AMOfThisWeek(now);
-
-    // The target completed settlement Monday is the last Monday 5:00 AM before now
-    final targetSettlementMonday = now.isBefore(currentMonday5AM)
-        ? currentMonday5AM.subtract(const Duration(days: 7))
-        : currentMonday5AM;
-
-    DateTime nextWeekStartMonday;
-    if (_lastSettledWeekMonday == null || _lastSettledWeekMonday!.isEmpty) {
-      if (_dailySummaries.isNotEmpty) {
-        final sortedSummaries = List<DailySummary>.from(_dailySummaries)
-          ..sort((a, b) => a.date.compareTo(b.date));
-        final firstDate = DateTime.tryParse(sortedSummaries.first.date) ?? now;
-        nextWeekStartMonday = getMonday5AMOfThisWeek(firstDate);
-      } else {
-        nextWeekStartMonday = getMonday5AMOfThisWeek(
-          now,
-        ).subtract(const Duration(days: 7));
-      }
-    } else {
-      final lastSettled = DateTime.tryParse(_lastSettledWeekMonday!);
-      if (lastSettled == null) {
-        nextWeekStartMonday = getMonday5AMOfThisWeek(
-          now,
-        ).subtract(const Duration(days: 7));
-      } else {
-        nextWeekStartMonday = lastSettled.add(const Duration(days: 7));
-      }
-    }
+  Future<void> checkWeeklyPlanetSettlement({DateTime? now}) async {
+    const week = Duration(days: 7);
+    DateTime? parseDay(String? key) => key == null || key.isEmpty
+        ? null
+        : DateTime.tryParse('${key}T00:00:00Z');
+    DateTime monday(DateTime day) =>
+        day.subtract(Duration(days: day.weekday - DateTime.monday));
+    final day = TaskActivityEvidenceFactory.activityDateKeyFor(
+      now ?? DateTime.now(),
+    );
+    final targetSettlementMonday = monday(parseDay(day)!).subtract(week);
+    final lastSettled = parseDay(_lastSettledWeekMonday);
+    final summaryDays = _dailySummaries.map((summary) => summary.date).toList()
+      ..sort();
+    final firstDay = summaryDays.isEmpty ? null : parseDay(summaryDays.first);
+    // Older clients could mark the open week without awarding it. Recheck it
+    // after the cutoff while preserving any planet that was already awarded.
+    var nextWeekStartMonday = lastSettled == null
+        ? (firstDay == null ? targetSettlementMonday : monday(firstDay))
+        : lastSettled == targetSettlementMonday && !_weeklyPlanetEarned
+        ? lastSettled
+        : lastSettled.add(week);
 
     bool changed = false;
     while (nextWeekStartMonday.isBefore(targetSettlementMonday) ||
         nextWeekStartMonday.isAtSameMomentAs(targetSettlementMonday)) {
       final rate = calculateWeeklyTaskCompletionRate(nextWeekStartMonday);
+      if (nextWeekStartMonday == lastSettled && rate < 70.0) break;
       if (rate >= 70.0) {
         final planetsPool = ["綠洲星球", "熔岩星球", "冰雪星球", "沙漠星球", "水晶星球", "暗物質星球"];
         final available = planetsPool
             .where((p) => !_unlockedPlanets.contains(p))
             .toList();
         if (available.isNotEmpty) {
-          final randomPlanet = (available..shuffle()).first;
-          _unlockedPlanets.add(randomPlanet);
+          _unlockedPlanets.add(available.first);
         }
         _planetCount = _unlockedPlanets.length - 1;
         _weeklyPlanetEarned = true;
@@ -5693,7 +5675,7 @@ class AppState extends ChangeNotifier {
       _lastSettledWeekMonday = _formatDate(nextWeekStartMonday);
       changed = true;
 
-      nextWeekStartMonday = nextWeekStartMonday.add(const Duration(days: 7));
+      nextWeekStartMonday = nextWeekStartMonday.add(week);
     }
 
     if (changed) {
@@ -5701,9 +5683,9 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  /// Local time shifted so the logical day rolls over at 05:00, matching
-  /// [_todayKey] and the per-day coin ledger keys.
-  DateTime _logicalNow() => DateTime.now().subtract(const Duration(hours: 5));
+  /// Taipei time shifted so the logical day rolls over at 05:00 (UTC+8 - 5h),
+  /// matching [_todayKey] on phones in any time zone. Use only its date fields.
+  DateTime _logicalNow() => DateTime.now().toUtc().add(const Duration(hours: 3));
 
   int _localIdSequence = 0;
 
@@ -5816,7 +5798,14 @@ class AppState extends ChangeNotifier {
   }
 
   DateTime _nextDailyResetBoundary(DateTime now) {
-    final todayAtFive = DateTime(now.year, now.month, now.day, 5);
+    const offset = Duration(hours: 8);
+    final taipei = now.toUtc().add(offset);
+    final todayAtFive = DateTime.utc(
+      taipei.year,
+      taipei.month,
+      taipei.day,
+      5,
+    ).subtract(offset);
     if (now.isBefore(todayAtFive)) return todayAtFive;
     return todayAtFive.add(const Duration(days: 1));
   }
@@ -6388,6 +6377,7 @@ class AppState extends ChangeNotifier {
     if (userId != null) {
       await _pushNotificationService.revokeForUser(userId);
     }
+    await _isolateAccountChange(null);
     try {
       await fb_auth.FirebaseAuth.instance.signOut();
     } catch (e) {
@@ -6399,6 +6389,111 @@ class AppState extends ChangeNotifier {
     _homeDecor = Map<String, int>.of(HomeDecorCatalog.defaultArrangement);
     notifyListeners();
     await _saveCurrentUser();
+  }
+
+  Future<void> _isolateAccountChange(String? nextUserId) async {
+    final current = _currentUser?.id;
+    if (current == null || current == nextUserId) {
+      await _accountCacheCleanup;
+      return;
+    }
+    _cancelFirestoreListeners();
+    _pushNotificationService.clearSignedInUser();
+    _pushInstallationConfigured = null;
+    _pendingPushNotificationRoute = null;
+    _currentUser = null;
+    _profileNickname = '老闆';
+    _profileSignature = '今天也在穩定前進';
+    _profileTitleBadgeKey = '';
+    _myNudgeId = '';
+    _avatarProfile = AvatarProfile.initial();
+    _tasks = [];
+    _dailySummaries = [];
+    _focusSeconds = _steps = _exerciseMinutes = 0;
+    _sleepHours = 0;
+    _isHealthConnected = false;
+    _lastResetDateInMemory = _todayKey();
+    _disciplineCoins = _planetCount = 0;
+    _unlockedPlanets = ['新手星球'];
+    _weeklyPlanetEarned = false;
+    _lastSettledWeekMonday = null;
+    _rewardedTaskKeys.clear();
+    _dailyCoinEarned.clear();
+    _monthlyDeadlineCoinEarned.clear();
+    _unlockedAvatarItemKeys = {};
+    _avatarExperienceLedger = {};
+    _homeDecor = Map<String, int>.of(HomeDecorCatalog.defaultArrangement);
+    _studyRooms = [];
+    _socialFriends = [];
+    _friendRequests = [];
+    _incomingRequestsList = [];
+    _outgoingRequestsList = [];
+    _incomingGuardianRequests = [];
+    _outgoingGuardianRequests = [];
+    _incomingGroupRequests = [];
+    _socialEncouragementRecords = [];
+    _unlockedBadgeDates = {};
+    _seenUnlockedBadgeKeys = {};
+    _webToolsState = _webToolsCollection = null;
+    _userRole = 'personal';
+    _groupId = _groupName = null;
+    _hasAcceptedPrivacyPolicy = false;
+    _privacyAcceptedAt = null;
+    _activePersonalFocusCorrelationId =
+        _cloudConfirmedPersonalFocusCorrelationId = null;
+    final cleanup = _clearCachedAccountFields();
+    _accountCacheCleanup = cleanup;
+    notifyListeners();
+    try {
+      await cleanup;
+    } finally {
+      if (identical(_accountCacheCleanup, cleanup)) _accountCacheCleanup = null;
+    }
+  }
+
+  Future<void> _clearCachedAccountFields() async {
+    final prefs = await SharedPreferences.getInstance();
+    await Future.wait([
+      for (final key in [
+        LocalStorageService.tasksKey,
+        LocalStorageService.focusMinutesKey,
+        LocalStorageService.sleepHoursKey,
+        LocalStorageService.stepsKey,
+        LocalStorageService.exerciseMinutesKey,
+        LocalStorageService.isHealthConnectedKey,
+        LocalStorageService.dailySummariesKey,
+        _focusSecondsKey,
+        _studyRoomsKey,
+        _profileNicknameKey,
+        _profileSignatureKey,
+        _profileTitleBadgeStorageKey,
+        _avatarProfileKey,
+        _socialFriendsKey,
+        _friendRequestsKey,
+        _myNudgeIdKey,
+        _currentUserKey,
+        _privacyConsentKey,
+        _privacyConsentAtKey,
+        _seenUnlockedBadgesKey,
+        _unlockedBadgesKey,
+        _socialEncouragementRecordsKey,
+        _lastDailyResetDateKey,
+        _disciplineCoinsKey,
+        _planetCountKey,
+        _unlockedPlanetsKey,
+        _weeklyPlanetEarnedKey,
+        _lastSettledWeekMondayKey,
+        _rewardedTaskKeysKey,
+        _dailyCoinEarnedKey,
+        _monthlyDeadlineCoinEarnedKey,
+        _unlockedAvatarItemsKey,
+        _avatarExperienceLedgerKey,
+        'user_role_setting',
+        'group_id_setting',
+        'group_name_setting',
+      ])
+        prefs.remove(key),
+    ]);
   }
 
   Future<void> updateAvatarProfile(AvatarProfile profile) async {
@@ -7541,7 +7636,12 @@ class AppState extends ChangeNotifier {
       type: StudyRoomEventType.system,
     );
     if (_currentUser != null) {
-      await _removeCanonicalRoomMember(roomId, memberId, auditEvent: event);
+      await _removeCanonicalRoomMember(
+        roomId,
+        memberId,
+        auditEvent: event,
+        limitRejoin: removedMember.isApproved,
+      );
     }
 
     _studyRooms = _studyRooms.map((room) {
@@ -7668,6 +7768,7 @@ class AppState extends ChangeNotifier {
     String roomId,
     String memberId, {
     StudyRoomEvent? auditEvent,
+    bool limitRejoin = false,
   }) async {
     if (memberId.isEmpty || memberId == _myId) return;
     final firestore = FirebaseFirestore.instance;
@@ -7675,9 +7776,16 @@ class AppState extends ChangeNotifier {
     final batch = firestore.batch();
     batch.update(roomRef, {
       'memberIds': FieldValue.arrayRemove([memberId]),
+      'lastRemovedMemberId': memberId,
       'updatedAt': DateTime.now().toUtc().toIso8601String(),
     });
     batch.delete(roomRef.collection('members').doc(memberId));
+    if (limitRejoin) {
+      batch.set(roomRef.collection('removed').doc(memberId), {
+        'userId': memberId,
+        'removedAt': FieldValue.serverTimestamp(),
+      });
+    }
     if (auditEvent != null) {
       batch.set(
         roomRef.collection('events').doc(auditEvent.id),
@@ -8075,6 +8183,18 @@ class AppState extends ChangeNotifier {
     String joinAnswer = '',
   }) async {
     final now = DateTime.now();
+    final user = _currentUser;
+    final existing = getStudyRoomById(room.id) ?? room;
+    if (existing.members.any(
+      (member) => member.memberId == _myId || member.memberId == 'local_user',
+    )) {
+      return;
+    }
+    if (isApproved &&
+        existing.members.where((member) => member.isApproved).length >=
+            existing.memberLimit) {
+      return;
+    }
     final localMember = StudyMemberData(
       memberId: _myId,
       name: _profileNickname,
@@ -8091,6 +8211,34 @@ class AppState extends ChangeNotifier {
       isApproved: isApproved,
       joinAnswer: joinAnswer,
     );
+
+    if (user != null) {
+      final firestore = FirebaseFirestore.instance;
+      final roomRef = firestore.collection('rooms').doc(room.id);
+      Object? removal;
+      try {
+        removal = (await roomRef.collection('removed').doc(user.id).get())
+            .data()?['removedAt'];
+      } on FirebaseException catch (error) {
+        if (error.code != 'permission-denied') rethrow;
+      }
+      if (removal is Timestamp &&
+          now.isBefore(removal.toDate().add(const Duration(hours: 24)))) {
+        throw StateError('遭房主移出後，24 小時內無法重新加入這個房間');
+      }
+      if (_currentUser?.id != user.id) return;
+      final batch = firestore.batch();
+      batch.update(roomRef, {
+        'memberIds': FieldValue.arrayUnion([user.id]),
+        'updatedAt': now.toUtc().toIso8601String(),
+      });
+      batch.set(
+        roomRef.collection('members').doc(user.id),
+        _roomMemberProjection(room, localMember, user.id),
+      );
+      await batch.commit();
+      if (_currentUser?.id != user.id) return;
+    }
 
     var changed = false;
     _studyRooms = _studyRooms.map((existingRoom) {
@@ -8159,30 +8307,6 @@ class AppState extends ChangeNotifier {
     _syncAutoTrackedTasks();
     _syncTaskRewards();
     notifyListeners();
-    final joinedRoom = getStudyRoomById(room.id);
-    final user = _currentUser;
-    if (joinedRoom != null && user != null) {
-      final member = joinedRoom.members.firstWhere(
-        (item) => item.memberId == user.id || item.memberId == 'local_user',
-      );
-      final firestore = FirebaseFirestore.instance;
-      final roomRef = firestore.collection('rooms').doc(room.id);
-      final batch = firestore.batch();
-      batch.update(roomRef, {
-        'memberIds': FieldValue.arrayUnion([user.id]),
-        'updatedAt': DateTime.now().toUtc().toIso8601String(),
-      });
-      batch.set(
-        roomRef.collection('members').doc(user.id),
-        _roomMemberProjection(joinedRoom, member, user.id),
-      );
-      try {
-        await batch.commit();
-      } catch (error) {
-        debugPrint('Failed to join canonical room: $error');
-        rethrow;
-      }
-    }
     await _saveStudyRooms();
     await _saveTasks();
   }
@@ -8389,6 +8513,25 @@ class AppState extends ChangeNotifier {
     required String roomId,
     double? targetValue,
     RoomActivitySource source = RoomActivitySource.app,
+  }) {
+    final key = (_myId, roomId);
+    return _roomStarts.putIfAbsent(key, () async {
+      try {
+        return await _startRoomActivitySession(
+          roomId: roomId,
+          targetValue: targetValue,
+          source: source,
+        );
+      } finally {
+        _roomStarts.remove(key);
+      }
+    });
+  }
+
+  Future<RoomActivitySession> _startRoomActivitySession({
+    required String roomId,
+    double? targetValue,
+    RoomActivitySource source = RoomActivitySource.app,
   }) async {
     final room = getStudyRoomById(roomId);
     if (room == null) throw StateError('Room not found');
@@ -8428,6 +8571,7 @@ class AppState extends ChangeNotifier {
         session: session,
       );
     }
+    if (_myId != actorId) throw StateError('帳號已切換');
     _roomActivitySessions[RoomActivitySessionLedgerProjection.key(
           room.id,
           session.sessionId,
@@ -9222,7 +9366,24 @@ ${summaryBuf.toString()}
       final docRef = FirebaseFirestore.instance
           .collection('users')
           .doc(user.id);
-      final link = _familyLink;
+      var link = _familyLink;
+      if (link == null) {
+        final links = await FirebaseFirestore.instance
+            .collection('family_links')
+            .where('participantIds', arrayContains: user.id)
+            .get();
+        final active = links.docs
+            .where((doc) => doc.data()['status'] == 'active')
+            .toList();
+        if (active.length > 1) throw StateError('請先選擇要解除的家人連結');
+        if (active.length == 1) {
+          link = FamilyLinkContract.fromMap(
+            active.single.id,
+            active.single.data(),
+          );
+        }
+      }
+      if (_currentUser?.id != user.id) return;
       if (link != null) {
         final batch = FirebaseFirestore.instance.batch();
         final now = DateTime.now().toUtc().toIso8601String();
@@ -9235,12 +9396,20 @@ ${summaryBuf.toString()}
             'updatedAt': now,
           },
         );
-        batch.update(
-          FirebaseFirestore.instance
-              .collection('guardian_requests')
-              .doc(link.id),
-          {'status': 'ended', 'updatedAt': now},
-        );
+        final requestRef = FirebaseFirestore.instance
+            .collection('guardian_requests')
+            .doc(link.id);
+        DocumentSnapshot<Map<String, dynamic>>? request;
+        try {
+          request = await requestRef.get();
+        } on FirebaseException catch (error) {
+          if (error.code != 'permission-denied' && error.code != 'not-found') {
+            rethrow;
+          }
+        }
+        if (request?.data()?['status'] == 'accepted') {
+          batch.update(requestRef, {'status': 'ended', 'updatedAt': now});
+        }
         for (final participantId in link.participantIds) {
           final membership = RelationshipMembership.fromFamilyLink(
             link: link,
@@ -9271,24 +9440,36 @@ ${summaryBuf.toString()}
         'webToolsState.guardianInviteStatus': FieldValue.delete(),
       });
 
-      // Clean up any pending/accepted requests in the collection
+      // Cancel outgoing invitations and decline incoming ones using the
+      // participant's permitted transition.
       final reqs1 = await FirebaseFirestore.instance
           .collection('guardian_requests')
           .where('senderId', isEqualTo: user.id)
           .get();
       for (final doc in reqs1.docs) {
-        await doc.reference.delete();
+        if (doc.data()['status'] == 'pending') {
+          await doc.reference.update({
+            'status': 'cancelled',
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+        }
       }
       final reqs2 = await FirebaseFirestore.instance
           .collection('guardian_requests')
           .where('receiverId', isEqualTo: user.id)
           .get();
       for (final doc in reqs2.docs) {
-        await doc.reference.delete();
+        if (doc.data()['status'] == 'pending') {
+          await doc.reference.update({
+            'status': 'declined',
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+        }
       }
       notifyListeners();
     } catch (e) {
       debugPrint('Failed to remove guardian: $e');
+      rethrow;
     }
   }
 
@@ -9974,32 +10155,17 @@ ${historyBuffer.toString()}
           groupSnapshot.data()?['status'] != 'active') {
         return;
       }
-      final memberIds = List<String>.from(
-        groupSnapshot.data()?['memberIds'] as List? ?? const [],
-      );
       final group = GroupContract.fromMap(
         groupSnapshot.id,
         groupSnapshot.data()!,
       );
+      if (!group.memberIds.contains(userId)) return;
+
       final membership = RelationshipMembership.fromGroup(
-        group: group.memberIds.contains(userId)
-            ? group
-            : GroupContract(
-                id: group.id,
-                name: group.name,
-                ownerId: group.ownerId,
-                memberIds: {...group.memberIds, userId},
-                status: group.status,
-              ),
+        group: group,
         userId: userId,
       );
       final batch = FirebaseFirestore.instance.batch();
-      if (!memberIds.contains(userId)) {
-        batch.update(groupRef, {
-          'memberIds': FieldValue.arrayUnion([userId]),
-          'updatedAt': FieldValue.serverTimestamp(),
-        });
-      }
       batch.set(
         FirebaseFirestore.instance
             .collection('relationship_memberships')
@@ -10070,6 +10236,16 @@ ${historyBuffer.toString()}
 
     final firestore = FirebaseFirestore.instance;
     final groupRef = firestore.collection('groups').doc(normalizedId);
+    final invitations = firestore.collection('group_requests');
+    final pending = requestId == null
+        ? await invitations
+              .where('receiverId', isEqualTo: user.id)
+              .where('groupId', isEqualTo: normalizedId)
+              .where('status', isEqualTo: 'pending')
+              .limit(1)
+              .get()
+        : null;
+    final inviteId = requestId ?? pending?.docs.firstOrNull?.id;
     late String remoteGroupName;
     await firestore.runTransaction((transaction) async {
       final groupSnapshot = await transaction.get(groupRef);
@@ -10080,14 +10256,24 @@ ${historyBuffer.toString()}
       if (remoteGroupName.isEmpty) throw StateError('團體資料不完整');
       final ownerId = (data['ownerId'] as String?)?.trim() ?? '';
       if (ownerId.isEmpty) throw StateError('團體管理者資料不完整');
+      final memberIds = List<String>.from(
+        data['memberIds'] as List? ?? const [],
+      );
+      if (memberIds.contains(user.id)) return;
+      if (inviteId == null) throw StateError('請先請團體管理者邀請你');
+      final inviteRef = invitations.doc(inviteId);
+      final invite = (await transaction.get(inviteRef)).data();
+      if (invite?['status'] != 'pending' ||
+          invite?['groupId'] != normalizedId ||
+          invite?['senderId'] != ownerId ||
+          invite?['receiverId'] != user.id) {
+        throw StateError('這則團體邀請已失效');
+      }
       final joinedGroup = GroupContract(
         id: normalizedId,
         name: remoteGroupName,
         ownerId: ownerId,
-        memberIds: {
-          ...List<String>.from(data['memberIds'] as List? ?? const []),
-          user.id,
-        },
+        memberIds: {...memberIds, user.id},
         status: GroupStatus.active,
       );
       final membership = RelationshipMembership.fromGroup(
@@ -10096,6 +10282,13 @@ ${historyBuffer.toString()}
       );
       transaction.update(groupRef, {
         'memberIds': FieldValue.arrayUnion([user.id]),
+        'lastMembershipChange': {
+          'type': 'member_joined',
+          'memberId': user.id,
+          'requestId': inviteId,
+          'by': user.id,
+          'at': DateTime.now().toUtc().toIso8601String(),
+        },
         'updatedAt': FieldValue.serverTimestamp(),
       });
       transaction.set(
@@ -10103,14 +10296,13 @@ ${historyBuffer.toString()}
         membership.toFirestoreMap(now: DateTime.now()),
         SetOptions(merge: true),
       );
-      if (requestId != null) {
-        transaction.update(
-          firestore.collection('group_requests').doc(requestId),
-          {'status': 'accepted', 'updatedAt': FieldValue.serverTimestamp()},
-        );
-      }
+      transaction.update(inviteRef, {
+        'status': 'accepted',
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
     });
 
+    if (_currentUser?.id != user.id) return;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(
       _relationshipSelectionKey('group', user.id),

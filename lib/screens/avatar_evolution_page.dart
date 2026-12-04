@@ -170,7 +170,6 @@ class _EvolutionHeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final primaryText = AppUI.textPrimaryOf(context);
     final currentStage = AvatarCatalog.stageForIndex(
       appState.avatarProfile.faceShapeIndex,
     );
@@ -270,7 +269,7 @@ class _EvolutionHeroCard extends StatelessWidget {
                   ? '進化完成：你已經解鎖所有階段。'
                   : '下一階段：${nextStage!.name}，需要 Lv.${nextStage!.requiredLevel} / ${nextStage!.requiredExperience} EXP。',
               style: TextStyle(
-                color: AppUI.isDark(context) ? Colors.white : primaryText,
+                color: Colors.white,
                 fontSize: 13,
                 height: 1.45,
                 fontWeight: FontWeight.w800,

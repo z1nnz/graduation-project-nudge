@@ -14,10 +14,10 @@
     if(badge.unlocked&&current?.profileTitleBadgeKey===badge.key)equip.textContent='目前使用的稱號';dialog.append(equip,button('關閉',close));dialog.showModal();dialog.querySelector('button:not([disabled])')?.focus();
   }
   async function equipTitle(badge,btn){
-    if(!ctx?.user||!core.canEquip(current,badge.key))return;const own=++command,scope=ctx;btn.disabled=true;say('稱號雲端確認中。');
+    if(!ctx?.user||!core.canEquip(current,badge.key))return;const own=++command,scope=ctx;btn.disabled=true;say('正在換上稱號…');
     try{const ref=scope.db.collection('users').doc(scope.user.uid),pub=scope.db.collection('public_profiles').doc(scope.user.uid);
       await scope.db.runTransaction(async tx=>{const [u,p]=await Promise.all([tx.get(ref),tx.get(pub)]);if(!scope.alive()||!u.exists||!core.canEquip(u.data(),badge.key))throw Error('Badge unavailable');const update={profileTitleBadgeKey:badge.key,updatedAt:new Date().toISOString()};tx.update(ref,update);if(p.exists)tx.update(pub,update);});
-      if(!scope.alive()||own!==command)return;say('稱號已由雲端確認，沿用 App 的稱號欄位。');if(dialog.open)close();
+      if(!scope.alive()||own!==command)return;say('稱號換好了，手機 App 也會一起更新。');if(dialog.open)close();
     }catch(_){if(!scope.alive()||own!==command)return;say('稱號尚未更新；請檢查連線或徽章狀態後重試。');btn.disabled=false;}
   }
   function paint(data){
@@ -28,12 +28,12 @@
   }
   function load(){
     clear();if(!ctx?.user){signedOut(host);return;}const scope=ctx;
-    say('雲端確認中；尚未顯示解鎖結果。');
+    say('正在讀取你的徽章…');
     off=scope.db.collection('users').doc(scope.user.uid).onSnapshot({includeMetadataChanges:true},snap=>{
       if(!scope.alive())return;
-      try{confirmed(snap);if(!snap.exists)throw Error('Missing profile');paint(snap.data());say('已讀取本人雲端徽章紀錄。分櫃是展示分類，不新增解鎖或獎勵。');}
-      catch(_){++command;current=null;host.replaceChildren();if(dialog.open)close();say('雲端確認中；已清除未確認的解鎖結果。');}
-    },()=>{if(!scope.alive())return;current=null;host.replaceChildren(button('重試讀取',load));if(dialog.open)close();say('無法讀取本人徽章，請重試。');});
+      try{confirmed(snap);if(!snap.exists)throw Error('Missing profile');paint(snap.data());say('這些是你的徽章。點一枚看它是怎麼拿到的。');}
+      catch(_){++command;current=null;host.replaceChildren();if(dialog.open)close();say('正在讀取你的徽章…');}
+    },()=>{if(!scope.alive())return;current=null;host.replaceChildren(button('重試讀取',load));if(dialog.open)close();say('讀不到你的徽章，請再試一次。');});
   }
   document.getElementById('achievementReload').addEventListener('click',load);
   connect(c=>{ctx=c;load();return clear;});

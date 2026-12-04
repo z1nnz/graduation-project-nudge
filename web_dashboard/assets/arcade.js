@@ -93,7 +93,7 @@
   // ---------- ticket chip and hall ----------
   function ticketText() {
     if (!state.uid) return { cls: 'is-alert', text: '登入後就能玩' };
-    if (!state.loaded && !state.failed) return { cls: 'is-wait', text: '雲端確認中…' };
+    if (!state.loaded && !state.failed) return { cls: 'is-wait', text: '讀取中…' };
     if (core.validSession(state.session)) return { cls: 'is-ok', text: `這局剩 ${core.formatClock(state.session.remainingMs)}` };
     const list = tickets();
     const free = list.filter(t => t.free).length, bonus = list.length - free;
@@ -107,8 +107,8 @@
     chip.textContent = t.text;
     const status = els('arcadeStatus');
     if (!state.uid) status.textContent = '請先登入。每天有 3 次免費遊玩，專注 25 分鐘以上還能多拿獎勵券。';
-    else if (!state.loaded) status.textContent = '雲端確認中：正在讀取你最近的專注紀錄…';
-    else if (state.failed) status.textContent = '暫時讀不到雲端紀錄，請確認網路後重新整理。';
+    else if (!state.loaded) status.textContent = '正在讀取你最近的專注紀錄…';
+    else if (state.failed) status.textContent = '暫時讀不到紀錄，請確認網路後重新整理。';
     else if (!core.validSession(state.session) && !tickets().length) status.textContent = `${core.NO_TICKET_TEXT}：明天早上 5 點會補滿 3 次；現在完成一次 25 分鐘以上的專注，也能多拿一張獎勵券。`;
     else status.textContent = '點一台機台看看說明和你的最佳紀錄。';
     if (!els('arcadeInfo').hidden && state.infoFor) fillInfo(state.infoFor);
@@ -199,8 +199,8 @@
       desk.textContent = '前往登入';
       desk.href = 'login.html';
     } else if (!state.loaded && !state.failed) {
-      note.textContent = '雲端確認中：正在確認你今天的次數…';
-      start.textContent = '雲端確認中…';
+      note.textContent = '正在確認你今天的次數…';
+      start.textContent = '讀取中…';
       start.disabled = true;
     } else if (core.validSession(state.session)) {
       note.textContent = `這一局還剩 ${core.formatClock(state.session.remainingMs)}，可以換任何一台繼續玩。`;
@@ -212,7 +212,7 @@
         note.textContent = `今天還能玩 ${list.length} 次${list.length > free ? `（含 ${list.length - free} 張專注獎勵券）` : ''}。每次 5 分鐘，暫停時不計時；每天早上 5 點補滿 3 次免費遊玩。`;
         start.textContent = '開始玩';
       } else {
-        note.textContent = `${core.NO_TICKET_TEXT}，明天早上 5 點會補滿。現在去專注 25 分鐘以上，雲端確認後能多拿一張獎勵券。`;
+        note.textContent = `${core.NO_TICKET_TEXT}，明天早上 5 點會補滿。現在去專注 25 分鐘以上，完成後能多拿一張獎勵券。`;
         start.hidden = true;
         desk.hidden = false;
         desk.textContent = '在 App 專注拿獎勵券';

@@ -5,15 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Nudge 通知與邀請中心</title>
     <link rel="stylesheet" href="assets/styles.css?v=17" />
-    <link rel="stylesheet" href="assets/social_scene.css?v=1" />
-    <link rel="stylesheet" href="assets/plaza_scene.css?v=1" />
-    <link rel="stylesheet" href="assets/world_ui.css?v=3&amp;rev=2&amp;flow=6" />
+    <link rel="stylesheet" href="assets/social_scene.css?v=3" />
+    <link rel="stylesheet" href="assets/plaza_scene.css?v=3" />
+    <link rel="stylesheet" href="assets/world_ui.css?v=5&amp;flow=6" />
     <link rel="stylesheet" href="assets/web_push.css?v=1" />
     <link rel="stylesheet" href="assets/post_office_scene.css?v=fb3" />
-    <link rel="stylesheet" href="assets/scene_room.css?v=3&amp;inline=1" />
+    <link rel="stylesheet" href="assets/scene_room.css?v=6&amp;inline=1" />
     <link rel="stylesheet" href="assets/game_panel_content.css?v=2" />
-    <link rel="stylesheet" href="assets/scenes/social_world/living_room.css?v=1" />
-  <link rel="stylesheet" href="assets/section_pages.css?v=10" />
+    <link rel="stylesheet" href="assets/scenes/social_world/living_room.css?v=2" />
+  <link rel="stylesheet" href="assets/section_pages.css?v=13" />
   </head>
   <body class="w-page world-page" data-page="notifications" data-social-facility="plaza" data-living-room="notifications">
     <header class="w-hud"><a data-town-return href="town.html">← 回小鎮</a><h1>通知與邀請中心</h1></header>
@@ -28,7 +28,7 @@
         </section>
         <header class="w-parchment">
           <div>
-            <span class="eyebrow">Notification Center</span>
+            <span class="eyebrow">通知中心</span>
             <h1>通知與邀請中心</h1>
             <p>統一管理所有的帳號連結邀請，包含親屬綁定、團隊加入以及未來的各種社交通知。</p>
           </div>
@@ -59,14 +59,14 @@
 
         <section class="" style="max-width: 800px; margin: 34px auto 0;">
           <div class="scene-panel" style="padding: 30px;">
-            <span class="eyebrow">Cross-device Preferences</span>
+            <span class="eyebrow">手機和網頁共用</span>
             <h2>⏰ App／Web 共用提醒設定</h2>
-            <p style="margin-bottom: 20px; color: var(--muted);">
-              這裡調整的時間與開關會同步到同一帳號的 App。手機目前使用本機排程；遠端 FCM／APNs 推播會在實機配置完成後另外啟用。
+            <p class="notification-preferences-intro">
+              這裡調整的時間與開關會同步到同一帳號的 App。提醒由手機自己依時間跳出。
             </p>
             <div id="notificationPreferencesContainer" data-notification-preferences tabindex="-1">
               <div style="text-align: center; padding: 28px; color: var(--muted);">
-                正在讀取 Cloud 通知設定...
+                正在讀取通知設定…
               </div>
             </div>
           </div>
@@ -74,14 +74,14 @@
 
         <section class="" style="max-width: 800px; margin: 34px auto 0;">
           <div class="scene-panel" style="padding: 30px;">
-            <span class="eyebrow">Cloud Inbox</span>
+            <span class="eyebrow">收件匣</span>
             <h2>🔔 站內通知</h2>
             <p style="margin-bottom: 20px; color: var(--muted);">
-              家庭／團體邀請與處理結果由 Cloud Functions 建立；App 與 Web 讀取同一個收件匣。
+              家庭、團體的邀請和處理結果都在這裡；手機和網頁看到的是同一個收件匣。
             </p>
             <div id="userNotificationsContainer" data-user-notifications>
               <div style="text-align: center; padding: 28px; color: var(--muted);">
-                正在讀取 Cloud 站內通知...
+                正在讀取通知…
               </div>
             </div>
           </div>
@@ -89,7 +89,7 @@
 
         <section class="" style="max-width: 800px; margin: 34px auto 0;">
           <div class="scene-panel" style="padding: 30px;">
-            <span class="eyebrow">Pending Requests</span>
+            <span class="eyebrow">等待處理</span>
             <h2>📬 待處理邀請列表</h2>
             <p style="margin-bottom: 24px; color: var(--muted);">您收到的所有雙向同步邀請（如家長陪伴、團體組織）都會顯示在這裡。您可以在此統一進行同意或拒絕。</p>
             
@@ -103,14 +103,14 @@
         </section>
         <a class="w-btn" href="safety-center.html">安全與管理中心</a>
 </main>
-    <script src="assets/town_routes.js?v=7"></script>
-    <script src="assets/town_return.js?v=2"></script>
+    <script src="assets/town_routes.js?v=11"></script>
+    <script src="assets/town_return.js?v=3"></script>
     <script src="assets/social_scene.js?v=1"></script>
-    <script src="assets/app.js?v=35"></script>
-    <script src="assets/scene_room.js?v=6&amp;inline=1&amp;framing=4"></script>
-    <script src="assets/scenes/social_world/living_room.js?v=1"></script>
-    <script src="assets/scenes/social_world/social_rooms.js?v=1&amp;routes=1"></script>
-    <script src="assets/section_pages.js?v=6"></script>
+    <script src="assets/app.js?v=39"></script>
+    <script src="assets/scene_room.js?v=7&amp;inline=1&amp;framing=4"></script>
+    <script src="assets/scenes/social_world/chosen_character.js?v=1"></script><script src="assets/scenes/social_world/living_room.js?v=2"></script>
+    <script src="assets/scenes/social_world/social_rooms.js?v=3&amp;routes=1"></script>
+    <script src="assets/section_pages.js?v=7"></script>
     <script src="assets/scenes/social_world/living_page.js?v=7"></script>
     <script src="assets/sprite_player.js?v=1"></script>
     <script src="assets/npc_dialog.js?v=1"></script>

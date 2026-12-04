@@ -5,6 +5,8 @@ import '../widgets/living_world/living_scene_banner.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../models/avatar_profile.dart';
 import '../models/friend_request.dart';
@@ -28,6 +30,7 @@ class _AddFriendPageState extends State<AddFriendPage> {
   SocialFriendProfile? _candidate;
   bool _searched = false;
   int _postedInvitations = 0;
+  bool _sending = false;
 
   @override
   void dispose() {
@@ -39,7 +42,7 @@ class _AddFriendPageState extends State<AddFriendPage> {
 
   Future<void> _search(AppState appState) async {
     final query = _idController.text.trim();
-    if (query.isEmpty) return;
+    if (query.isEmpty || _searching) return;
     setState(() {
       _searched = true;
       _searching = true;
@@ -48,27 +51,36 @@ class _AddFriendPageState extends State<AddFriendPage> {
 
     try {
       final candidate = await appState.searchFriendByNudgeId(query);
+      if (!mounted) return;
       setState(() {
         _candidate = candidate;
       });
     } catch (e) {
       debugPrint('Search error: $e');
     } finally {
-      setState(() {
-        _searching = false;
-      });
+      if (mounted) setState(() => _searching = false);
     }
   }
 
   Future<void> _sendRequest(AppState appState) async {
     final candidate = _candidate;
-    if (candidate == null) return;
-    await appState.sendFriendRequest(candidate);
-    if (!mounted) return;
-    setState(() => _postedInvitations++);
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('已送出好友邀請給 ${candidate.name}')));
+    if (candidate == null || _sending) return;
+    _sending = true;
+    try {
+      await appState.sendFriendRequest(candidate);
+      if (!mounted) return;
+      setState(() => _postedInvitations++);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('已送出好友邀請給 ${candidate.name}')));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('邀請送不出去，請稍後再試')));
+    } finally {
+      _sending = false;
+    }
   }
 
   @override
@@ -102,7 +114,7 @@ class _AddFriendPageState extends State<AddFriendPage> {
             spots: const [
               LivingSpot(
                 id: 'mailbox',
-                label: '邀請郵筒',
+                label: '郵筒',
                 rect: Rect.fromLTWH(0.81, 0.26, 0.12, 0.18),
                 tallRect: Rect.fromLTWH(0.74, 0.14, 0.12, 0.1),
                 revealsBelow: true,
@@ -142,19 +154,23 @@ class _AddFriendPageState extends State<AddFriendPage> {
             onSendRequest: () => _sendRequest(appState),
             onScannerTap: () {
               final messenger = ScaffoldMessenger.of(context);
+              var scanned = false;
               Navigator.push(
                 context,
                 MaterialPageRoute(
                   builder: (context) => Scaffold(
-                    appBar: AppBar(title: const Text('掃描好友 QR Code')),
-                    body: MobileScanner(
+                    appBar: AppBar(title: const Text('掃描好友 QR 碼')),
+                    body: FriendQrScanner(
                       onDetect: (capture) {
-                        final List<Barcode> barcodes = capture.barcodes;
-                        if (barcodes.isNotEmpty &&
-                            barcodes.first.rawValue != null) {
-                          final String code = barcodes.first.rawValue!;
-                          Navigator.pop(context, code);
-                        }
+                        if (scanned || !context.mounted) return;
+                        final code = capture.barcodes
+                            .map((barcode) => barcode.rawValue?.trim())
+                            .whereType<String>()
+                            .where((value) => value.isNotEmpty)
+                            .firstOrNull;
+                        if (code == null) return;
+                        scanned = true;
+                        Navigator.pop(context, code);
                       },
                     ),
                   ),
@@ -164,6 +180,7 @@ class _AddFriendPageState extends State<AddFriendPage> {
                   final candidate = await appState.searchFriendFromInvite(
                     result,
                   );
+                  if (!mounted) return;
                   if (candidate != null) {
                     setState(() {
                       _searched = true;
@@ -247,16 +264,12 @@ class _MyFriendCodeCard extends StatelessWidget {
                   ),
                 ),
               ),
-              Container(
-                width: 96,
-                height: 96,
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
+              if (nudgeId.isNotEmpty)
+                QrImageView(
+                  data: nudgeId,
+                  size: 88,
+                  backgroundColor: Colors.white,
                 ),
-                child: CustomPaint(painter: _QrPlaceholderPainter(nudgeId)),
-              ),
             ],
           ),
           const SizedBox(height: 14),
@@ -280,8 +293,19 @@ class _MyFriendCodeCard extends StatelessWidget {
                   icon: Icons.qr_code_2_rounded,
                   label: '出示 QR',
                   onTap: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('目前顯示的是本機 QR 佔位圖')),
+                    if (nudgeId.isEmpty) return;
+                    showDialog<void>(
+                      context: context,
+                      builder: (_) => AlertDialog(
+                        title: const Text('我的好友 QR 碼'),
+                        content: SizedBox.square(
+                          dimension: 220,
+                          child: QrImageView(
+                            data: nudgeId,
+                            backgroundColor: Colors.white,
+                          ),
+                        ),
+                      ),
                     );
                   },
                 ),
@@ -317,6 +341,95 @@ class _HeroActionButton extends StatelessWidget {
       ),
       icon: Icon(icon, size: 18),
       label: Text(label),
+    );
+  }
+}
+
+/// The camera view, with a way back in when the camera cannot be opened.
+class FriendQrScanner extends StatefulWidget {
+  const FriendQrScanner({super.key, required this.onDetect});
+
+  final void Function(BarcodeCapture capture) onDetect;
+
+  @override
+  State<FriendQrScanner> createState() => _FriendQrScannerState();
+}
+
+class _FriendQrScannerState extends State<FriendQrScanner> {
+  int _attempt = 0;
+
+  @override
+  Widget build(BuildContext context) => MobileScanner(
+    key: ValueKey(_attempt),
+    onDetect: widget.onDetect,
+    errorBuilder: (context, error) => CameraProblem(
+      denied: error.errorCode == MobileScannerErrorCode.permissionDenied,
+      onRetry: () => setState(() => _attempt++),
+    ),
+  );
+}
+
+class CameraProblem extends StatelessWidget {
+  const CameraProblem({super.key, required this.denied, required this.onRetry});
+
+  final bool denied;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final openSettings =
+        denied && Theme.of(context).platform == TargetPlatform.iOS;
+    return ColoredBox(
+      color: AppUI.scaffoldBackgroundOf(context),
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.no_photography_outlined,
+                size: 56,
+                color: AppUI.textSecondaryOf(context),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                denied ? '還不能使用相機' : '相機打不開',
+                style: TextStyle(
+                  color: AppUI.textPrimaryOf(context),
+                  fontSize: 20,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                denied
+                    ? '掃描 QR 碼需要相機。請到手機的「設定」找到 Nudge，把「相機」打開，再回來按重試。'
+                    : '請關掉正在使用相機的其他 App，再按重試。',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: AppUI.textSecondaryOf(context),
+                  fontSize: 15,
+                  height: 1.6,
+                ),
+              ),
+              const SizedBox(height: 20),
+              if (openSettings) ...[
+                FilledButton(
+                  onPressed: () => launchUrl(Uri.parse('app-settings:')),
+                  child: const Text('前往設定'),
+                ),
+                const SizedBox(height: 8),
+              ],
+              OutlinedButton(onPressed: onRetry, child: const Text('重試')),
+              TextButton(
+                onPressed: () => Navigator.maybePop(context),
+                child: const Text('改用 ID 加好友'),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -367,13 +480,16 @@ class _SearchByIdCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            '先輸入對方的 Nudge ID。之後接後端時，這裡會改成真正搜尋使用者。',
+            '輸入對方的 Nudge ID，或掃描好友 QR 碼',
             style: TextStyle(color: secondaryText, fontSize: 13, height: 1.4),
           ),
           const SizedBox(height: 14),
           TextField(
             controller: controller,
             textCapitalization: TextCapitalization.characters,
+            textInputAction: TextInputAction.search,
+            // Keeps the search button above the keyboard.
+            scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 110),
             decoration: InputDecoration(
               hintText: '例如 NDG-MINA01',
               prefixIcon: const Icon(Icons.badge_outlined),
@@ -406,6 +522,7 @@ class _SearchByIdCard extends StatelessWidget {
                   label: Text(searching ? '搜尋中...' : '搜尋 ID'),
                   style: FilledButton.styleFrom(
                     backgroundColor: accentColor,
+                    foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 13),
                   ),
                 ),
@@ -420,7 +537,7 @@ class _SearchByIdCard extends StatelessWidget {
           if (candidate != null) ...[
             const SizedBox(height: 14),
             _CandidateCard(candidate: candidate!, onSendRequest: onSendRequest),
-          ] else if (searched) ...[
+          ] else if (searched && !searching) ...[
             const SizedBox(height: 14),
             _EmptyNotice(
               icon: Icons.search_off_rounded,
@@ -508,9 +625,6 @@ class _CandidateCard extends StatelessWidget {
                 name: candidate.name,
                 signature: candidate.signature,
                 todayFocusSeconds: candidate.todayFocusSeconds,
-                score: (35 + (candidate.todayFocusSeconds / 60 / 2))
-                    .clamp(0, 100)
-                    .round(),
                 isStudying: candidate.isStudying,
                 avatarColor: candidate.avatarColor,
                 avatarProfile: candidate.avatarProfile,
@@ -675,7 +789,6 @@ class _RequestTile extends StatelessWidget {
                 name: request.name,
                 signature: request.signature,
                 todayFocusSeconds: 0,
-                score: 35,
                 isStudying: false,
                 avatarColor: accentColor,
                 memberStatus: StudyMemberStatus.offline,
@@ -789,71 +902,5 @@ class _EmptyNotice extends StatelessWidget {
         ),
       ],
     );
-  }
-}
-
-class _QrPlaceholderPainter extends CustomPainter {
-  final String seed;
-
-  _QrPlaceholderPainter(this.seed);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()..color = const Color(0xFF111827);
-    final cell = size.width / 9;
-
-    void drawFinder(int x, int y) {
-      final rect = Rect.fromLTWH(x * cell, y * cell, cell * 3, cell * 3);
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(rect, Radius.circular(cell * 0.35)),
-        paint,
-      );
-      final clear = Paint()..color = Colors.white;
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          rect.deflate(cell * 0.55),
-          Radius.circular(cell * 0.18),
-        ),
-        clear,
-      );
-      canvas.drawCircle(
-        Offset((x + 1.5) * cell, (y + 1.5) * cell),
-        cell * 0.42,
-        paint,
-      );
-    }
-
-    drawFinder(0, 0);
-    drawFinder(6, 0);
-    drawFinder(0, 6);
-
-    var hash = seed.hashCode.abs();
-    for (int y = 0; y < 9; y++) {
-      for (int x = 0; x < 9; x++) {
-        final inFinder =
-            (x < 3 && y < 3) || (x > 5 && y < 3) || (x < 3 && y > 5);
-        if (inFinder) continue;
-        hash = (hash * 1103515245 + 12345) & 0x7fffffff;
-        if (hash % 3 == 0) {
-          canvas.drawRRect(
-            RRect.fromRectAndRadius(
-              Rect.fromLTWH(
-                x * cell + cell * 0.18,
-                y * cell + cell * 0.18,
-                cell * 0.64,
-                cell * 0.64,
-              ),
-              Radius.circular(cell * 0.16),
-            ),
-            paint,
-          );
-        }
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _QrPlaceholderPainter oldDelegate) {
-    return oldDelegate.seed != seed;
   }
 }

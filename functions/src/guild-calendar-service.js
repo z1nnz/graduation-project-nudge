@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { HttpsError } from "firebase-functions/v2/https";
+import { assertRoomRejoinAllowed } from "./room-rejoin-cooldown.js";
 
 const minute = 60_000;
 const hour = 60 * minute;
@@ -156,6 +157,9 @@ export function createGuildCalendarHandler(db, clock = () => new Date()) {
       const room = db.collection("rooms").doc(eventRoomId(eventId));
       const users = db.collection("users");
       const roomDoc = await tx.get(room);
+      if (roomDoc.exists && !roomDoc.data().memberIds.includes(uid)) {
+        assertRoomRejoinAllowed(await tx.get(room.collection("removed").doc(uid)), new Date(now));
+      }
       const fence = await tx.get(db.collection("account_deletion_fences").doc(group.ownerId));
       if (fence.exists) fail("failed-precondition", "The event room is unavailable.");
       const [owner, user] = uid === group.ownerId

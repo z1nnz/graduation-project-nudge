@@ -23,10 +23,10 @@
     const title=node('input',null,{required:true,maxlength:120,autocomplete:'off'});
     const date=node('input',null,{type:'date',required:true});
     const body=node('textarea',null,{required:true,maxlength:8000,rows:8,autocomplete:'off'});
-    for(const [label,input] of [['膠囊標題',title],['開封日（Asia/Taipei 當日 00:00）',date],['想封存的文字',body]]){
+    for(const [label,input] of [['膠囊標題',title],['開封日（當天凌晨 12 點可以打開）',date],['想封存的文字',body]]){
       const l=node('label',label);l.append(input);form.append(l);
     }
-    const note=node('p','封存後不能提前讀取或修改正文。取消會擦除正文；刪除會移除膠囊。開封以伺服器時間為準。');
+    const note=node('p','封存後不能提前讀取或修改正文。取消會擦除正文；刪除會移除膠囊。到了開封日才能打開。');
     const result=node('section',null,{class:'museum-panel','aria-label':'開封結果',hidden:true});
     const output=node('pre');result.append(node('h2','開封的信'),output);
     const list=node('section',null,{'aria-label':'我的時間膠囊'});
@@ -58,8 +58,8 @@
       if(!saved||!live())return;
       if(!['sealed','opened'].includes(saved.capsule.status))throw Error('not-sealed');
       title.value='';body.value='';date.value='';sealId=null;
-      error.textContent='已封存。伺服器現在時間：'+saved.serverNow+'。';
-      message('正文不會保存在 localStorage，也不會在膠囊清單中傳回。');
+      error.textContent='已封存，到開封日就能打開。';
+      message('封存後，內容要等開封那天才看得到。');
     }));
     form.addEventListener('submit',e=>e.preventDefault());
     const fresh=button('寫新的一封',()=>{
@@ -72,7 +72,7 @@
       if(!live())return;
       list.replaceChildren(node('h2','我的膠囊櫃'));
       const cached=snapshot.metadata?.fromCache||snapshot.metadata?.hasPendingWrites;
-      message(cached?'清單正在等待雲端確認；開封仍須向伺服器驗證。':'已同步本人私有清單。開封是否到期以伺服器回應為準。');
+      message(cached?'這是上次看到的清單，正在更新…':'已讀取你的膠囊。到了開封日就能打開。');
       let count=0;
       for(const doc of snapshot.docs){
         const capsule=parseMetadata(doc.id,doc.data(),uid);if(!capsule)continue;count++;
@@ -87,9 +87,9 @@
             if(typeof response.capsule.message!=='string')throw Error('missing-body');
             if(action==='export')download('nudge-capsule.txt',response.capsule.title+'\n\n'+response.capsule.message);
             else{result.dataset.openedId=capsule.id;result.hidden=false;output.textContent=response.capsule.title+'\n\n'+response.capsule.message;result.tabIndex=-1;result.focus();}
-            error.textContent='伺服器已確認到期，只向本人提供正文。';
+            error.textContent='這是你寫給自己的內容。';
           });
-          controls.append(button('向伺服器申請開封',()=>open('open')),button('到期後匯出',()=>open('export')),
+          controls.append(button('打開膠囊',()=>open('open')),button('到期後匯出',()=>open('export')),
             button('取消並擦除正文',()=>act(async()=>{
               if(!root.confirm('取消封存並永久擦除正文？'))return;
               await call('cancel',capsule.id);

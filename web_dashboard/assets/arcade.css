@@ -54,11 +54,11 @@
   border-radius: 6px;
   background: var(--w-wood-dark);
   color: var(--w-gold);
-  font-size: calc(9px + 2px * var(--k));
+  font-size: max(13px, calc(9px + 2px * var(--k)));
   line-height: 1.2;
   white-space: nowrap;
 }
-.arcade-stage.is-compact .arcade-cabinet-label { padding: 1px 3px; font-size: 10px; }
+.arcade-stage.is-compact .arcade-cabinet-label { padding: 2px 4px; font-size: 13px; }
 
 /* ---------- game frame ---------- */
 .arcade-game-bar {

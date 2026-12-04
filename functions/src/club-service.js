@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { HttpsError } from "firebase-functions/v2/https";
+import { assertRoomRejoinAllowed } from "./room-rejoin-cooldown.js";
 
 const emblems = new Set(["sunrise","book","run","pencil","music","leaf","moon","globe"]);
 const stickers = new Set(["cheer","study","sleep","thumbs-up","happy-tears","flex","coffee","heart","okay","wave","think","fire"]);
@@ -9,6 +10,7 @@ const staff = new Set(["operator","admin","developer"]);
 const hour = 3_600_000;
 const day = 24 * hour;
 const epoch = Date.parse("2020-01-06T00:00:00+08:00");
+const cutoff = 5 * hour;
 const hash = (...values) => createHash("sha256").update(JSON.stringify(values)).digest("hex");
 const fail = (code, text) => { throw new HttpsError(code, text); };
 function id(value) {
@@ -26,10 +28,10 @@ export function clubPostTimes(previous, now) {
   return [...recent, now];
 }
 function challenge(now) {
-  const number = Math.floor((now - epoch) / (7 * day));
+  const number = Math.floor((now - epoch - cutoff) / (7 * day));
   const [[type, title], start] = [[["focus","三天各專注一次"],["exercise","三天各運動一次"],["task","三天各完成一件委託"]][number % 3],
     new Date(epoch + number * 7 * day).toISOString()];
-  return { id: start, startsAt: start, type, title, days: 3 };
+  return { id: start, startsAt: new Date(Date.parse(start) + cutoff).toISOString(), type, title, days: 3 };
 }
 function name(profile) {
   return String(profile.data()?.nickname || profile.data()?.displayName || "小鎮夥伴").slice(0, 40);
@@ -133,7 +135,7 @@ export function createClubHandler(db, clock = () => new Date()) {
           .where("actorUserId", "==", actor).where("verifiedAt", ">=", thisWeek.startsAt).orderBy("verifiedAt", "desc")).then(snap =>
           new Set(snap.docs.map(doc => doc.data()).filter(item => item.activityType === thisWeek.type &&
             item.acceptedMetric > 0 && !item.correctionOfReceiptId)
-            .map(item => new Date(Date.parse(item.verifiedAt) + 8 * hour).toISOString().slice(0, 10))).size >= thisWeek.days)));
+            .map(item => new Date(Date.parse(item.verifiedAt) + 8 * hour - cutoff).toISOString().slice(0, 10))).size >= thisWeek.days)));
         return { joined: true, manager, public: myMembership.data().public, hasRoom: roomDoc.data()?.status === "active",
           challenge: { title: thisWeek.title, joined: participants.includes(uid), participants: participants.length, completed: completions.filter(Boolean).length },
           members: names.map((doc, index) => ({ id: doc.id, name: name(doc), public: visible[index].data().public })),
@@ -194,7 +196,7 @@ export function createClubHandler(db, clock = () => new Date()) {
         return {};
       }
       if (data.action === "room") {
-        const [existing, account, mute] = await tx.getAll(room, roomName, gate);
+        const [existing, account, mute, removal] = await tx.getAll(room, roomName, gate, room.collection("removed").doc(uid));
         const roomData = existing.data();
         if (!roomData) {
           if (!manager) fail("permission-denied", "Wait for the manager to open the room.");
@@ -208,6 +210,7 @@ export function createClubHandler(db, clock = () => new Date()) {
         } else {
           if (roomData.status !== "active") fail("failed-precondition", "Club room is closed.");
           if (!roomData.memberIds.includes(uid)) {
+            assertRoomRejoinAllowed(removal, now);
             if (roomData.memberIds.length >= roomData.memberLimit) fail("resource-exhausted", "The club room is full.");
             tx.update(room, { memberIds: FieldValue.arrayUnion(uid), updatedAt: timestamp });
             tx.set(room.collection("members").doc(uid), memberProjection(room.id, uid, name(account), "member", timestamp));

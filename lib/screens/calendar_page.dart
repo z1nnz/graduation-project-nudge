@@ -50,7 +50,7 @@ class _CalendarPageState extends State<CalendarPage> {
   }
 
   bool _isToday(DateTime date) {
-    final now = DateTime.now().subtract(const Duration(hours: 5));
+    final now = DateTime.now().toUtc().add(const Duration(hours: 3));
     return now.year == date.year &&
         now.month == date.month &&
         now.day == date.day;

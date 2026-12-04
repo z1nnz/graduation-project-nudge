@@ -162,3 +162,13 @@ body[data-page="rooms"] .room-stage-count { background: var(--w-wood-dark); colo
   translate: -50% 0;
 }
 html:has(.is-study-hall), body:has(.is-study-hall) { overflow-x: hidden; }
+/* scene_room.css loads later and paints its own blurred backdrop; the hall keeps its art. */
+.room-stage-panel .room-stage.is-study-hall { height: auto; margin-inline: 0; aspect-ratio: 16 / 9; background: var(--w-wood-deep); }
+.room-stage.is-study-hall::before {
+  inset: 0;
+  background: url("scenes/study_hall/hall.webp") center / 100% 100% no-repeat;
+  filter: brightness(var(--hall-light, .68));
+}
+[data-page="rooms"] .is-study-hall :is(.study-hall-seat, .study-hall-guide) {
+  width: auto; min-height: 0; background: none !important; border-color: transparent !important; box-shadow: none !important; padding: 0 !important;
+}

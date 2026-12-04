@@ -25,12 +25,16 @@
       const peer = book.participantIds.find(member => member !== uid);
       return new Option(names.get(peer) || "小鎮夥伴", book.id);
     }));
-    open.elements.peer.replaceChildren(new Option("選擇對象", ""), ...model.people.map(person => new Option(person.name, person.id)));
+    open.elements.peer.replaceChildren(...(model.people.length === 1 ? [] : [new Option(model.people.length ? "選擇對象" : "還沒有好友或家人", "")]), ...model.people.map(person => new Option(person.name, person.id)));
     open.inert = false;
     open.querySelector("button").disabled = model.people.length === 0;
-    if (model.journals.some(book => book.id === preferred)) {
-      books.value = preferred;
-      await read(preferred);
+    // Open the book that waits for this person first, so an invitation is never hidden in the list.
+    const shown = model.journals.find(book => book.id === preferred)
+      || model.journals.find(book => book.status !== "ended" && book.nextAuthorId === uid)
+      || model.journals.find(book => book.status !== "ended");
+    if (shown) {
+      books.value = shown.id;
+      await read(shown.id);
     }
   }
 
@@ -75,13 +79,27 @@
 
   async function run(operation) {
     if (busy) return;
-    busy = true;
+    const ticket = {};
+    busy = ticket;
     status.textContent = "正在同步日記…";
-    try { await operation(); status.textContent = ""; }
-    catch { status.textContent = "尚未確認。請重新整理後確認日記狀態。"; }
-    finally { busy = false; }
+    try { await operation(); if (busy === ticket) status.textContent = ""; }
+    catch { if (busy === ticket) status.textContent = "尚未確認。請稍後再試。"; }
+    finally { if (busy === ticket) busy = null; }
   }
   books.addEventListener("change", () => run(() => read(books.value)));
+  get("journalRefresh").addEventListener("click", () => {
+    if (!uid) { status.textContent = "登入後才能同步日記"; return; }
+    void run(async () => {
+      const draft = form.elements.text.value;
+      const sticker = form.elements.sticker.value;
+      const previous = journalId;
+      await refresh();
+      if (previous === journalId && !form.hidden) {
+        form.elements.text.value = draft;
+        form.elements.sticker.value = sticker;
+      }
+    });
+  });
   open.addEventListener("submit", event => {
     event.preventDefault();
     void run(async () => refresh((await api("open", { peerId: open.elements.peer.value })).id));
@@ -131,6 +149,9 @@
     subscribed = firebase.auth().onAuthStateChanged(user => {
       const next = user?.uid;
       if (next && next === uid) return;
+      version++;
+      busy = null;
+      status.textContent = "";
       uid = next;
       journalId = undefined;
       selection = undefined;

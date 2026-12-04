@@ -477,7 +477,10 @@ class WorldEmote extends StatelessWidget {
 // ---------------------------------------------------------------- pets
 
 const String petAssetBase = 'assets/characters/pets/';
-const double petFrame = 32;
+const double petFrame = 128;
+
+/// How far down the frame the pet's feet are.
+const double petFeetAt = 122 / 128;
 
 enum PetSpecies { owl, fox, slime }
 
@@ -575,7 +578,7 @@ class PetSprite extends StatelessWidget {
     required this.species,
     this.stage = PetStage.baby,
     this.animation = PetAnimation.idle,
-    this.scale = 2,
+    this.size = 96,
     this.onEnd,
     this.semanticLabel,
   });
@@ -583,7 +586,9 @@ class PetSprite extends StatelessWidget {
   final PetSpecies species;
   final PetStage stage;
   final PetAnimation animation;
-  final double scale;
+
+  /// Shown width of one frame; a young pet fills about half of it.
+  final double size;
   final VoidCallback? onEnd;
   final String? semanticLabel;
 
@@ -598,7 +603,7 @@ class PetSprite extends StatelessWidget {
       fps: fps,
       loop: loop,
       frameWidth: petFrame,
-      width: petFrame * scale,
+      width: size,
       onEnd: onEnd,
       semanticLabel: semanticLabel,
     );
@@ -613,6 +618,7 @@ mixin PlayerWalkMixin<T extends StatefulWidget> on State<T> {
   Offset playerAt = const Offset(0.5, 0.88);
   PlayerAnimation playerAnim = PlayerAnimation.idle;
   Duration _walkTime = Duration.zero;
+  bool _walking = false;
   PlayerLook playerLook = PlayerLook.standard;
 
   bool get worldStill => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
@@ -626,12 +632,14 @@ mixin PlayerWalkMixin<T extends StatefulWidget> on State<T> {
     return s.width >= 840 && s.width / math.max(1, s.height) >= 1.05;
   }
 
-  /// Walks to just below [rect] (art fractions); resolves on arrival.
-  Future<void> walkBelow(
+  /// Walks to just below [rect] and returns false when another action owns the walk.
+  Future<bool> walkBelow(
     Rect rect, {
     double floorTop = 0.64,
     double floorBottom = 0.94,
   }) async {
+    if (_walking) return false;
+    _walking = true;
     final target = Offset(
       rect.center.dx.clamp(0.06, 0.94),
       (rect.bottom + 0.05).clamp(floorTop, floorBottom),
@@ -651,7 +659,10 @@ mixin PlayerWalkMixin<T extends StatefulWidget> on State<T> {
       playerAt = target;
     });
     if (ms > 0) await Future<void>.delayed(Duration(milliseconds: ms));
-    if (mounted) setState(() => playerAnim = PlayerAnimation.idle);
+    _walking = false;
+    if (!mounted) return false;
+    setState(() => playerAnim = PlayerAnimation.idle);
+    return ModalRoute.of(context)?.isCurrent ?? true;
   }
 
   void act(PlayerAnimation a) => setState(() => playerAnim = a);
@@ -726,7 +737,9 @@ class CompanionActor extends StatelessWidget {
   Widget build(BuildContext context) {
     AvatarProfile p;
     try {
-      p = profile ?? context.read<AppState>().avatarProfile;
+      p =
+          profile ??
+          context.select<AppState, AvatarProfile>((s) => s.avatarProfile);
     } catch (_) {
       p = AvatarProfile.initial();
     }

@@ -12,6 +12,7 @@
     { name: 'night', start: 19 * 60 },
   ];
   const SEASONS = ['winter', 'spring', 'summer', 'autumn'];
+  const OWL = Object.freeze({ id: 'owl', name: '貓頭鷹館長・歐莉', x: .529, y: .695 });
   const NPCS = [
     { id: 'baker', name: '雜貨店老闆・栗子', character: 'chestnut', colors: ['#8a472e', '#f3c67a', '#fff0ce'],
       route: [[.20, .80], [.29, .70], [.35, .61], [.29, .70]],
@@ -22,7 +23,7 @@
         night: ['店門關了，明天再買也可以。', '夜深了，讓麵團和你都休息吧。'],
       } },
     { id: 'gardener', name: '園丁・苗苗', character: 'sprout', colors: ['#566e43', '#e6bf95', '#f5d1a4'],
-      route: [[.67, .82], [.60, .77], [.55, .67], [.60, .77]],
+      route: [[.70, .84], [.63, .82], [.573, .786], [.63, .82]],
       lines: {
         dawn: ['清晨的花還掛著露水，輕輕走。', '每天澆一點點水，花會自己長。'],
         day: ['累了就看看樹，呼吸一口氣。', '有些花今天不開，也很正常。'],
@@ -30,7 +31,7 @@
         night: ['花兒睡了，我們也放慢腳步。', '月光下的花園很安靜，晚安。'],
       } },
     { id: 'postman', name: '郵差・小信', character: 'letty', colors: ['#496b9b', '#f2cba0', '#ebd6a1'],
-      route: [[.50, .62], [.56, .54], [.66, .46], [.56, .54]],
+      route: [[.545, .597], [.57, .548], [.587, .505], [.57, .548]],
       lines: {
         dawn: ['今天第一封信，要送給剛起床的你。', '郵袋準備好了，我們慢慢出發。'],
         day: ['信送到了！記得看看告示板。', '每走一步，路就多認識你一點。'],
@@ -93,9 +94,11 @@
     const route = npc.route;
     const cycle = ((seconds / 6) % route.length + route.length) % route.length;
     const index = Math.floor(cycle);
-    const t = cycle - index;
+    const progress = cycle - index;
+    const t = progress * progress * (3 - 2 * progress);
     const a = route[index], b = route[(index + 1) % route.length];
     return { x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t,
+      moving: progress > .025 && progress < .975,
       facing: Math.abs(b[0]-a[0])>Math.abs(b[1]-a[1])?(b[0]<a[0]?'west':'east'):(b[1]<a[1]?'north':'south') };
   }
 
@@ -104,5 +107,5 @@
     return choices[hash(`${npc.id}:${dayKey}:${phase}`) % choices.length];
   }
 
-  return { NPCS, taipeiParts, phaseAt, weatherAt, particleLimit, npcPosition, npcLine, hash };
+  return { OWL, NPCS, taipeiParts, phaseAt, weatherAt, particleLimit, npcPosition, npcLine, hash };
 });

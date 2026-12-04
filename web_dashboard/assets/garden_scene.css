@@ -3,7 +3,7 @@ body[data-garden-detail="true"] :is(#gardenScene, #gardenRoomArt, #gardenStatus)
 .gs-beds { position: absolute; inset: 0; z-index: 148; pointer-events: none; }
 .gs-bed { position: absolute; display: flex; align-items: center; justify-content: center; gap: 6%; pointer-events: none; }
 /* sprites stand on the middle of the soil: shift up so the stem base sits at the bed's centre line */
-.gs-bed > .gs-plant { margin-top: calc(var(--size) * -0.3); }
+.gs-bed > .gs-plant:not([data-stage="0"]) { translate: 0 calc(var(--size) * -0.34); }
 .gs-plant {
   --size: min(8.5cqw, 80px);
   flex: none;

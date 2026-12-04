@@ -108,7 +108,7 @@
         const week = core.weekNumber(plot.week).week;
         const label = beds
           ? `${kind.name}，第 ${week} 週（${core.weekRange(plot.week)}），${plot.stage ? `第 ${plot.stage} 階段${core.stageName(kind, plot.stage)}` : '空土'}`
-          : `${kind.name}，第 ${week} 週，雲端確認中`;
+          : `${kind.name}，第 ${week} 週，讀取中`;
         cell.setAttribute('aria-label', label);
         cell.tabIndex = index === focusIndex ? 0 : -1;
         if (!beds) cell.disabled = true;

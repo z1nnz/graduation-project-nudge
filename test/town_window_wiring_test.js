@@ -30,6 +30,6 @@ test('every facility with a back-to-town link loads the return route helper', ()
     const html = read(name);
     const linksTown = /data-town-return|href="town\.html/.test(html);
     if (!linksTown || name === 'town.html' || name === 'index.html' || name === 'login.html') continue;
-    assert.match(html, /town_return\.js\?v=2/, name);
+    assert.match(html, /town_return\.js\?v=3/, name);
   }
 });

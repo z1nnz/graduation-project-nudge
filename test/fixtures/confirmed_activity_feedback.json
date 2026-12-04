@@ -1,6 +1,6 @@
 [
-  {"name":"valid focus","patch":{},"valid":true,"label":"專注紀錄已由雲端確認"},
-  {"name":"no reward still confirmed","patch":{"rewardIssued":false,"characterExperienceIssued":false},"valid":true,"label":"專注紀錄已由雲端確認"},
+  {"name":"valid focus","patch":{},"valid":true,"label":"專注紀錄已存好"},
+  {"name":"no reward still confirmed","patch":{"rewardIssued":false,"characterExperienceIssued":false},"valid":true,"label":"專注紀錄已存好"},
   {"name":"foreign actor","patch":{"actorUserId":"other"},"valid":false},
   {"name":"wrong receipt identity","patch":{"receiptId":"different"},"valid":false},
   {"name":"negative metric","patch":{"acceptedMetric":-1},"valid":false},

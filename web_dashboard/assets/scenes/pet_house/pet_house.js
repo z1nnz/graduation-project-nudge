@@ -1,37 +1,37 @@
 (function (root) {
   'use strict';
-  // Pet house (J3): a garden corner behind the cabin. Walk to a pet to pick
+  // Pet house (J3): a warm room behind the cabin. Walk to a pet to pick
   // it, fill the bowl with a treat, pat it on the cushion, read the growth
-  // board. Choice stays on this device; growth reads existing Cloud-confirmed
+  // board. Choice stays on this device; growth reads existing completed
   // focus minutes only; treats and pats change no numbers.
   const doc = root.document;
   const Pets = root.NudgePets;
   if (!doc || !Pets || !root.NudgeSceneRoom) return;
-  const BASE = 'assets/scenes/pet_house/';
 
+  // The house, bowl, cushion and growth board are painted into the room.
+  // `pet` is where the chosen pet's feet rest; `size` is its frame width.
   const LAYOUTS = {
     wide: {
-      art: 'assets/scenes/garden/garden_wide_mid.webp', aspect: 1.5, npcAt: [0.62, 0.92],
+      art: 'assets/scenes/pet_house/room_wide.webp', aspect: 1.5, npcAt: [0.88, 0.7], size: 0.17,
       rects: {
-        house: [0.08, 0.54, 0.12, 0.2], bowl: [0.2, 0.82, 0.05, 0.05], cushion: [0.31, 0.83, 0.08, 0.06],
-        board: [0.57, 0.62, 0.07, 0.13], pick_owl: [0.23, 0.62, 0.045, 0.08], pick_fox: [0.3, 0.68, 0.045, 0.08],
-        pick_slime: [0.37, 0.62, 0.045, 0.08],
+        house: [0.17, 0.34, 0.16, 0.23], bowl: [0.06, 0.74, 0.14, 0.12], cushion: [0.79, 0.73, 0.14, 0.13],
+        board: [0.695, 0.29, 0.11, 0.28], pick_owl: [0.29, 0.6, 0.11, 0.17], pick_fox: [0.435, 0.6, 0.11, 0.17],
+        pick_slime: [0.58, 0.6, 0.11, 0.17],
       },
-      // Stand clear below each pet so you can still see it.
-      spots: { pick_owl: [0.2525, 0.83], pick_fox: [0.3225, 0.89], pick_slime: [0.3925, 0.83] },
-      skyRect: [0, 0, 1, 0.1], floor: [0.62, 0.92], start: [0.45, 0.86],
-      near: { fall: 'petals', count: 16, plants: [{ x: 0.02, size: 0.22, kind: 'flowers' }, { x: 0.98, size: 0.2, kind: 'fern' }] },
+      pet: { rest: [0.49, 0.77], bowl: [0.235, 0.84], cushion: [0.86, 0.8] },
+      spots: { pick_owl: [0.345, 0.93], pick_fox: [0.49, 0.95], pick_slime: [0.635, 0.93], house: [0.25, 0.68], board: [0.75, 0.68], bowl: [0.34, 0.95], cushion: [0.74, 0.92] },
+      skyRect: [0, 0, 0, 0], floor: [0.62, 0.96], start: [0.5, 0.95],
     },
     tall: {
-      art: 'assets/scenes/garden/garden_mid.webp', aspect: 2 / 3, npcAt: [0.75, 0.93],
+      art: 'assets/scenes/pet_house/room_tall.webp', aspect: 2 / 3, npcAt: [0.84, 0.6], size: 0.34,
       rects: {
-        house: [0.05, 0.55, 0.26, 0.12], bowl: [0.08, 0.84, 0.1, 0.035], cushion: [0.24, 0.84, 0.16, 0.04],
-        board: [0.44, 0.6, 0.14, 0.09], pick_owl: [0.1, 0.69, 0.1, 0.06], pick_fox: [0.23, 0.73, 0.1, 0.06],
-        pick_slime: [0.35, 0.68, 0.1, 0.06],
+        house: [0.13, 0.32, 0.24, 0.19], bowl: [0.13, 0.78, 0.24, 0.09], cushion: [0.63, 0.78, 0.24, 0.09],
+        board: [0.67, 0.25, 0.14, 0.25], pick_owl: [0.18, 0.58, 0.2, 0.11], pick_fox: [0.4, 0.58, 0.2, 0.11],
+        pick_slime: [0.62, 0.58, 0.2, 0.11],
       },
-      spots: { pick_owl: [0.15, 0.85], pick_fox: [0.28, 0.89], pick_slime: [0.4, 0.84] },
-      skyRect: [0, 0, 1, 0.07], floor: [0.62, 0.95], start: [0.5, 0.9],
-      near: { fall: 'petals', count: 12, plants: [{ x: 0.03, size: 0.14, kind: 'flowers' }, { x: 0.97, size: 0.12, kind: 'fern' }] },
+      pet: { rest: [0.5, 0.69], bowl: [0.42, 0.85], cushion: [0.75, 0.825] },
+      spots: { pick_owl: [0.28, 0.82], pick_fox: [0.5, 0.84], pick_slime: [0.72, 0.82], house: [0.26, 0.59], board: [0.7, 0.59], bowl: [0.56, 0.95], cushion: [0.56, 0.9] },
+      skyRect: [0, 0, 0, 0], floor: [0.56, 0.96], start: [0.5, 0.95],
     },
   };
 
@@ -61,7 +61,7 @@
     const growth = doc.createElement('span');
     growth.className = 'w-chip is-wait';
     growth.id = 'petGrowthChip';
-    growth.textContent = '雲端確認中';
+    growth.textContent = '讀取中…';
     bar.append(back, title, growth);
     const host = doc.createElement('div');
     host.className = 'ph-host';
@@ -82,7 +82,7 @@
       greeting: () => [choice ? `${name(choice.species)}今天也很有精神！` : '這三個小傢伙在等一個家，走過去看看誰跟你最合得來？'],
       tips: ['點心只是一起玩，不會改變任何數字。', '專注分鐘累積起來，寵物就會慢慢長大。', '摸摸牠，牠會撒嬌喔。'],
       objects: [
-        { id: 'house', label: '寵物屋', hint: choice ? '看看牠' : '選一隻寵物', onSelect: () => say([choice ? `${name(choice.species)}的家。屋頂上的星星是牠最喜歡的。` : '先在屋前挑一隻吧！']) },
+        { id: 'house', label: '寵物屋', hint: '換一隻寵物', onSelect: () => (choice ? say([`這是${name(choice.species)}的家。想換一隻陪你嗎？`], Pets.MANIFEST.species.filter(x => x.id !== choice.species).map(x => ({ label: `換成${x.name}`, onSelect: () => choose(x.id) }))) : say(['先在地毯上挑一隻吧！'])) },
         { id: 'bowl', label: '飯碗', hint: '放一塊點心', onSelect: () => treat() },
         { id: 'cushion', label: '坐墊', hint: '摸摸牠', onSelect: () => pat() },
         { id: 'board', label: '成長板', hint: '牠長大了多少', onSelect: (_, r) => r.openPanel({ title: '成長板', content: board(), from: r.object('board') }) },
@@ -102,61 +102,39 @@
         pick_owl: { face: 'up', anim: 'wave' }, pick_fox: { face: 'up', anim: 'wave' }, pick_slime: { face: 'up', anim: 'wave' },
       },
       pet: false,
-      // The house, bowl, cushion, board and pets are props over the art.
-      pieceNode: id => props[id] || (id === 'board' ? boardNode : pets[id.replace(/^pick_/, '')]?.node) || null,
+      // Pets are sprites over the art; the furniture is painted in.
+      pieceNode: id => pets[id.replace(/^pick_/, '')]?.node || null,
     });
 
-    // Props and pets drawn on the art.
-    const props = {};
-    function prop(id, file, rect) {
-      const img = doc.createElement('img');
-      img.className = 'ph-prop';
-      img.alt = '';
-      img.src = BASE + file;
-      img.dataset.prop = id;
-      room.frame.append(img);
-      props[id] = img;
-      return img;
-    }
-    prop('house', 'house.png');
-    prop('bowl', 'bowl.png');
-    prop('cushion', 'cushion.png');
-    const boardNode = doc.createElement('div');
-    boardNode.className = 'ph-board';
-    boardNode.setAttribute('aria-hidden', 'true');
-    room.frame.append(boardNode);
     const pets = {};
-    const petScale = () => Math.max(2, Math.min(4, Math.round((room.frame.clientWidth || 600) / 340)));
+    let petAt = 'rest';
+    const petSize = () => Math.max(96, Math.round((room.frame.clientWidth || 600) * LAYOUTS[room.layout()].size));
+    const makePlayer = id => Pets.player(pets[id].sprite, { species: id, stage, size: petSize() });
     for (const s of Pets.MANIFEST.species) {
       const n = doc.createElement('span');
       n.className = 'ph-pet';
       n.dataset.species = s.id;
       const sprite = doc.createElement('span');
-      n.append(sprite);
+      const head = doc.createElement('i');
+      head.className = 'ph-head';
+      n.append(sprite, head);
       room.frame.append(n);
-      pets[s.id] = { node: n, sprite, player: Pets.player(sprite, { species: s.id, stage, scale: petScale() }) };
+      pets[s.id] = { node: n, sprite, head };
+      pets[s.id].player = makePlayer(s.id);
     }
-    function layoutProps() {
+    function layoutPets() {
       const L = LAYOUTS[room.layout()];
-      for (const [id, img] of Object.entries(props)) place(img, L.rects[id]);
-      place(boardNode, L.rects.board);
-      for (const s of Pets.MANIFEST.species) {
-        const r = choice?.species === s.id ? L.rects.cushion : L.rects[`pick_${s.id}`];
-        place(pets[s.id].node, r);
-        pets[s.id].node.hidden = Boolean(choice && choice.species !== s.id);
+      for (const { id } of Pets.MANIFEST.species) {
+        const r = L.rects[`pick_${id}`];
+        const mine = choice?.species === id;
+        const at = mine ? L.pet[petAt] : [r[0] + r[2] / 2, r[1] + r[3]];
+        const { node } = pets[id];
+        node.dataset.stage = stage;
+        node.hidden = Boolean(choice && !mine);
+        Object.assign(node.style, { left: `${at[0] * 100}%`, top: `${at[1] * 100}%`, zIndex: String(Math.round(at[1] * 100)) });
       }
-      paintBoard();
-    }
-    function place(node, r) {
-      if (!r) return;
-      Object.assign(node.style, { left: r[0] * 100 + '%', top: r[1] * 100 + '%', width: r[2] * 100 + '%', height: r[3] * 100 + '%', zIndex: String(Math.round((r[1] + r[3]) * 100)) });
-    }
-    function paintBoard() {
-      const lvl = Pets.MANIFEST.stageNames.indexOf(stage);
-      boardNode.dataset.stage = stage;
-      boardNode.style.setProperty('--ph-grow', String((lvl + 1) / 3));
-      boardNode.innerHTML = '<i class="ph-star"></i><i class="ph-star"></i><i class="ph-star"></i><b class="ph-sprout"></b>';
-      [...boardNode.querySelectorAll('.ph-star')].forEach((st, i) => st.classList.toggle('is-on', i <= lvl));
+      // Once a pet lives here, the rug signs go; the house offers a change.
+      overlay?.classList.toggle('has-pet', Boolean(choice));
     }
     function board() {
       const sec = doc.createElement('div');
@@ -166,41 +144,50 @@
       const stars = [0, 1, 2].map(i => `<span class="ph-star ${i <= lvl ? 'is-on' : ''}" aria-hidden="true"></span>`).join('');
       const rows = Pets.MANIFEST.stageNames.map((st, i) => `<li class="${i <= lvl ? 'is-done' : ''}"><span class="ph-mini" data-species="${sp}" data-stage="${st}"></span>${Pets.stageName(sp, st)}<small>${i === 0 ? '一開始' : `專注 ${i === 1 ? Pets.MANIFEST.growth.teen : Pets.MANIFEST.growth.adult} 分鐘`}</small></li>`).join('');
       sec.innerHTML = `<p class="ph-stars">${stars}</p><ol class="ph-stages">${rows}</ol>`
-        + `<p class="w-muted">${minutes == null ? '雲端確認中…' : `雲端確認的專注共 ${minutes} 分鐘${Pets.toNext(minutes) ? `，再 ${Pets.toNext(minutes)} 分鐘長大。` : '，已經長到最大了！'}`}</p>`
-        + '<p class="w-muted">只讀你本人雲端確認完成的專注紀錄；寵物不會發放經驗值或自律幣。</p>';
+        + `<p class="w-muted">${minutes == null ? '讀取中…' : `專注共 ${minutes} 分鐘${Pets.toNext(minutes) ? `，再 ${Pets.toNext(minutes)} 分鐘長大。` : '，已經長到最大了！'}`}</p>`
+        + '<p class="w-muted">只計算你自己完成的專注；寵物不會發經驗值或自律幣。</p>';
       return sec;
     }
     function choose(species) {
       choice = Pets.saveChoice(species);
       const p = pets[species];
       p.player.play('happy', { onEnd: () => p.player.play('idle') });
-      life?.emote(p.node, 'heart');
-      layoutProps();
+      life?.emote(p.head, 'heart');
+      petAt = 'rest';
+      layoutPets();
       room.announce?.(`${name(species)}成為你的寵物了，會跟著你在小屋和小鎮散步。`);
     }
     function treat() {
       if (!choice) { say(['先選一隻寵物，牠才會來吃點心喔。']); return; }
-      props.bowl.src = BASE + 'bowl_full.png';
       const p = pets[choice.species];
-      place(p.node, LAYOUTS[room.layout()].rects.bowl);
+      petAt = 'bowl';
+      layoutPets();
       p.player.play('happy', { onEnd: () => p.player.play('idle') });
-      life?.emote(p.node, 'heart');
-      root.setTimeout(() => { props.bowl.src = BASE + 'bowl.png'; layoutProps(); }, 2400);
+      life?.emote(p.head, 'heart');
       room.announce?.('喀滋喀滋，牠吃得好開心。點心只是互動，不會改變任何數字。');
     }
     function pat() {
       if (!choice) { say(['坐墊上還沒有人，先挑一隻寵物吧。']); return; }
       const p = pets[choice.species];
+      petAt = 'cushion';
+      layoutPets();
       p.player.play('cuddle');
-      life?.emote(p.node, 'heart');
+      life?.emote(p.head, 'heart');
       root.setTimeout(() => p.player.play('sleep'), 3200);
     }
     for (const [id, p] of Object.entries(pets)) {
       p.node.addEventListener('click', () => (choice?.species === id ? pat() : room.object(`pick_${id}`)?.click()));
     }
 
-    layoutProps();
-    const resize = () => root.setTimeout(layoutProps, 140);
+    layoutPets();
+    let shown = petSize();
+    const resize = () => root.setTimeout(() => {
+      if (petSize() !== shown) {
+        shown = petSize();
+        for (const { id } of Pets.MANIFEST.species) { pets[id].player.destroy(); pets[id].player = makePlayer(id); }
+      }
+      layoutPets();
+    }, 140);
     root.addEventListener('resize', resize);
 
     // Growth: existing Cloud records only.
@@ -215,15 +202,15 @@
           Pets.cacheStage(stage);
           for (const s of Pets.MANIFEST.species) {
             pets[s.id].player.destroy();
-            pets[s.id].player = Pets.player(pets[s.id].sprite, { species: s.id, stage, scale: petScale() });
+            pets[s.id].player = makePlayer(s.id);
           }
         }
         growth.className = 'w-chip';
         growth.textContent = `✓ 專注 ${minutes} 分`;
-        layoutProps();
+        layoutPets();
       } catch {
         growth.className = 'w-chip is-alert';
-        growth.textContent = '尚未確認';
+        growth.textContent = '讀不到成長';
       }
     });
 

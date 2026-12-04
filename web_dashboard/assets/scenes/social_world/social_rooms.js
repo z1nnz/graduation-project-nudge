@@ -336,7 +336,7 @@
       host: '[data-chat-scene]',
       objects: [
         { id: 'desk', label: '聊天桌', hint: '房間對話', section: 'main > div.room-chat-layout', action: 'write', change: 'pulse' },
-        { id: 'shelf', label: '共振書架', hint: '非同步共振', section: 'main > section.room-resonance-panel', action: 'think', change: 'shake' },
+        { id: 'shelf', label: '近況書架', hint: '夥伴的近況', section: 'main > section.room-resonance-panel', action: 'think', change: 'shake' },
         { id: 'back', label: '回自習大廳', hint: '自習大廳', href: 'rooms.html', action: 'greet', change: 'open' },
       ],
     },

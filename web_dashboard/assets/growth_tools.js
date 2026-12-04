@@ -53,7 +53,7 @@
       requestId ||= selected||newId('growth_');
       const result=await saveDocument({call,uid,id:requestId,revision,values});
       if(!live())return;
-      selected=result.documentId;revision=result.revision;state.textContent='已由雲端確認保存。';message('文件已同步，可在另一個裝置讀取。');
+      selected=result.documentId;revision=result.revision;state.textContent='已存好。';message('文件已同步，可在另一個裝置讀取。');
     }));
     const reset=()=>{selected=null;revision=0;requestId=null;draftId=null;title.value='';body.value='';state.textContent='新的文件，尚未保存。';title.focus();};
     const fresh=button('寫一份新的',reset);
@@ -80,12 +80,12 @@
         if(!live())return;
         list.replaceChildren(node('h2','我的'+(kind==='letter'?'信件':'策略')));
         if(snap.metadata?.fromCache||snap.metadata?.hasPendingWrites)message('文件來自快取或正在同步，尚不能視為另一裝置已確認。');
-        else message('已讀取本人私有文件；可跨裝置保存。');
+        else message('已讀取。存檔後換裝置也看得到。');
         const docs=snap.docs.filter(d=>d.data().ownerUid===uid&&d.data().kind===kind).sort((a,b)=>(b.data().updatedAt?.toMillis?.()||0)-(a.data().updatedAt?.toMillis?.()||0));
         if(!docs.length)list.append(node('p','尚未保存任何文件。',{class:'museum-empty'}));
         for(const doc of docs){
           const d=doc.data(),card=node('article',null,{class:'museum-panel'}),controls=node('div',null,{class:'museum-row'});
-          controls.append(button('修改',()=>{selected=doc.id;requestId=doc.id;revision=d.revision;title.value=d.title;body.value=d.body;draftId=null;state.textContent='編輯版本 '+revision+'；保存前不會改變雲端。';title.focus();}),
+          controls.append(button('修改',()=>{selected=doc.id;requestId=doc.id;revision=d.revision;title.value=d.title;body.value=d.body;draftId=null;state.textContent='編輯版本 '+revision+'；按儲存才會更新。';title.focus();}),
             button('下載',()=>download(kind==='letter'?'nudge-letter.txt':'nudge-strategy.txt',d.title+'\n\n'+d.body)),
             button('刪除',()=>action(async()=>{
               if(!root.confirm('刪除這份文字？這會同步到其他裝置。'))return;
@@ -94,7 +94,7 @@
             })));
           card.append(node('h3',d.title),node('pre',d.body),controls);list.append(card);
         }
-      },()=>{if(live()){list.replaceChildren(node('p','文件讀取失敗。請確認網路或權限後重新整理。'));message('無法讀取文件；沒有使用 Demo localStorage 代替。');}});
+      },()=>{if(live()){list.replaceChildren(node('p','文件讀取失敗。請確認網路或權限後重新整理。'));message('讀不到內容，請檢查網路後再試一次。');}});
     return()=>{stopped=true;off?.();title.value='';body.value='';};
   }
   const api={validate,taskDraft,saveDocument,addTask,mount};

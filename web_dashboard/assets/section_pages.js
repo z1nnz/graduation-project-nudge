@@ -69,7 +69,7 @@
       ];
       function showOnly(branch) {
         for (const child of branch.children) {
-          if (retained.includes(child) || child.tagName === 'DIALOG') continue;
+          if (retained.includes(child) || child.tagName === 'DIALOG' || child.matches?.('p[role=status]')) continue;
           if (retained.some(node => child.contains(node))) showOnly(child);
           else child.dataset.sectionHidden = '';
         }

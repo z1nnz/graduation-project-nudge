@@ -20,9 +20,11 @@ import 'study_room_list_page.dart';
 class SocialPage extends StatelessWidget {
   const SocialPage({super.key});
 
-  int _calculateMyScore(AppState appState) {
-    return appState.todayWeightedDisciplineScore;
-  }
+  static const _wideArt = 'assets/scenes/town_plaza/plaza.webp';
+  static const _tallArt = 'assets/scenes/town_plaza/plaza_tall.webp';
+
+  static ImageProvider artworkFor(Size size) =>
+      AssetImage(livingUsesTall(size) ? _tallArt : _wideArt);
 
   List<FriendData> _buildManualFriends(
     List<SocialFriendProfile> friends,
@@ -34,7 +36,6 @@ class SocialPage extends StatelessWidget {
             id: f.id,
             name: f.name,
             title: f.signature,
-            score: (35 + (f.todayFocusSeconds / 60 / 2)).clamp(0, 100).round(),
             todayFocusSeconds: f.todayFocusSeconds,
             isStudying: f.isStudying,
             avatarColor: f.avatarColor,
@@ -71,7 +72,6 @@ class SocialPage extends StatelessWidget {
           id: 'me',
           name: appState.profileNickname,
           title: appState.profileSignature,
-          score: _calculateMyScore(appState),
           todayFocusSeconds: appState.focusSeconds,
           isStudying: false,
           avatarColor: GamePalette.copper,
@@ -106,11 +106,12 @@ class SocialPage extends StatelessWidget {
         ],
       ),
       body: LivingSceneBanner(
-        art: 'assets/scenes/town_plaza/plaza.webp',
+        art: _wideArt,
         aspect: 1.5,
-        tallArt: 'assets/scenes/town_plaza/plaza_tall.webp',
+        tallArt: _tallArt,
         tallNpcAt: const Offset(0.19, 0.90),
         tallHome: const Offset(0.51, 0.875),
+        tallWalkAround: const Rect.fromLTRB(.19, .28, .805, .55),
         title: '社交廣場',
         fillViewport: true,
         showSceneTitle: false,
@@ -129,6 +130,7 @@ class SocialPage extends StatelessWidget {
             label: invitationCount == 0 ? '加好友' : '好友邀請 ($invitationCount)',
             rect: const Rect.fromLTWH(.25, .33, .22, .18),
             tallRect: const Rect.fromLTWH(.34, .125, .34, .16),
+            tallStandAt: const Offset(.51, .265),
             change: LivingChange.open,
             onArrive: () => open(const AddFriendPage()),
           ),
@@ -174,7 +176,6 @@ class FriendData {
   final String id;
   final String name;
   final String title;
-  final int score;
   final int todayFocusSeconds;
   final bool isStudying;
   final Color avatarColor;
@@ -189,7 +190,6 @@ class FriendData {
     required this.id,
     required this.name,
     required this.title,
-    required this.score,
     required this.todayFocusSeconds,
     required this.isStudying,
     required this.avatarColor,
@@ -260,7 +260,6 @@ class _SocialActivityPage extends StatelessWidget {
           name: data.name,
           signature: data.title,
           todayFocusSeconds: data.todayFocusSeconds,
-          score: data.score,
           isStudying: data.isStudying,
           avatarColor: data.avatarColor,
           avatarProfile: data.avatarProfile,

@@ -20,7 +20,7 @@
     const status = byId('companionNetworkStatus');
     if (status) status.textContent = root.navigator.onLine === false
       ? '瀏覽器回報離線；資料可能尚未同步。請保留頁面並查看各功能的同步狀態。'
-      : '瀏覽器回報可連線；不代表 Cloud 已確認，請查看各功能的同步狀態。';
+      : '目前有網路；資料是否已存好，請看各頁的同步狀態。';
   }
   root.addEventListener('beforeinstallprompt', event => {
     event.preventDefault();

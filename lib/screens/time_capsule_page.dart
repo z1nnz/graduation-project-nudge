@@ -52,7 +52,7 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
       firstDate: DateTime.now().add(const Duration(days: 1)),
       lastDate: DateTime.now().add(const Duration(days: 365)),
     );
-    if (picked != null && picked != _selectedDate) {
+    if (mounted && picked != null && picked != _selectedDate) {
       setState(() {
         _selectedDate = picked;
       });
@@ -73,7 +73,7 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
         title: '樹下的時間膠囊',
         background: 'assets/scenes/journal/letter_garden.webp',
         guide: 'letty',
-        guideLine: '舊版備忘依裝置日期回顧；正式伺服器密封膠囊在網頁紀錄館，內容到期前由伺服器保護。',
+        guideLine: '寫一封信給以後的自己，到了日期再打開。',
         objectLabel: '查看樹下膠囊',
         objectIcon: Icons.inventory_2_outlined,
         foreground: Positioned.fill(
@@ -89,7 +89,7 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
           children: [
             GamePanel(
               child: Text(
-                '這裡沿用舊版備忘，依裝置日期回顧，並非伺服器密封。正式密封膠囊請使用網頁紀錄館。',
+                '這裡的膠囊存在手機裡，到了日期就能打開。想封存到不能偷看，請用網頁紀錄館的時間膠囊。',
                 style: TextStyle(
                   fontSize: 14,
                   color: GamePalette.of(context).ink,
@@ -217,23 +217,25 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
                                 : () async {
                                     if (appState.currentUser == null ||
                                         appState.isGuestMode) {
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(
-                                            const SnackBar(
-                                              content: Text('請先登入帳號後再保存。'),
-                                            ),
-                                          );
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        const SnackBar(
+                                          content: Text('請先登入帳號後再保存。'),
+                                        ),
+                                      );
                                       return;
                                     }
                                     final title = _titleController.text.trim();
                                     final msg = _messageController.text.trim();
                                     if (title.isEmpty || msg.isEmpty) {
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(
-                                            const SnackBar(
-                                              content: Text('請填寫標題與內容'),
-                                            ),
-                                          );
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        const SnackBar(
+                                          content: Text('請填寫標題與內容'),
+                                        ),
+                                      );
                                       return;
                                     }
                                     setState(() => _saving = true);
@@ -247,14 +249,15 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
                                       );
                                       if (!context.mounted) return;
 
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(
-                                            const SnackBar(
-                                              content: Text(
-                                                '保存請求已送出，請在下方確認是否出現紀錄。',
-                                              ),
-                                            ),
-                                          );
+                                      ScaffoldMessenger.of(
+                                        context,
+                                      ).showSnackBar(
+                                        const SnackBar(
+                                          content: Text(
+                                            '保存請求已送出，請在下方確認是否出現紀錄。',
+                                          ),
+                                        ),
+                                      );
                                       // Retain the draft while the player confirms the saved record.
                                     } catch (_) {
                                       if (context.mounted) {
@@ -290,7 +293,7 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
             const SizedBox(height: AppUI.sectionGap),
 
             // ─── 已保存的膠囊列表 ──────────────────────────────────────
-            Text('舊版備忘膠囊', style: AppUI.sectionTitleOf(context)),
+            Text('我的時間膠囊', style: AppUI.sectionTitleOf(context)),
             const SizedBox(height: AppUI.cardGap),
 
             if (capsules.isEmpty)
@@ -426,12 +429,14 @@ class _TimeCapsulePageState extends State<TimeCapsulePage> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: Theme.of(context).scaffoldBackgroundColor
-                        .withValues(alpha: 0.5),
+                    color: Theme.of(
+                      context,
+                    ).scaffoldBackgroundColor.withValues(alpha: 0.5),
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                      color: Theme.of(context).dividerColor
-                          .withValues(alpha: 0.5),
+                      color: Theme.of(
+                        context,
+                      ).dividerColor.withValues(alpha: 0.5),
                     ),
                   ),
                   child: Column(

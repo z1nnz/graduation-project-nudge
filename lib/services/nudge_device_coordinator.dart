@@ -2,9 +2,11 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 import '../models/activity_ledger.dart';
 import 'android_nudge_ble_transport.dart';
+import 'firestore_device_assignment_repository.dart';
 import 'nudge_device_bridge.dart';
 import 'nudge_device_presentation.dart';
 import 'nudge_device_protocol.dart';
@@ -120,7 +122,24 @@ class NudgeDeviceCoordinator extends ChangeNotifier {
         clearError: true,
       ),
     );
-    await _transport.scanAndConnect();
+    try {
+      await _transport.scanAndConnect();
+    } on PlatformException catch (error) {
+      _fail(switch (error.code) {
+        'ble-permission-denied' => '請在系統設定允許 Nudge 使用藍牙，再試一次。',
+        'ble-disabled' => '請開啟手機的藍牙，再試一次。',
+        'ble-unavailable' => '這台裝置無法使用藍牙低功耗（BLE）。',
+        'ble-not-found' => '找不到附近的 Nudge 裝置。',
+        'ble-busy' => '藍牙仍在處理上一次連線，請稍後再試。',
+        'ble-cancelled' => '已取消搜尋。',
+        _ => '搜尋裝置失敗，請再試一次。',
+      });
+    } on MissingPluginException {
+      _fail('這個 App 版本無法使用藍牙連線。');
+    } catch (_) {
+      _fail('搜尋裝置失敗，請再試一次。');
+      rethrow;
+    }
   }
 
   Future<void> _handleEvent(NudgeBleTransportEvent event) async {
@@ -134,9 +153,19 @@ class NudgeDeviceCoordinator extends ChangeNotifier {
         );
       case NudgeBleEventType.connected:
         final deviceId = event.deviceId;
-        if (deviceId == null || !await _validateAssignment(deviceId)) {
+        String? assignmentError;
+        try {
+          if (deviceId == null || !await _validateAssignment(deviceId)) {
+            assignmentError = '這台 Nudge 裝置未指派給目前登入帳號。';
+          }
+        } catch (error) {
+          assignmentError = error is DeviceAssignmentException
+              ? error.message
+              : '暫時無法驗證裝置指派，請再試一次。';
+        }
+        if (assignmentError != null) {
           await _transport.disconnect();
-          _fail('這台 Nudge 裝置未指派給目前登入帳號。');
+          _fail(assignmentError);
           return;
         }
         _setState(
@@ -157,9 +186,13 @@ class NudgeDeviceCoordinator extends ChangeNotifier {
           ),
         );
       case NudgeBleEventType.error:
-        _fail(event.message ?? 'BLE 裝置發生未知錯誤。');
+        if (_state.status != NudgeDeviceConnectionStatus.error) {
+          _fail(event.message ?? 'BLE 裝置發生未知錯誤。');
+        }
       case NudgeBleEventType.state:
-        await _applyDeviceState(event);
+        if (_state.status != NudgeDeviceConnectionStatus.error) {
+          await _applyDeviceState(event);
+        }
     }
   }
 

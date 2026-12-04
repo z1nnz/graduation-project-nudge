@@ -30,13 +30,13 @@
   root.addEventListener('pageshow',resumeTick);root.addEventListener('pagehide',()=>{stopTick();cancel();off();++bindingRequest;binding.replaceChildren();});
   async function loadBindings(){
     off();off=()=>{};binding.replaceChildren();const own=++bindingRequest;
-    if(!ctx?.user){signedOut(binding);return;}const scope=ctx;say('裝置綁定狀態雲端確認中；上方始終是唯讀示範。');
+    if(!ctx?.user){signedOut(binding);return;}const scope=ctx;say('正在讀取你的裝置…上面是示範畫面。');
     off=scope.db.collection('device_assignments').where('assignedUserId','==',scope.user.uid).limit(51).onSnapshot({includeMetadataChanges:true},snap=>{
       if(!scope.alive()||own!==bindingRequest)return;
-      try{confirmed(snap);binding.replaceChildren();if(snap.docs.length>50)throw Error('Too many bindings');const ownDocs=snap.docs.filter(d=>d.data().assignedUserId===scope.user.uid);if(!ownDocs.length)binding.append(el('p','目前沒有可確認的本人裝置綁定。'));
+      try{confirmed(snap);binding.replaceChildren();if(snap.docs.length>50)throw Error('Too many bindings');const ownDocs=snap.docs.filter(d=>d.data().assignedUserId===scope.user.uid);if(!ownDocs.length)binding.append(el('p','你還沒有綁定裝置。'));
         for(const d of ownDocs){const data=d.data();binding.append(el('p',(String(data.deviceType||data.deviceModel||'裝置').slice(0,30))+' · '+(data.status==='active'?'已綁定':'綁定狀態：'+String(data.status||'尚待確認').slice(0,30))));}
-        say('本人裝置綁定已由雲端確認。網頁不會連線、認領或轉移實體裝置。');
-      }catch(_){binding.replaceChildren();say('裝置狀態雲端確認中，未確認資料已清空。');}
+        say('這是你綁定的裝置。要連線或更換，請用手機 App。');
+      }catch(_){binding.replaceChildren();say('正在讀取你的裝置…');}
     },()=>{if(!scope.alive()||own!==bindingRequest)return;binding.replaceChildren(button('重試讀取裝置狀態',loadBindings));say('這次無法讀取裝置綁定，請重試。');});
   }
   connect(c=>{ctx=c;loadBindings();return()=>{off();++bindingRequest;binding.replaceChildren();};});paint();

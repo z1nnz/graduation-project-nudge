@@ -595,7 +595,7 @@ void main() {
 
   test('score coin rewards respect weekly and monthly caps', () async {
     // AppState rolls its logical day over at 05:00, not at midnight.
-    final now = DateTime.now().subtract(const Duration(hours: 5));
+    final now = DateTime.now().toUtc().add(const Duration(hours: 3));
     final today = DateTime(now.year, now.month, now.day);
     final weekStart = today.subtract(
       Duration(days: today.weekday - DateTime.monday),
@@ -682,7 +682,7 @@ void main() {
 
   test('task completion does not mint coins or avatar XP before Cloud', () async {
     final appState = AppState();
-    final now = DateTime.now();
+    final now = DateTime.now().toUtc().add(const Duration(hours: 3));
     final todayDate =
         '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
 
@@ -753,7 +753,7 @@ void main() {
 
   test('repeated deadline tasks cannot mutate client reward counters', () async {
     final appState = AppState();
-    final now = DateTime.now();
+    final now = DateTime.now().toUtc().add(const Duration(hours: 3));
     final todayDate =
         '${now.year.toString().padLeft(4, '0')}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
 

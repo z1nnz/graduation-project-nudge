@@ -13,7 +13,7 @@ class PersonalAnalysisPage extends StatelessWidget {
 
   static const _pages = [
     PageLink('今日建議', Icons.lightbulb_outline, TodayAdvicePage()),
-    PageLink('自律人格', Icons.person_outline, _IdentityRoute()),
+    PageLink('自律人格', Icons.person_outline, DisciplineIdentityPage()),
     PageLink('數據統計', Icons.bar_chart_rounded, StatisticsPage()),
     PageLink('每週報告', Icons.calendar_today_outlined, WeeklyReportPage()),
   ];
@@ -26,18 +26,6 @@ class PersonalAnalysisPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('個人進階分析')),
       body: const PageLinks(links: _pages),
-    );
-  }
-}
-
-class _IdentityRoute extends StatelessWidget {
-  const _IdentityRoute();
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('自律人格')),
-      body: const DisciplineIdentityPage(),
     );
   }
 }

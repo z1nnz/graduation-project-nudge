@@ -10,10 +10,10 @@ test("the weekly review switches at 18:00 Taiwan time on Sunday", () => {
 
 test("the garden exposes only capped stages for completed consented activity", () => {
   const sessions = [
-    ...Array.from({ length: 5 }, () => ({ status: "completed", activityKind: "focus", metricValue: 25 })),
-    { status: "completed", activityKind: "exercise", metricValue: 40 },
+    ...Array.from({ length: 5 }, () => ({ status: "completed", activityType: "focus", metricValue: 25 })),
+    { status: "completed", activityType: "exercise", metricValue: 40 },
     { status: "active", activityKind: "exercise", metricValue: 40 },
-    { status: "completed", activityKind: "sleep", metricValue: 8, startedAt: "2026-11-21T14:00:00Z", endedAt: "2026-11-21T22:00:00Z" },
+    { status: "completed", activityType: "sleep", metricValue: 8, startedAt: "2026-11-21T14:00:00Z", endedAt: "2026-11-21T22:00:00Z" },
     { status: "completed", activityKind: "sleep", metricValue: 8, startedAt: "2026-11-21T15:00:00Z", endedAt: "2026-11-21T22:00:00Z" },
   ];
   assert.deepEqual(gardenStages(sessions, { summary: true, healthTrends: true }),

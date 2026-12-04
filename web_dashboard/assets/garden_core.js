@@ -219,10 +219,10 @@
     const { week } = weekNumber(plot.week);
     const when = `第 ${week} 週（${weekRange(plot.week)}）`;
     if (!plot.stage) {
-      return `${when}還沒有雲端確認的${kind.verb}紀錄，${kind.name}的位置還是空土。`;
+      return `${when}還沒有${kind.verb}紀錄，${kind.name}的位置還是空土。`;
     }
     const amount = `${formatNumber(plot.total)} ${kind.unitLabel}`;
-    return `${when}由 ${plot.count} 筆雲端確認的${kind.verb}紀錄（${plot.days} 天、共 ${amount}）長出，`
+    return `${when}由 ${plot.count} 筆${kind.verb}紀錄（${plot.days} 天、共 ${amount}）長出，`
       + `現在是第 ${plot.stage} 階段「${stageName(kind, plot.stage)}」。`;
   }
 

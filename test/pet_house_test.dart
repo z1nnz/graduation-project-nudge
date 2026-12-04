@@ -101,14 +101,18 @@ void main() {
       tester,
     ) async {
       await _pump(tester, size);
-      for (final id in ['house', 'bowl', 'cushion']) {
-        expect(find.byKey(Key('pet-prop-$id')), findsOneWidget, reason: id);
-      }
       for (final s in PetSpecies.values) {
-        expect(find.byKey(Key('pet-${s.name}')), findsOneWidget);
+        final pet = tester.getRect(find.byKey(Key('pet-${s.name}')));
+        expect(pet.width, greaterThanOrEqualTo(96), reason: 'easy to see');
+        // The body fills the middle half of the frame.
+        final body = pet.width / 4;
+        expect(pet.center.dx - body, greaterThanOrEqualTo(0));
+        expect(pet.center.dx + body, lessThanOrEqualTo(size.width));
+      }
+      for (final label in ['寵物屋', '飯碗', '坐墊', '成長板']) {
+        expect(find.text(label), findsOneWidget, reason: label);
       }
       expect(find.byKey(const Key('pet-house-player')), findsOneWidget);
-      expect(find.byKey(const Key('pet-house-near')), findsOneWidget);
     });
   }
 
@@ -136,16 +140,19 @@ void main() {
     expect(find.textContaining('再 300 分鐘長大'), findsOneWidget);
   });
 
-  testWidgets('reduced motion: the near layer is a still frame', (
+  testWidgets('the pet house offers another pet once one is chosen', (
     tester,
   ) async {
+    SharedPreferences.setMockInitialValues({});
+    await PetChoiceStore.save(PetSpecies.owl);
     await _pump(tester, const Size(390, 844), still: true);
-    await tester.pump(const Duration(seconds: 1));
-    final p =
-        tester
-                .widget<CustomPaint>(find.byKey(const Key('pet-house-near')))
-                .painter!
-            as WorldNearPainter;
-    expect(p.frame, 0);
+    await _settle(tester);
+    expect(find.text('小狐狸'), findsNothing, reason: 'no sign on an empty rug');
+    await tester.tap(find.bySemanticsLabel(RegExp('寵物屋')).first);
+    await _settle(tester);
+    await tester.tap(find.text('換成小狐狸'));
+    await _settle(tester);
+    expect(await PetChoiceStore.load(), PetSpecies.fox);
+    expect(find.byKey(const Key('pet-fox')), findsOneWidget);
   });
 }

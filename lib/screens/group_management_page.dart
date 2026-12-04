@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../widgets/group_join_card.dart';
 import '../widgets/community_scene_header.dart';
 import '../widgets/living_world/living_community_header.dart';
 import 'package:provider/provider.dart';
@@ -32,6 +33,19 @@ class GroupManagementPage extends StatelessWidget {
     final templates = appState.groupTemplates;
     final groupMembership = appState.currentGroupMembership;
 
+    // Without a group there is nothing to manage yet: show the invitations.
+    if (!capabilities.hasGroup && selectedSection == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('團體')),
+        body: ListView(
+          padding: const EdgeInsets.all(AppUI.pagePadding),
+          children: [
+            GroupJoinCard(appState: appState, accentColor: accentColor),
+          ],
+        ),
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: Text(selectedSection ?? capabilities.groupSurfaceTitle),
@@ -41,8 +55,13 @@ class GroupManagementPage extends StatelessWidget {
         pageForSection: (label) => GroupManagementPage(selectedSection: label),
         family: false,
         greeting: '翻開日曆查看共讀，或到壁畫看團體挑戰進度。',
-        leading: const RelationshipContextSwitcher(
-          scope: RelationshipScope.group,
+        leading: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const RelationshipContextSwitcher(scope: RelationshipScope.group),
+            if (appState.incomingGroupRequests.isNotEmpty)
+              GroupJoinCard(appState: appState, accentColor: accentColor),
+          ],
         ),
         sections: [
           CommunitySceneSection(

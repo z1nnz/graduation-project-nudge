@@ -19,7 +19,7 @@
     for (const li of list.children) li.classList.remove('is-spot', 'is-signpost');
   }
 
-  function decorate(building, panel, list, locked) {
+  function decorate(building, panel, list, locked, faceIndex) {
     teardown(panel, list);
     const hall = halls.hallFor(building.id);
     const layouts = halls.layoutsFor(building.id);
@@ -60,6 +60,13 @@
         };
       }),
     });
+    if (['park', 'store'].includes(building.id) && Number.isInteger(faceIndex)) {
+      const avatar = doc.createElement('img');
+      avatar.className = 'town-hall-player';
+      avatar.alt = '你的角色';
+      avatar.src = `assets/avatar/characters/character_${faceIndex}.png`;
+      room.frame.append(avatar);
+    }
   }
 
   root.NudgeTownHallView = Object.freeze({ decorate });

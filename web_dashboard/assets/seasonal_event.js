@@ -63,10 +63,10 @@
     const request = ++generation;
     if (!user || user.isAnonymous) {
       render(core.progress([], 'guest', new Date()));
-      setStatus('展示季節故事入口。登入後才會讀取你的 Cloud 確認進度。', 'guest');
+      setStatus('先看看季節故事。登入後會顯示你的進度。', 'guest');
       return;
     }
-    setStatus('正在讀取雲端確認行動…', 'loading');
+    setStatus('正在讀取你的行動…', 'loading');
     try {
       const receipts = await readReceipts(user.uid, request);
       if (request !== generation) return;

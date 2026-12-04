@@ -305,7 +305,7 @@ test('signed-in identity shows the Cloud level and the garden follows it', () =>
 
 test('cached account values do not unlock a garden before Cloud confirmation', () => {
   const cached = town({ user: member(10), cachedUser: true });
-  assert.equal(cached.el('townLevel').textContent, '雲端同步中');
+  assert.equal(cached.el('townLevel').textContent, '讀取中');
   cached.building('星光花園').click();
   assert.equal(cached.entries()[0].tag, 'span');
 });
@@ -322,7 +322,7 @@ test('restoring an account never renders a default character while its selected 
   assert.equal(t.el('townAvatar').hidden, true);
   t.resolveProfile(true, { avatarProfile: { faceShapeIndex: 0 } });
   assert.equal(t.images.some(image => image.src.includes('character_0')), false);
-  assert.equal(t.el('townLevel').textContent, '雲端同步中');
+  assert.equal(t.el('townLevel').textContent, '讀取中');
   t.resolveProfile(false);
   const selected = t.images.find(image => image.src.endsWith('character_3.webp'));
   assert.ok(selected);

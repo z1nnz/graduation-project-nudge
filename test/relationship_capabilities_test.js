@@ -257,16 +257,9 @@ test("App surfaces composable relationship tools and separates growth tracks", (
     path.join(projectRoot, "web_dashboard/profile.html"),
     "utf8",
   );
-  const quickActions = homePage.slice(
-    homePage.indexOf("// Filter quick action cards based on active role"),
-    homePage.indexOf("return GridView.count"),
-  );
-
-  assert.match(quickActions, /if \(capabilities\.canParticipateInGroup\)/);
-  assert.doesNotMatch(
-    quickActions,
-    /else if \(capabilities\.isGroupExperience\)/,
-  );
+  // Family and group are always in the cabin menu, next to the personal tools.
+  assert.match(homePage, /'family' => const GuardianCenterPage\(\)/);
+  assert.match(homePage, /'group' => const GroupManagementPage\(\)/);
   assert.match(characterPage, /個人角色進化/);
   assert.match(characterPage, /家庭羈絆/);
   assert.match(characterPage, /團體貢獻/);

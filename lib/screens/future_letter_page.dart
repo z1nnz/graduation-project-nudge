@@ -86,7 +86,7 @@ class _FutureLetterPageState extends State<FutureLetterPage> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(const SnackBar(content: Text('保存請求已送出，請重新開啟後核對雲端紀錄。')));
+        ).showSnackBar(const SnackBar(content: Text('保存請求已送出，請重新開啟確認。')));
       }
     } catch (_) {
       if (mounted) {
@@ -112,7 +112,7 @@ class _FutureLetterPageState extends State<FutureLetterPage> {
         title: '時光寫信桌',
         background: 'assets/scenes/journal/letter_garden.webp',
         guide: 'letty',
-        guideLine: '寫下現在的心情和下一步。草稿與保存仍沿用原來的流程。',
+        guideLine: '寫下現在的心情和下一步，之後再打開來看。',
         objectLabel: '坐到寫信桌',
         objectIcon: Icons.edit_note_outlined,
         foreground: Positioned.fill(

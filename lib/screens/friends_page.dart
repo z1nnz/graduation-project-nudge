@@ -43,7 +43,6 @@ class _FriendsPageState extends State<FriendsPage> {
             id: f.id,
             name: f.name,
             signature: f.signature,
-            score: (35 + (f.todayFocusSeconds / 60 / 2)).clamp(0, 100).round(),
             todayFocusSeconds: f.todayFocusSeconds,
             avatarColor: f.avatarColor,
             avatarProfile: f.avatarProfile,
@@ -126,7 +125,6 @@ class _FriendsPageState extends State<FriendsPage> {
     required String name,
     required String signature,
     required int todayFocusSeconds,
-    required int score,
     required bool isStudying,
     required Color avatarColor,
     required String? roomId,
@@ -144,7 +142,6 @@ class _FriendsPageState extends State<FriendsPage> {
           name: name,
           signature: signature,
           todayFocusSeconds: todayFocusSeconds,
-          score: score,
           isStudying: isStudying,
           avatarColor: avatarColor,
           isCurrentUser: isCurrentUser,
@@ -320,7 +317,6 @@ class _FriendsPageState extends State<FriendsPage> {
                             name: friend.name,
                             signature: friend.signature,
                             todayFocusSeconds: friend.todayFocusSeconds,
-                            score: friend.score,
                             isStudying:
                                 friend.memberStatus ==
                                 StudyMemberStatus.studying,
@@ -387,7 +383,6 @@ class FriendListItemData {
   final String id;
   final String name;
   final String signature;
-  final int score;
   final int todayFocusSeconds;
   final Color avatarColor;
   final AvatarProfile? avatarProfile;
@@ -400,7 +395,6 @@ class FriendListItemData {
     required this.id,
     required this.name,
     required this.signature,
-    required this.score,
     required this.todayFocusSeconds,
     required this.avatarColor,
     this.avatarProfile,

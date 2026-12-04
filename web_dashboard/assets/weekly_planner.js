@@ -39,6 +39,8 @@
     else dayButtons[days.indexOf(selectedDay)]?.focus();
   }
   let connected = false;
+  let unavailable = false;
+  const retryConnection = byId("plannerRetryConnection");
   let generation = 0;
   let user = null;
   let tasks = [];
@@ -159,7 +161,8 @@
       board.append(day);
     }
     selectDay();
-    byId('plannerLogin').hidden = Boolean(user && !user.isAnonymous);
+    byId('plannerLogin').hidden = unavailable || Boolean(user && !user.isAnonymous);
+    retryConnection.hidden = !unavailable;
     byId('plannerWorkspace').hidden = !loaded;
     saveButton.disabled = !user || saving || !loaded || !dirty;
   }
@@ -240,9 +243,29 @@
     finally { if (request === generation) { saving = false; render(); } }
   });
   function connect() {
-    if (connected || !root.firebase?.apps?.length) return;
+    if (connected || unavailable || !root.firebase?.apps?.length || typeof root.firebase.auth !== "function") return;
     connected = true;
-    root.firebase.auth().onAuthStateChanged(next => { user = next; loaded = false; saving = false; tasks = []; draftTasks = []; savedSlots = slots = {}; dirty = false; render(); load(); });
+    root.firebase.auth().onAuthStateChanged(next => {
+      if (unavailable) return;
+      user = next;
+      loaded = false;
+      saving = false;
+      tasks = [];
+      draftTasks = [];
+      savedSlots = slots = {};
+      dirty = false;
+      render();
+      load();
+    });
   }
+  doc.addEventListener("firebase-unavailable", () => {
+    generation++;
+    unavailable = true;
+    loaded = false;
+    saving = false;
+    render();
+    setStatus("暫時無法連線，請檢查網路後重試。", "error");
+  });
+  retryConnection.addEventListener("click", () => root.location.reload());
   doc.addEventListener('firebase-ready', connect); connect(); render();
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -8,7 +8,7 @@
         typeof data.verifiedAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(data.verifiedAt) ||
         !Number.isFinite(Date.parse(data.verifiedAt)) ||
         new Date(data.verifiedAt).toISOString() !== data.verifiedAt) return null;
-    return { receiptId: id, label: `${labels[data.activityType]}紀錄已由雲端確認` };
+    return { receiptId: id, label: `${labels[data.activityType]}紀錄已存好` };
   }
   if (typeof module === 'object' && module.exports) module.exports = { parse };
   else root.NudgeConfirmedActivityFeedback = { parse };

@@ -4,6 +4,7 @@ import '../widgets/sync_round_banner.dart';
 import '../services/room_focus_round.dart';
 import '../theme/game_ui.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import '../services/room_voice/room_voice_session.dart';
 import 'dart:async';
 
@@ -122,7 +123,10 @@ class _StudyRoomLivePageState extends State<StudyRoomLivePage> {
       if (!mounted) return;
       final appState = context.read<AppState>();
       _loadChatRead(appState.currentUser?.id ?? 'local_user');
-      if (appState.currentUser != null && !appState.isGuestMode) {
+      if (Firebase.apps.isNotEmpty &&
+          appState.currentUser != null &&
+          !appState.isGuestMode &&
+          appState.getStudyRoomById(widget.roomId) != null) {
         setState(() {
           _round = RoomFocusRound(roomId: widget.roomId)
             ..addListener(_onRoundChanged);
@@ -273,8 +277,20 @@ class _StudyRoomLivePageState extends State<StudyRoomLivePage> {
     super.dispose();
   }
 
+  bool _startingSession = false;
+
   Future<void> _startSession(AppState appState, StudyRoomData room) async {
-    if (_isRunning) return;
+    if (_isRunning || _startingSession) return;
+    _startingSession = true;
+    try {
+      await _beginSession(appState, room);
+    } finally {
+      _startingSession = false;
+    }
+  }
+
+  Future<void> _beginSession(AppState appState, StudyRoomData room) async {
+    final userId = appState.currentUser?.id;
     RoomActivitySession? sessionForStart;
     try {
       final current = appState.activeRoomActivitySession(room.id);
@@ -306,7 +322,7 @@ class _StudyRoomLivePageState extends State<StudyRoomLivePage> {
       ).showSnackBar(SnackBar(content: Text('無法開始這輪活動：$error')));
       return;
     }
-    if (!mounted) return;
+    if (!mounted || appState.currentUser?.id != userId) return;
     if (_hasInRoomTimer(room)) {
       final restoredSeconds = (sessionForStart.metricValue * 60).round();
       final restoredTargetSeconds = (sessionForStart.targetValue * 60).round();
@@ -327,6 +343,7 @@ class _StudyRoomLivePageState extends State<StudyRoomLivePage> {
       text: '${appState.profileNickname} 開始${_activeNoun(room)}',
       type: StudyRoomEventType.start,
     );
+    if (!mounted || appState.currentUser?.id != userId) return;
 
     appState.updateMyStudyRoomPresence(
       roomId: room.id,
@@ -442,6 +459,7 @@ class _StudyRoomLivePageState extends State<StudyRoomLivePage> {
       text: '${appState.profileNickname} 完成一輪${_metricName(room)}',
       type: StudyRoomEventType.complete,
     );
+    if (!mounted) return;
     setState(() {
       _isRunning = false;
       _elapsedSeconds = 0;
@@ -482,6 +500,7 @@ class _StudyRoomLivePageState extends State<StudyRoomLivePage> {
       text: '${appState.profileNickname} 離開即時房間',
       type: StudyRoomEventType.leave,
     );
+    if (!mounted) return;
     setState(() {
       _isRunning = false;
       _elapsedSeconds = 0;

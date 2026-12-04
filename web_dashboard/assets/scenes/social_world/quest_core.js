@@ -10,7 +10,7 @@
 
   function taipeiDay(iso) {
     const t = Date.parse(iso);
-    return Number.isFinite(t) ? new Date(t + 8 * 3600000).toISOString().slice(0, 10) : null;
+    return Number.isFinite(t) ? new Date(t + 3 * 3600000).toISOString().slice(0, 10) : null;
   }
   const days = (receipts, types) => new Set(receipts
     .filter(r => !types || types.includes(r.activityType)).map(r => taipeiDay(r.verifiedAt)).filter(Boolean));

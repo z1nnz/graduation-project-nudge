@@ -112,6 +112,7 @@ class _AppRootState extends State<_AppRoot> with WidgetsBindingObserver {
     final app = context.read<AppState>();
     if (!app.isHydrated || !app.hasCompletedOnboarding) return;
     _pendingFocus = false;
+    if (app.hasPersonalFocusPage) return;
     _focusOpen = true;
     _navigator.currentState!
         .push(
@@ -391,6 +392,16 @@ class _MainShellState extends State<MainShell> {
   final _selected = ValueNotifier(0);
   final _navigator = GlobalKey<NavigatorState>();
   String? _scheduledPushRoute;
+  ImageProvider? _socialArt;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final art = SocialPage.artworkFor(MediaQuery.sizeOf(context));
+    if (_socialArt == art) return;
+    _socialArt = art;
+    precacheImage(art, context, onError: (_, _) {});
+  }
 
   @override
   void dispose() {

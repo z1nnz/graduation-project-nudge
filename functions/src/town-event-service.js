@@ -6,8 +6,9 @@ import { HttpsError } from "firebase-functions/v2/https";
 const catalog = JSON.parse(readFileSync(new URL("./town-event-catalog.json", import.meta.url)));
 const day = 86_400_000;
 const offset = 8 * 3_600_000;
-const epochMonday = Date.parse("2020-01-06T00:00:00+08:00");
-const localDay = timestamp => new Date(Date.parse(timestamp) + offset).toISOString().slice(0, 10);
+const cutoff = 5 * 3_600_000;
+const epochMonday = Date.parse("2020-01-06T05:00:00+08:00");
+const localDay = timestamp => new Date(Date.parse(timestamp) + offset - cutoff).toISOString().slice(0, 10);
 
 export function townEventWeek(now) {
   const number = Math.floor((now.getTime() - epochMonday) / (7 * day));
@@ -39,7 +40,7 @@ function completedEarlySleep(doc) {
   const start = Date.parse(data.startedAt);
   const end = Date.parse(data.endedAt);
   const hour = new Date(start + offset).getUTCHours();
-  if (data.activityKind !== "sleep" || data.status !== "completed" || !(start < end) ||
+  if ((data.activityType ?? data.activityKind) !== "sleep" || data.status !== "completed" || !(start < end) ||
       hour < 18 || hour >= 23 || !(data.metricValue > 0)) return null;
   return { id: doc.id, activityType: "earlySleep", verifiedAt: data.endedAt,
     actorUserId: data.actorUserId, acceptedMetric: 1 };

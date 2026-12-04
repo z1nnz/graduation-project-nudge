@@ -36,10 +36,10 @@
   $('shareDownload').addEventListener('click',()=>{if(!ready||!url||!ctx?.alive())return;const a=el('a',null,{href:url,download:'nudge-'+ready.kind+'.png'});document.body.append(a);a.click();a.remove();});
   async function load(){
     invalidate();profile=null;summary=null;badges=[];$('shareBadge').replaceChildren();$('sharePreview').disabled=true;controls.querySelectorAll('select,input').forEach(n=>n.disabled=true);
-    if(!ctx?.user){say('登入後讀取本人紀錄；沒有載入卡片資料。');return;}const scope=ctx,own=version;say('雲端確認中；尚未開放預覽。');
+    if(!ctx?.user){say('登入後就能做分享卡。');return;}const scope=ctx,own=version;say('正在讀取你的紀錄…');
     try{const range=core.weekRange(new Date()),[snap,rows]=await Promise.all([scope.db.collection('users').doc(scope.user.uid).get({source:'server'}),sessions(scope,range.start,range.end)]);confirmed(snap);if(!scope.alive()||own!==version)return;if(!snap.exists)throw Error('Missing profile');profile=snap.data();summary=core.week(rows,new Date());badges=root.NudgeAchievementsCore.records(profile).filter(b=>b.unlocked);
       for(const b of badges)$('shareBadge').append(el('option',b.name,{value:b.key}));const selected=new URLSearchParams(location.search).get('badge');if(badges.some(b=>b.key===selected)){$('shareBadge').value=selected;$('shareKind').value='achievement';$('shareWeeklyOptions').hidden=true;$('shareBadgeOptions').hidden=false;}
-      $('sharePreview').disabled=false;controls.querySelectorAll('select,input').forEach(n=>n.disabled=false);say('本人最近七個 05:00 邏輯日已由雲端確認；選擇顯示內容後產生預覽。');
+      $('sharePreview').disabled=false;controls.querySelectorAll('select,input').forEach(n=>n.disabled=false);say('最近七天的紀錄已準備好；選好要顯示的內容，再產生預覽。');
     }catch(_){if(scope.alive()&&own===version)say('讀取未完成，請重新讀取。未用部分或範例資料製作卡片。');}
   }
   $('shareReload').addEventListener('click',load);connect(c=>{ctx=c;load();return()=>{invalidate();profile=null;summary=null;badges=[];};});

@@ -107,3 +107,10 @@ body.world-page[data-page="profile"][data-section-view="card"] .fb-profile-actio
   body[data-page="profile"] .profile-container .fb-cover-banner { height: clamp(150px, 20vw, 248px); }
   #profilePosts { max-width: 720px; }
 }
+/* comments under a post */
+#profilePosts .fb-post-comments-section { display: grid; gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(223, 198, 172, .25); }
+#profilePosts .fb-post-comment-item { display: flex; gap: 12px; align-items: flex-start; }
+#profilePosts .fb-post-comment-item .fb-mini-avatar { flex: none; width: 36px; height: 36px; overflow: hidden; }
+#profilePosts .fb-post-comment-content { flex: 1; min-width: 0; }
+#profilePosts .fb-post-comment-author { color: #ffd27a; font-weight: 700; font-size: 14px; }
+#profilePosts .fb-post-comment-text { margin-top: 2px; line-height: 1.6; overflow-wrap: anywhere; }

@@ -64,10 +64,10 @@ test('Web next action resets on account switch and ignores stale callbacks', () 
     metadata: { fromCache: false, hasPendingWrites: false },
   };
   receipts[0].success(confirmed);
-  assert.match(nodes.dailyActivityFeedback.textContent, /專注紀錄已由雲端確認/);
+  assert.match(nodes.dailyActivityFeedback.textContent, /專注紀錄已存好/);
   assert.doesNotMatch(nodes.dailyActivityFeedback.textContent, /\+\d+|獲得/);
   receipts[0].success({ ...confirmed, metadata: { fromCache: false, hasPendingWrites: true } });
-  assert.doesNotMatch(nodes.dailyActivityFeedback.textContent, /專注紀錄已由雲端確認/);
+  assert.doesNotMatch(nodes.dailyActivityFeedback.textContent, /專注紀錄已存好/);
   const snap = title => ({ exists: true, data: () => ({ tasks: [{ title }] }), metadata: { fromCache: true } });
   listeners[0].success(snap('<img src=x onerror=alert(1)>'));
   assert.equal(nodes.dailyActionTitle.textContent, '<img src=x onerror=alert(1)>');

@@ -151,6 +151,12 @@ body[data-room-view="room"] .w-hud [data-town-return] {
   display: none;
 }
 
+body[data-page="rooms"] .section-page-header > :is(.section-page-back, h2) {
+  background: var(--w-wood-deep);
+  color: var(--w-ink);
+  padding-inline: 0.5em;
+}
+
 body[data-page="rooms"] :is(.room-session-panel, .room-list-panel) {
   min-height: 0;
   margin-block-end: 18px;

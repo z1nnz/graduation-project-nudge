@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Nudge 營運後台 - 管理總覽</title>
     <link rel="stylesheet" href="assets/styles.css?v=17" />
-    <link rel="stylesheet" href="assets/section_pages.css?v=10" />
+    <link rel="stylesheet" href="assets/section_pages.css?v=13" />
 
     <style>
       /* Admin Specific Styles */
@@ -209,7 +209,7 @@
 
 
 
-    <link rel="stylesheet" href="assets/town.css?v=8"><link rel="stylesheet" href="assets/world_ui.css?v=3&amp;rev=2&amp;flow=6"><link rel="stylesheet" href="assets/town_workbench.css?v=8"><script defer src="assets/town_routes.js?v=7"></script><script defer src="assets/town_return.js?v=2"></script></head>
+    <link rel="stylesheet" href="assets/town.css?v=18"><link rel="stylesheet" href="assets/world_ui.css?v=5&amp;flow=6"><link rel="stylesheet" href="assets/town_workbench.css?v=8"><script defer src="assets/town_routes.js?v=11"></script><script defer src="assets/town_return.js?v=3"></script></head>
   <body data-page="operations" data-town-tool="admin">
 <a class="workbench-skip" href="#workbenchMain">跳至後台內容</a>
     <div class="workbench-frame">
@@ -431,7 +431,7 @@
         <div id="device-section" class="tab-content">
           <header class="workbench-heading" style="margin-bottom: 2rem; padding: 1.5rem; background: var(--c-panel-bg); border-radius: 16px; border: 1px solid var(--c-border);">
             <div>
-              <span class="eyebrow" style="color:#38bdf8;">Device Assignment</span>
+              <span class="eyebrow" style="color:#38bdf8;">裝置分配</span>
               <h2 style="margin:0; font-size:1.5rem;">Nudge 實體專注裝置指派</h2>
               <p style="margin-top:0.5rem; color:var(--c-text-muted);">
                 裝置只接受 Cloud 擁有的正式指派。可限制能同步的自律房；App 會在 BLE 連線時重新驗證登入者、有效期與房間範圍。
@@ -480,7 +480,7 @@
         <div id="audit-section" class="tab-content">
           <header class="workbench-heading" style="margin-bottom: 2rem; padding: 1.5rem; background: var(--c-panel-bg); border-radius: 16px; border: 1px solid var(--c-border);">
             <div>
-              <span class="eyebrow" style="color: #a78bfa;">Immutable Audit</span>
+              <span class="eyebrow" style="color: #a78bfa;">操作紀錄</span>
               <h2 style="margin: 0; font-size: 1.5rem;">Cloud 稽核紀錄</h2>
               <p style="margin-top: 0.5rem; color: var(--c-text-muted);">
                 只讀取由 Cloud 與正式 release 工具建立的不可變事件。目前正式涵蓋隱私同意、資料權利申請、通知偏好、裝置推播註冊與投遞、實體裝置指派、家庭／團體關係、商城角色上架，以及 production acceptance 與遷移證據清除。
@@ -494,7 +494,7 @@
           <div class="admin-panel" style="margin-bottom: 1.5rem;">
             <div style="display:flex; justify-content:space-between; gap:1rem; align-items:flex-start; flex-wrap:wrap;">
               <div>
-                <span class="eyebrow" style="color:#fca5a5;">Privacy Operations</span>
+                <span class="eyebrow" style="color:#fca5a5;">隱私作業</span>
                 <h2 style="margin:0.35rem 0;">帳號刪除申請承辦佇列</h2>
                 <p style="color:var(--c-text-muted); margin-bottom:0;">
                   承辦人可開始審核或拒絕；只有冷靜期結束且已完成實際刪除、保留義務核對與案件證明後，才能標記完成。
@@ -1171,7 +1171,7 @@
     </script>
 
 
-    <script src="assets/app.js?v=35&amp;surface=town-tools-1"></script>
+    <script src="assets/app.js?v=39&amp;surface=town-tools-1"></script>
     <script>
       let adminAccessGeneration = 0;
       let adminAuditUnsubscribe = null;
@@ -1453,5 +1453,5 @@
         } catch(error) {if(epoch===adminAccessGeneration)clearAdminWorkbench('無法確認後台權限，請連線後重試。');}
       }
     </script>
-  <script src="assets/town_tools.js?v=1"></script></body>
+  <script src="assets/town_tools.js?v=2"></script></body>
 </html>

@@ -35,7 +35,7 @@
       { id: 'lantern', label: '螢火蟲燈', hint: '螢火蟲燈籠', onSelect: play('fireflies') },
       { id: 'telescope', label: '望遠鏡', hint: '星座連線', onSelect: play('constellation') },
       { id: 'booth', label: '售票亭', hint: '今天還能玩幾次',
-        onSelect: (e, r) => r.say([ticketText() || '雲端還在確認…', '每天早上 5 點補滿 3 次免費遊玩，專注 25 分鐘以上還能多拿獎勵券。']) },
+        onSelect: (e, r) => r.say([ticketText() || '正在讀取…', '每天早上 5 點補滿 3 次免費遊玩，專注 25 分鐘以上還能多拿獎勵券。']) },
       { id: 'hopscotch', label: '跳房子', hint: '跳一跳',
         onSelect: (e, r) => {
           hops += 1;

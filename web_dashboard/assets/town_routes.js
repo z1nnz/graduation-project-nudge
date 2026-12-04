@@ -43,6 +43,7 @@
     d('cabin-scene', 'cabin.html', 'cabin', '布置小屋', 'player', 'login', null, 'cloud', '#82'),
     d('focus-desk', 'personal-focus.html', 'cabin', '書桌專注', 'player', 'login', null, 'cloud', '#82', undefined, false),
     d('profile', 'profile.html', 'cabin', '我的名片與角色', 'player', 'login', null, 'cloud', '#82'),
+    d('shared-post', 'shared-post.html', null, '分享動態', 'player', 'public', null, 'static', 'core', undefined, false),
     d('quest-board', 'dashboard.html', 'board', '今日下一步', 'player', 'public', null, 'mixed', '#82', undefined, false),
     d('quest-book', 'quests.html', 'board', '委託冊：每週挑戰', 'player', 'login', null, 'cloud', 'core'),
     d('townsfolk-request', 'quests.html?view=request', 'board', '鎮民的請託', 'player', 'login', null, 'cloud', 'core'),
@@ -202,7 +203,7 @@
     group: '需要已加入的團體；尚未加入會先帶你到加入頁',
     groupManager: '只有團體管理者能使用；成員會被帶回團體頁',
     roomMember: '只有已核准的房間成員能進入',
-    staff: '營運人員專用，權限由 Cloud 檢查',
+    staff: '營運人員專用',
     level10: '',
   });
 

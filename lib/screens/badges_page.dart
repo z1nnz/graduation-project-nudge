@@ -151,7 +151,7 @@ class _BadgesPageState extends State<BadgesPage> {
   String _remainingLabel(BadgeRecord record) {
     if (record.isUnlocked) return '已達成';
     if (record.progress >= record.target) {
-      return '進度達標，解鎖仍待雲端確認';
+      return '進度達標，徽章正在解鎖';
     }
 
     final remain = (record.target - record.progress).clamp(0, record.target);
@@ -260,8 +260,9 @@ class _BadgesPageState extends State<BadgesPage> {
       switch (_sortType) {
         case _BadgeSortType.recommended:
           if (a.isUnlocked != b.isUnlocked) return a.isUnlocked ? -1 : 1;
-          final groupCompare = _groupForBadge(a.badgeKey)
-              .compareTo(_groupForBadge(b.badgeKey));
+          final groupCompare = _groupForBadge(
+            a.badgeKey,
+          ).compareTo(_groupForBadge(b.badgeKey));
           if (groupCompare != 0) return groupCompare;
           return b.progressRatio.compareTo(a.progressRatio);
         case _BadgeSortType.progress:
@@ -344,7 +345,7 @@ class _BadgesPageState extends State<BadgesPage> {
             children: [
               if (badge.isUnlocked && badge.unlockedAt != null)
                 Text(
-                  '雲端取得日期：${badge.unlockedAt!.toIso8601String().substring(0, 10)}',
+                  '拿到的日期：${badge.unlockedAt!.toIso8601String().substring(0, 10)}',
                   style: TextStyle(
                     fontSize: 14,
                     color: GamePalette.of(context).ink,
@@ -494,7 +495,7 @@ class _BadgesPageState extends State<BadgesPage> {
         guide: 'stella',
         guideLine: confirmed
             ? '已點亮 $unlockedCount 顆成就星。每一顆只讀取已確認的徽章紀錄。'
-            : '星光正在等待本人雲端紀錄，確認前不會點亮。',
+            : '正在讀取你的紀錄，讀好後星星就會亮。',
         objectLabel: '翻開成就紀錄簿',
         objectIcon: Icons.map_outlined,
         foreground: Positioned.fill(
@@ -772,7 +773,7 @@ class _BadgesPageState extends State<BadgesPage> {
                   ),
                 ],
               )
-            : const Center(child: Text('雲端確認中；這裡只顯示本人已確認的徽章。')),
+            : const Center(child: Text('正在讀取你的徽章…')),
       ),
     );
   }
@@ -953,7 +954,11 @@ class _BadgeCard extends StatelessWidget {
                                   : GamePalette.inkLight),
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      child: Icon(icon, color: iconColor, size: 24),
+                      child: Icon(
+                        badge.isUnlocked ? icon : Icons.lock_outline_rounded,
+                        color: iconColor,
+                        size: 24,
+                      ),
                     ),
                     const Spacer(),
                     Container(

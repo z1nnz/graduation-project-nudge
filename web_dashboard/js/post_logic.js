@@ -1,4 +1,4 @@
-﻿/* POST INTERACTIVITY LOGIC */
+/* POST INTERACTIVITY LOGIC */
 
 window.togglePostMenu = function(id) {
   const menu = document.getElementById('post-menu-' + id);
@@ -20,6 +20,10 @@ function getProfileUserId() {
 }
 
 function getActiveUserName() {
+  // Signed in: the person's own nickname, as shown on their card.
+  if (typeof firebase !== 'undefined' && firebase.auth?.().currentUser) {
+    return document.getElementById('profileMainName')?.textContent.trim() || '我';
+  }
   return localStorage.getItem('nudgeActiveDemoUserName') || '訪客';
 }
 
@@ -34,6 +38,47 @@ function requireOwnProfileId() {
     return null;
   }
   return profileId;
+}
+
+async function mutateProfilePost(profileId, id, isWelcome, isCustom, change) {
+  const ref = db.collection('users').doc(profileId);
+  return db.runTransaction(async transaction => {
+    const snapshot = await transaction.get(ref);
+    if (!snapshot.exists || firebase.auth().currentUser?.uid !== profileId) {
+      throw new Error('Profile unavailable');
+    }
+    const data = snapshot.data();
+    if (isWelcome) {
+      const post = data.welcomePost || {};
+      const patch = change(post);
+      transaction.set(ref, { welcomePost: patch }, { merge: true });
+      return patch;
+    }
+    if (isCustom) {
+      const posts = [...(data.customPosts || [])];
+      const index = posts.findIndex(post => post.id === id);
+      if (index < 0 || posts[index].isDeleted) throw new Error('Post unavailable');
+      const patch = change(posts[index]);
+      posts[index] = { ...posts[index], ...patch };
+      transaction.update(ref, { customPosts: posts });
+      return patch;
+    }
+    const summary = (data.dailySummaries || []).find(item => item.date === id);
+    if (!summary) throw new Error('Post unavailable');
+    const metadata = data.dailyPostMetadata?.[id] || {};
+    const post = {
+      ...(summary.customText != null ? { customText: summary.customText } : {}),
+      ...(summary.isDeleted != null ? { isDeleted: summary.isDeleted } : {}),
+      ...(summary.likes != null ? { likes: summary.likes } : {}),
+      ...(summary.likedBy != null ? { likedBy: summary.likedBy } : {}),
+      ...(summary.comments != null ? { comments: summary.comments } : {}),
+      ...metadata,
+    };
+    if (post.isDeleted) throw new Error('Post unavailable');
+    const patch = change(post);
+    transaction.set(ref, { dailyPostMetadata: { [id]: { ...post, ...patch } } }, { merge: true });
+    return patch;
+  });
 }
 
 window.editPost = function(id, isWelcome, isCustom) {
@@ -64,36 +109,13 @@ window.editPost = function(id, isWelcome, isCustom) {
   const submitBtn = document.getElementById('editPostSubmitBtn');
   submitBtn.onclick = async function() {
     const newText = textarea.value.trim();
-    if (!newText) { toast('內容不能為空'); return; }
+    if (!newText || submitBtn.disabled) return;
+    submitBtn.disabled = true;
     
     submitBtn.textContent = '儲存中...';
     try {
-      const dbRef = db.collection('users').doc(profileId);
-      if (isWelcome) {
-        await dbRef.set({ welcomePost: { customText: newText } }, { merge: true });
-      } else if (isCustom) {
-        const doc = await dbRef.get();
-        if (doc.exists) {
-          const data = doc.data();
-          const customPosts = data.customPosts || [];
-          const idx = customPosts.findIndex(s => s.id === id);
-          if (idx !== -1) {
-            customPosts[idx].content = newText;
-            await dbRef.update({ customPosts: customPosts });
-          }
-        }
-      } else {
-        const doc = await dbRef.get();
-        if (doc.exists) {
-          const data = doc.data();
-          const summaries = data.dailySummaries || [];
-          const idx = summaries.findIndex(s => s.date === id);
-          if (idx !== -1) {
-            summaries[idx].customText = newText;
-            await dbRef.update({ dailySummaries: summaries });
-          }
-        }
-      }
+      await mutateProfilePost(profileId, id, isWelcome, isCustom,
+        () => isCustom ? { content: newText } : { customText: newText });
       toast('貼文已更新！');
       window.closeEditModal();
       window.location.reload();
@@ -101,6 +123,7 @@ window.editPost = function(id, isWelcome, isCustom) {
       console.error(e);
       toast('更新失敗');
     }
+    submitBtn.disabled = false;
     submitBtn.textContent = '儲存';
   };
   
@@ -114,32 +137,7 @@ window.deletePost = async function(id, isWelcome, isCustom) {
   const profileId = requireOwnProfileId();
   if (!profileId) return;
   try {
-    const dbRef = db.collection('users').doc(profileId);
-    if (isWelcome) {
-      await dbRef.set({ welcomePost: { isDeleted: true } }, { merge: true });
-    } else if (isCustom) {
-      const doc = await dbRef.get();
-      if (doc.exists) {
-        const data = doc.data();
-        const customPosts = data.customPosts || [];
-        const idx = customPosts.findIndex(s => s.id === id);
-        if (idx !== -1) {
-          customPosts[idx].isDeleted = true;
-          await dbRef.update({ customPosts: customPosts });
-        }
-      }
-    } else {
-      const doc = await dbRef.get();
-      if (doc.exists) {
-        const data = doc.data();
-        const summaries = data.dailySummaries || [];
-        const idx = summaries.findIndex(s => s.date === id);
-        if (idx !== -1) {
-          summaries[idx].isDeleted = true;
-          await dbRef.update({ dailySummaries: summaries });
-        }
-      }
-    }
+    await mutateProfilePost(profileId, id, isWelcome, isCustom, () => ({ isDeleted: true }));
     toast('貼文已刪除！');
     window.location.reload();
   } catch (e) {
@@ -153,53 +151,12 @@ window.toggleLikePost = async function(id, isWelcome, isCustom) {
   if (!profileId) return;
   const activeUserName = getActiveUserName();
   try {
-    const dbRef = db.collection('users').doc(profileId);
-    const toggleLike = (likedByList) => {
-        const list = likedByList || [];
-        const index = list.indexOf(activeUserName);
-        if (index > -1) {
-            list.splice(index, 1);
-            return { list, liked: false };
-        } else {
-            list.push(activeUserName);
-            return { list, liked: true };
-        }
-    };
-    if (isWelcome) {
-      const doc = await dbRef.get();
-      const wPost = doc.data()?.welcomePost || {};
-      const result = toggleLike(wPost.likedBy);
-      await dbRef.set({ welcomePost: { likedBy: result.list, likes: result.list.length } }, { merge: true });
-      toast(result.liked ? '已按讚動態！' : '已取消按讚！');
-    } else if (isCustom) {
-      const doc = await dbRef.get();
-      if (doc.exists) {
-        const data = doc.data();
-        const customPosts = data.customPosts || [];
-        const idx = customPosts.findIndex(s => s.id === id);
-        if (idx !== -1) {
-          const result = toggleLike(customPosts[idx].likedBy);
-          customPosts[idx].likedBy = result.list;
-          customPosts[idx].likes = result.list.length;
-          await dbRef.update({ customPosts: customPosts });
-          toast(result.liked ? '已按讚動態！' : '已取消按讚！');
-        }
-      }
-    } else {
-      const doc = await dbRef.get();
-      if (doc.exists) {
-        const data = doc.data();
-        const summaries = data.dailySummaries || [];
-        const idx = summaries.findIndex(s => s.date === id);
-        if (idx !== -1) {
-          const result = toggleLike(summaries[idx].likedBy);
-          summaries[idx].likedBy = result.list;
-          summaries[idx].likes = result.list.length;
-          await dbRef.update({ dailySummaries: summaries });
-          toast(result.liked ? '已按讚動態！' : '已取消按讚！');
-        }
-      }
-    }
+    const patch = await mutateProfilePost(profileId, id, isWelcome, isCustom, post => {
+      // Only the owner can act here; older likes were stored as 訪客 or under a former nickname.
+      const likedBy = (post.likedBy || []).length ? [] : [activeUserName];
+      return { likedBy, likes: likedBy.length };
+    });
+    toast(patch.likedBy.includes(activeUserName) ? '已按讚動態' : '已取消按讚');
     window.location.reload();
   } catch (e) {
     console.error(e);
@@ -240,40 +197,8 @@ window.addCommentToPost = function(id, isWelcome, isCustom) {
     };
     
     try {
-      const dbRef = db.collection('users').doc(profileId);
-      if (isWelcome) {
-        const doc = await dbRef.get();
-        const wPost = doc.data()?.welcomePost || {};
-        const comments = wPost.comments || [];
-        comments.push(commentObj);
-        await dbRef.set({ welcomePost: { comments: comments } }, { merge: true });
-      } else if (isCustom) {
-        const doc = await dbRef.get();
-        if (doc.exists) {
-          const data = doc.data();
-          const customPosts = data.customPosts || [];
-          const idx = customPosts.findIndex(s => s.id === id);
-          if (idx !== -1) {
-            const comments = customPosts[idx].comments || [];
-            comments.push(commentObj);
-            customPosts[idx].comments = comments;
-            await dbRef.update({ customPosts: customPosts });
-          }
-        }
-      } else {
-        const doc = await dbRef.get();
-        if (doc.exists) {
-          const data = doc.data();
-          const summaries = data.dailySummaries || [];
-          const idx = summaries.findIndex(s => s.date === id);
-          if (idx !== -1) {
-            const comments = summaries[idx].comments || [];
-            comments.push(commentObj);
-            summaries[idx].comments = comments;
-            await dbRef.update({ dailySummaries: summaries });
-          }
-        }
-      }
+      await mutateProfilePost(profileId, id, isWelcome, isCustom, post =>
+        ({ comments: [...(post.comments || []), commentObj] }));
       toast('留言已發佈！');
       window.closeCommentModal();
       window.location.reload();
@@ -289,9 +214,13 @@ window.addCommentToPost = function(id, isWelcome, isCustom) {
 };
 
 window.sharePost = function(id) {
-  const dummyUrl = window.location.href.split('?')[0] + '?userId=' + getProfileUserId() + '&post=' + id;
-  navigator.clipboard.writeText(dummyUrl).then(() => {
-    toast('已複製動態連結！');
+  if (!requireOwnProfileId()) return;
+  const text = document.getElementById('post-content-' + id)?.innerText.trim();
+  if (!text) { toast('這篇動態沒有可分享的文字'); return; }
+  const url = new URL('shared-post.html', window.location.href);
+  url.hash = new URLSearchParams({ text });
+  navigator.clipboard.writeText(url.href).then(() => {
+    toast('已複製這篇動態的文字連結');
   }).catch(() => {
     toast('複製失敗');
   });
@@ -303,40 +232,9 @@ window.deleteComment = async function(postId, isWelcome, isCustom, commentIndex)
   const profileId = requireOwnProfileId();
   if (!profileId) return;
   try {
-    const dbRef = db.collection('users').doc(profileId);
-    if (isWelcome) {
-      const doc = await dbRef.get();
-      const wPost = doc.data()?.welcomePost || {};
-      const comments = wPost.comments || [];
-      comments.splice(commentIndex, 1);
-      await dbRef.set({ welcomePost: { comments: comments } }, { merge: true });
-    } else if (isCustom) {
-      const doc = await dbRef.get();
-      if (doc.exists) {
-        const data = doc.data();
-        const customPosts = data.customPosts || [];
-        const idx = customPosts.findIndex(s => s.id === postId);
-        if (idx !== -1) {
-          const comments = customPosts[idx].comments || [];
-          comments.splice(commentIndex, 1);
-          customPosts[idx].comments = comments;
-          await dbRef.update({ customPosts: customPosts });
-        }
-      }
-    } else {
-      const doc = await dbRef.get();
-      if (doc.exists) {
-        const data = doc.data();
-        const summaries = data.dailySummaries || [];
-        const idx = summaries.findIndex(s => s.date === postId);
-        if (idx !== -1) {
-          const comments = summaries[idx].comments || [];
-          comments.splice(commentIndex, 1);
-          summaries[idx].comments = comments;
-          await dbRef.update({ dailySummaries: summaries });
-        }
-      }
-    }
+    await mutateProfilePost(profileId, postId, isWelcome, isCustom, post => ({
+      comments: (post.comments || []).filter((_, index) => index !== commentIndex),
+    }));
     toast('留言已刪除！');
     window.location.reload();
   } catch (e) {
@@ -354,7 +252,7 @@ window.openCreatePostModal = function() {
     modal = document.createElement('div');
     modal.id = 'createPostModal';
     modal.className = 'post-modal-overlay';
-    modal.innerHTML = `<div class="post-modal-box"><div class="post-modal-title">發佈新貼文</div><textarea id="createPostTextarea" class="post-modal-textarea" aria-label="貼文內容" placeholder="想記下什麼？" maxlength="500"></textarea><div class="post-modal-actions"><button class="post-modal-btn cancel" onclick="closeCreatePostModal()">取消</button><button class="post-modal-btn submit" id="createPostSubmitBtn">發佈</button></div></div>`;
+    modal.innerHTML = `<div class="post-modal-box"><div class="post-modal-title">發佈新貼文</div><textarea id="createPostTextarea" class="post-modal-textarea" aria-label="貼文內容" placeholder="想記下什麼？（只有你看得到）" maxlength="500"></textarea><div class="post-modal-actions"><button class="post-modal-btn cancel" onclick="closeCreatePostModal()">取消</button><button class="post-modal-btn submit" id="createPostSubmitBtn">發佈</button></div></div>`;
     document.body.appendChild(modal);
     
     window.closeCreatePostModal = function() {

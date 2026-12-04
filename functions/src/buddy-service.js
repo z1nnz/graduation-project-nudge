@@ -7,7 +7,8 @@ const dayMs = 86_400_000;
 const offset = 8 * 3_600_000;
 const hash = (...parts) => createHash("sha256").update(JSON.stringify(parts)).digest("hex");
 const fail = (code, message) => { throw new HttpsError(code, message); };
-const dateKey = date => new Date(date.getTime() + offset).toISOString().slice(0, 10);
+const calendarDay = date => new Date(date.getTime() + offset).toISOString().slice(0, 10);
+const dateKey = date => calendarDay(new Date(date.getTime() - 5 * 3_600_000));
 function identifier(value) {
   if (typeof value !== "string" || !/^[^/]{1,180}$/.test(value)) fail("invalid-argument", "Invalid identity.");
   return value;
@@ -18,7 +19,7 @@ function hourMinute(time) {
 }
 
 export function nextBuddyReminder(now, time) {
-  const due = Date.parse(dateKey(now) + "T" + hourMinute(time) + ":00+08:00");
+  const due = Date.parse(calendarDay(now) + "T" + hourMinute(time) + ":00+08:00");
   return new Date(due > now.getTime() ? due : due + dayMs).toISOString();
 }
 export function buddyCheckIn(left, right, now) {

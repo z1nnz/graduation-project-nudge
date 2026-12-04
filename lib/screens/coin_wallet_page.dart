@@ -545,7 +545,7 @@ class LedgerBook extends StatelessWidget {
           ),
           const Divider(color: GamePalette.woodDeep, thickness: 2),
           if (entries.isEmpty)
-            const Text('還沒有入帳。完成雲端確認的任務與專注，就會一筆一筆記在這裡。')
+            const Text('還沒有入帳。完成任務與專注，就會一筆一筆記在這裡。')
           else
             for (final (date, coins) in entries.take(14))
               Container(
@@ -571,7 +571,7 @@ class LedgerBook extends StatelessWidget {
                 ),
               ),
           const SizedBox(height: 6),
-          const Text('兌換支出由雲端帳本扣款，不會在這裡重複記帳。', style: TextStyle(fontSize: 12)),
+          const Text('這裡只記收入，兌換花掉的自律幣不會列出。', style: TextStyle(fontSize: 12)),
         ],
       ),
     );

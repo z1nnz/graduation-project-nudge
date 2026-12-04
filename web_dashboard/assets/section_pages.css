@@ -26,15 +26,15 @@
 }
 
 .section-page-directory-title {
-  position: absolute;
-  inset: clamp(22px, 5vw, 76px) 0 auto;
+  /* Its own line above the art: over the art it covered the object signs. */
+  position: relative;
   z-index: 2;
   width: fit-content;
   max-width: 100%;
   margin: 0;
-  pointer-events: none;
+  padding-block: 12px 14px;
   color: #fceaca;
-  font: 400 clamp(30px, 3.8vw, 55px)/1.18 var(--w-pixel);
+  font: 400 clamp(26px, 3vw, 42px)/1.18 var(--w-pixel);
   text-shadow: 0 3px 16px #100914, 0 1px 3px #100914;
   overflow-wrap: anywhere;
 }
@@ -53,7 +53,7 @@
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background: linear-gradient(#241925ae, transparent 31%), linear-gradient(0deg, #211823, transparent 19%);
+  background: linear-gradient(0deg, #211823, transparent 6%);
 }
 
 .section-page-scene > :is(.room-stage, .facility-stage) {
@@ -251,7 +251,6 @@ body[data-section-view] main.w-main [data-section-content] { margin-block-start:
 
 @media (min-width: 901px) {
   .section-page-directory { margin-block-end: 28px; }
-  .section-page-directory-title { inset-block-start: clamp(24px, 4vh, 52px); }
   .section-page-scene > .room-stage { height: clamp(340px, 56svh, 570px) !important; }
   .section-page-directory .section-page-links { position: relative; margin-block-start: 10px; }
   .section-page-directory .section-page-links ul {
@@ -272,3 +271,4 @@ body[data-section-view] main.w-main [data-section-content] { margin-block-start:
   .section-page-scene > .room-stage { box-shadow: 0 12px 27px #160f185c; }
   .section-page-directory .section-page-links li { min-width: 0; }
 }
+

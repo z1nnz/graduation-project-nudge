@@ -57,7 +57,7 @@
     }
     setStatus(result.days
       ? `最近 28 個自律日有 ${result.days} 天留下已確認行動，共 ${result.actions} 筆紀錄。`
-      : '目前沒有這段期間的 Cloud 確認行動；你仍可以閱讀第一章的開場。', 'ready');
+      : '這段期間還沒有完成的行動；你仍可以先讀第一章。', 'ready');
   }
 
   async function readReceipts(user, expectedGeneration) {
@@ -89,10 +89,10 @@
     const request = ++generation;
     if (!user) {
       render(core.progress([], 'guest', new Date()));
-      setStatus('展示章節開場。登入後才會讀取你的 Cloud 確認進度。', 'guest');
+      setStatus('先看看故事開場。登入後會顯示你的進度。', 'guest');
       return;
     }
-    setStatus('正在讀取 Cloud 確認紀錄…', 'loading');
+    setStatus('正在讀取你的紀錄…', 'loading');
     try {
       const receipts = await readReceipts(user, request);
       if (request !== generation) return;
