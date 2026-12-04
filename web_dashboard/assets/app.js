@@ -4833,6 +4833,7 @@ function initializeFirebaseWeb() {
           const clearWebSession = () => {
             localStorage.removeItem("nudgeWebLoggedIn");
             localStorage.removeItem("nudgeActiveDemoUserId");
+            clearProfileDisplayCaches();
           };
           const redirectToLogin = () => {
             const currentPath = window.location.pathname;
@@ -4845,6 +4846,8 @@ function initializeFirebaseWeb() {
               if (!user.isAnonymous) {
                 localStorage.removeItem("nudgePreviewMode");
                 localStorage.removeItem("nudgePreviewRole");
+                const previousUserId = localStorage.getItem("nudgeActiveDemoUserId");
+                if (previousUserId && previousUserId !== user.uid) clearProfileDisplayCaches();
                 localStorage.setItem("nudgeWebLoggedIn", "true");
                 localStorage.setItem("nudgeActiveDemoUserId", user.uid);
               }
@@ -5576,6 +5579,17 @@ function injectUserSwitcher(users, activeUserId) {
     toast(`已切換自律帳號數據`);
     setTimeout(() => window.location.reload(), 500);
   });
+}
+
+// Display copies of the signed-in user's profile. They only mirror Firestore,
+// so they are dropped when that user signs out or another account signs in.
+const PROFILE_DISPLAY_CACHE_KEYS = [
+  "nudgeNicknameCache", "nudgeSignatureCache", "nudgeAccentColorCache",
+  "nudgeTitleBadgeCache", "nudgeCoinsCache", "nudgePlanetsCache", "nudgeRoleCache",
+];
+
+function clearProfileDisplayCaches() {
+  PROFILE_DISPLAY_CACHE_KEYS.forEach(key => localStorage.removeItem(key));
 }
 
 function updateSidebarProfile(data) {
@@ -8726,10 +8740,13 @@ function addFirestoreTask(taskTitle) {
     return;
   }
   const docRef = db.collection("users").doc(activeUserId);
-  docRef.get().then((docSnap) => {
+  // Read and append in one transaction so a change another device made
+  // between the read and the write is kept instead of overwritten.
+  db.runTransaction(async (transaction) => {
+    const docSnap = await transaction.get(docRef);
     if (docSnap.exists) {
       const data = docSnap.data();
-      const currentTasks = data.tasks || [];
+      const currentTasks = Array.isArray(data.tasks) ? data.tasks : [];
       const newTask = {
         id: generateUUID(),
         userId: activeUserId,
@@ -8745,11 +8762,15 @@ function addFirestoreTask(taskTitle) {
         updatedAt: new Date().toISOString()
       };
 
-      currentTasks.push(newTask);
-      docRef.update({ tasks: currentTasks }).then(() => {
-        toast(`已成功新增任務：${taskTitle}`);
-      });
+      transaction.update(docRef, { tasks: [...currentTasks, newTask] });
+      return true;
     }
+    return false;
+  }).then((added) => {
+    if (added) toast(`已成功新增任務：${taskTitle}`);
+  }).catch((error) => {
+    console.warn("Unable to add the task:", error);
+    toast("新增任務失敗，請稍後再試。");
   });
 }
 
