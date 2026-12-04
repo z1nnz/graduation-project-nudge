@@ -2304,53 +2304,8 @@ class AppState extends ChangeNotifier {
     ),
   ];
 
-  final List<Map<String, dynamic>> _defaultTasks = [
-    {
-      'title': '完成 2 小時讀書',
-      'done': false,
-      'isDone': false,
-      'category': '讀書',
-      'taskType': 'fixed',
-      'dueDate': null,
-      'priority': '高',
-    },
-    {
-      'title': '步行超過 6000 步',
-      'done': false,
-      'isDone': false,
-      'category': '運動',
-      'taskType': 'fixed',
-      'dueDate': null,
-      'priority': '中',
-    },
-    {
-      'title': '運動 30 分鐘',
-      'done': false,
-      'isDone': false,
-      'category': '運動',
-      'taskType': 'fixed',
-      'dueDate': null,
-      'priority': '中',
-    },
-    {
-      'title': '晚上 11:30 前睡覺',
-      'done': false,
-      'isDone': false,
-      'category': '睡眠',
-      'taskType': 'fixed',
-      'dueDate': null,
-      'priority': '高',
-    },
-    {
-      'title': '準備期中報告',
-      'done': false,
-      'isDone': false,
-      'category': '讀書',
-      'taskType': 'deadline',
-      'dueDate': null,
-      'priority': '高',
-    },
-  ];
+  // New accounts start empty; onboarding adds the three starter tasks.
+  final List<Map<String, dynamic>> _defaultTasks = [];
 
   static const String _themeModeKey = 'theme_mode_setting';
   static const String _iconColorKey = 'icon_color_setting';

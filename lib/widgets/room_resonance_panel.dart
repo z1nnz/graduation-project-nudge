@@ -98,7 +98,7 @@ class _RoomResonancePanelState extends State<RoomResonancePanel> {
             ),
             Text(
               widget.available
-                  ? '由你選擇是否分享一個 24 小時內有效的有限提示；同房成員看不到精確健康、專注數值或 Ledger 明細。'
+                  ? '由你選擇是否分享一個 24 小時內有效的有限提示；同房成員看不到精確健康、專注數值或活動明細。'
                   : '登入正式帳號並取得核准成員資格後，才能選擇分享；訪客模式不會建立共振資料。',
               style: TextStyle(color: secondary, fontSize: 12, height: 1.4),
             ),

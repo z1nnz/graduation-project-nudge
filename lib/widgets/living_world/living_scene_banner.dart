@@ -11,6 +11,7 @@ import '../npc_dialog.dart';
 import '../sprite_animation.dart';
 import '../player_avatar.dart';
 import '../world_life.dart';
+import '../scene_signs.dart';
 
 /// How a spot reacts when the companion reaches it.
 enum LivingChange { open, lit, flutter, shake, pulse, rise }
@@ -432,13 +433,13 @@ class LivingSceneBannerState extends State<LivingSceneBanner>
     };
   }
 
+  Color _glowOf(LivingSpot spot) => switch (spot.change) {
+    LivingChange.lit => GamePalette.gold,
+    LivingChange.flutter => const Color(0xFFF7A8C4),
+    _ => GamePalette.gold.withValues(alpha: 0.8),
+  };
+
   Widget _spot(LivingSpot spot, _Geo geo) {
-    final on = _going == spot.id || _changed == spot.id;
-    final glow = switch (spot.change) {
-      LivingChange.lit => GamePalette.gold,
-      LivingChange.flutter => const Color(0xFFF7A8C4),
-      _ => GamePalette.gold.withValues(alpha: 0.8),
-    };
     return Positioned.fromRect(
       rect: geo.rect(spot),
       child: Semantics(
@@ -450,19 +451,55 @@ class LivingSceneBannerState extends State<LivingSceneBanner>
           key: ValueKey('living-spot-${spot.id}'),
           behavior: HitTestBehavior.opaque,
           onTap: () => _use(spot, geo),
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: Padding(
-              padding: const EdgeInsets.only(top: 2),
+        ),
+      ),
+    );
+  }
+
+  /// The signs of every spot: whole labels, inside the scene, never stacked.
+  List<Widget> _signs(_Geo geo) {
+    final rects = placeSceneSigns(
+      [
+        for (final spot in widget.spots)
+          (
+            anchor: geo.rect(spot).topCenter.translate(0, 2),
+            size: sceneSignSize(
+              spot.label,
+              fontSize: 13,
+              frame: const Size(14, 10),
+              textScaler: MediaQuery.textScalerOf(context),
+            ),
+          ),
+      ],
+      Rect.fromLTRB(
+        6,
+        widget.showSceneTitle ? 46 : 6,
+        geo.box.width - 6,
+        math.max(60, geo.box.height - 6),
+      ),
+    );
+    return [
+      for (final (i, spot) in widget.spots.indexed)
+        Positioned(
+          left: rects[i].left,
+          top: rects[i].top,
+          child: ExcludeSemantics(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _use(spot, geo),
               child: _changeOf(
                 spot,
-                _tag(spot.label, highlight: on ? glow : null),
+                _tag(
+                  spot.label,
+                  highlight: _going == spot.id || _changed == spot.id
+                      ? _glowOf(spot)
+                      : null,
+                ),
               ),
             ),
           ),
         ),
-      ),
-    );
+    ];
   }
 
   Widget _tag(String text, {Color? highlight}) => AnimatedContainer(
@@ -641,6 +678,7 @@ class LivingSceneBannerState extends State<LivingSceneBanner>
                     ),
                   ),
                 ),
+                ..._signs(geo),
                 if (widget.showSceneTitle)
                   Positioned(
                     left: 10,

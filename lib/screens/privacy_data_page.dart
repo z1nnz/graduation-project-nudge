@@ -219,11 +219,11 @@ class PrivacyDataPage extends StatelessWidget {
                     _bullet(context, '只讀取睡眠、步數與運動分鐘，用來判定健康自動追蹤任務與自律房健康目標。'),
                     _bullet(
                       context,
-                      '同意後，Android Health Connect／Apple Health 的每日彙整證據會送往 Cloud Activity Ledger；Nudge 不會取得其他未列出的健康類型。',
+                      '同意後，手機健康資料的每日摘要（睡眠、步數、運動分鐘）會同步到你的帳號；其他健康項目不會讀取。',
                     ),
                     _bullet(
                       context,
-                      '撤回 Nudge 同意會停止後續 Cloud ingestion 並清除 App 快取；若要撤銷作業系統授權，仍需到手機健康權限設定關閉。',
+                      '撤回後會停止同步，並清掉手機裡的暫存；手機系統的健康權限要到手機設定關閉。',
                     ),
                     const SizedBox(height: 8),
                     Wrap(
@@ -242,7 +242,7 @@ class PrivacyDataPage extends StatelessWidget {
                         ),
                         _metricPill(
                           context: context,
-                          label: 'Cloud 同意',
+                          label: '雲端同意',
                           value: appState.isPrivacyConsentCloudVerified
                               ? '已稽核'
                               : '未驗證',
@@ -274,7 +274,7 @@ class PrivacyDataPage extends StatelessWidget {
                     _bullet(context, '好友能看到的是公開名片、角色穿搭、房間狀態與你選擇展示的成就稱號。'),
                     _bullet(
                       context,
-                      '個人活動、健康彙整、家庭分享與團體分享分開授權；Firestore Rules 與 Cloud callable 共同限制讀寫。',
+                      '個人活動、健康摘要、家庭分享和團體分享要分別同意，沒有同意就看不到。',
                     ),
                   ],
                 ),
@@ -295,7 +295,7 @@ class PrivacyDataPage extends StatelessWidget {
                       ),
                       title: const Text('清除健康同步資料'),
                       subtitle: const Text(
-                        '清除本機睡眠、步數與運動分鐘；不等於刪除既有 Cloud Ledger 紀錄',
+                        '清除手機裡的睡眠、步數與運動分鐘；已經存好的紀錄不會刪除',
                       ),
                       onTap: () async {
                         final confirmed = await _confirm(
@@ -323,13 +323,13 @@ class PrivacyDataPage extends StatelessWidget {
                       ),
                       title: const Text('刪除所有本機資料'),
                       subtitle: const Text(
-                        '只清除此裝置快取；不會刪除帳號、Cloud Ledger 或正式關係資料',
+                        '只清除這支手機的暫存；帳號、紀錄、家人和團體都會保留',
                       ),
                       onTap: () async {
                         final confirmed = await _confirm(
                           context: context,
                           title: '刪除所有本機資料？',
-                          message: '這個動作只會清除此裝置的 Nudge 快取與離線資料；登入帳號、Cloud Activity Ledger、家庭／團體 Membership 與雲端商城資料不會被刪除。',
+                          message: '只會清除這支手機的暫存和離線資料；帳號、活動紀錄、家人、團體和已兌換的商品都會保留。',
                           confirmLabel: '全部刪除',
                           destructive: true,
                         );
@@ -348,14 +348,14 @@ class PrivacyDataPage extends StatelessWidget {
               const SizedBox(height: AppUI.cardGap),
               _card(
                 context: context,
-                title: 'Cloud 與跨裝置資料範圍',
+                title: '哪些資料會跟著帳號走',
                 icon: Icons.cloud_sync_outlined,
                 iconColor: GamePalette.violet,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '目前狀態：帳號資料、Activity Ledger、家庭／團體關係與成果已使用 Cloud；裝置仍保留離線快取。',
+                      '帳號、活動紀錄、家人、團體和成果都存在雲端；手機會另外留一份離線時使用。',
                       style: TextStyle(
                         color: GamePalette.of(context).ink,
                         fontWeight: FontWeight.bold,
@@ -363,7 +363,7 @@ class PrivacyDataPage extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      '下列畫面數量混合 Cloud 狀態與此裝置快取；換機驗收必須以登入後重新同步的結果為準。',
+                      '下面的數量包含這支手機暫存的資料；換手機後，以重新登入看到的為準。',
                       style: AppUI.bodyOf(context),
                     ),
                     const SizedBox(height: 14),
@@ -421,19 +421,19 @@ class PrivacyDataPage extends StatelessWidget {
                   children: [
                     _bullet(
                       context,
-                      '健康 Cloud ingestion 必須同時具備登入、App Check 與目前版本的正式同意。',
+                      '登入並同意後，健康資料才會同步。',
                     ),
                     _bullet(
                       context,
-                      '公開名片與私人 Activity Ledger 分離；好友、家庭與團體只能讀取各自明確允許的投影。',
+                      '名片和私人紀錄是分開的；好友、家人和團體只看得到你允許的部分。',
                     ),
                     _bullet(
                       context,
-                      '每次健康同意或撤回都由 Cloud 寫入目前狀態與不可由客戶端偽造的 audit event。',
+                      '每次同意或撤回都會留下紀錄。',
                     ),
                     _bullet(
                       context,
-                      '撤回會停止未來 ingestion；既有 Cloud Ledger 的匯出與刪除須走正式資料權利流程，不能用「清本機」冒充。',
+                      '撤回後不再同步新資料；已經存好的紀錄，要用下面的匯出或刪除申請處理。',
                     ),
                   ],
                 ),
@@ -752,7 +752,7 @@ class _PrivacyDataRightsCardState extends State<_PrivacyDataRightsCard> {
             ),
             const SizedBox(height: 12),
             Text(
-              '匯出檔由 Cloud 依帳號本人資料產生，排除推播 Token 等伺服器祕密，7 天後自動失效；帳號刪除在正式執行前可取消，執行開始後會停用登入並由承辦者依案件編號完成或安全重試。',
+              '匯出檔只包含你自己的資料，7 天後失效。刪除帳號在開始執行前都可以取消；開始後會停用登入，並由工作人員完成。',
               style: AppUI.bodyOf(context),
             ),
             const SizedBox(height: 14),
@@ -875,8 +875,8 @@ class _PrivacyConsentCardState extends State<_PrivacyConsentCard> {
             const SizedBox(height: 12),
             Text(
               widget.accepted
-                  ? '同意時間：${widget.acceptedAtText}。登入狀態下，這筆同意會由 Cloud 記錄版本與 audit event；你仍可隨時撤回。'
-                  : '連接健康資料前，需要確認 Nudge 會把睡眠、步數與運動分鐘的每日彙整證據送往 Cloud Activity Ledger，用於自動追蹤與你加入的自律房。',
+                  ? '同意時間：${widget.acceptedAtText}。登入狀態下，這筆同意會留下紀錄；你可以隨時撤回。'
+                  : '連接健康資料前，需要確認 Nudge 會把睡眠、步數與運動分鐘的每日摘要存到你的帳號，用在自動追蹤和你加入的自律房。',
               style: TextStyle(color: secondaryText, height: 1.5),
             ),
             const SizedBox(height: 14),
@@ -956,14 +956,14 @@ class _PrivacyConsentCardState extends State<_PrivacyConsentCard> {
                           if (!context.mounted) return;
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
-                              content: Text('已撤回同意、停止後續 ingestion 並清除本機健康快取'),
+                              content: Text('已撤回同意，停止同步並清除手機裡的健康資料'),
                             ),
                           );
                         } catch (error) {
                           if (!context.mounted) return;
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('本機已停止健康同步，但 Cloud 撤回尚未完成：$error'),
+                              content: Text('手機已停止同步，但撤回還沒完成，請連上網路再試一次。'),
                             ),
                           );
                         } finally {

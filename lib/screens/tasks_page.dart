@@ -199,7 +199,8 @@ class _TasksPageState extends State<TasksPage> {
           break;
         case '今日':
         default:
-          if (task.isDone) return false;
+          // Deadline tasks have their own tab and no daily score.
+          if (task.isDone || task.taskType == TaskType.deadline) return false;
           break;
       }
 
@@ -1648,8 +1649,8 @@ class _TasksPageState extends State<TasksPage> {
                                 SnackBar(
                                   content: Text(
                                     changed
-                                        ? '任務狀態已安全保存，正式獎勵等待 Cloud 驗證'
-                                        : '任務狀態未變更，請確認登入與 Ledger 儲存狀態',
+                                        ? '任務已完成，獎勵確認後會自動加上'
+                                        : '任務沒有存成功，請確認已登入再試一次',
                                   ),
                                 ),
                               );
@@ -1803,8 +1804,8 @@ class _TasksPageState extends State<TasksPage> {
                 final count = switch (mode) {
                   '自動追蹤' => autoCount,
                   '截止日' => deadlineCount,
-                  '已完成' => completedCount,
-                  _ => allTasks.length - completedCount,
+                  '已完成' => allTasks.where((task) => task.isDone).length,
+                  _ => todayTasks.length - completedCount,
                 };
                 return ChoiceChip(
                   label: Text('$mode $count'),
@@ -1890,7 +1891,7 @@ class _TasksPageState extends State<TasksPage> {
           const SizedBox(height: 10),
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 100),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
               children: [
                 if (priorityTasks.isNotEmpty) ...[
                   _buildSectionHeader(
@@ -1969,13 +1970,18 @@ class _TasksPageState extends State<TasksPage> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: null,
-        onPressed: showAddTaskDialog,
-        backgroundColor: accentColor.withValues(alpha: 0.18),
-        foregroundColor: accentColor,
-        icon: const Icon(Icons.add),
-        label: const Text('新增任務'),
+      // A strip below the list, so the button never covers a task's checkbox.
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+          child: GameButton(
+            label: '新增任務',
+            expand: true,
+            icon: Icons.add,
+            onPressed: showAddTaskDialog,
+          ),
+        ),
       ),
     );
   }

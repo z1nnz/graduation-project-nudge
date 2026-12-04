@@ -1326,20 +1326,10 @@ window.bindMissions = function() {
   const list = document.getElementById("dynamicMissionList");
   if (!list) return; // Not on planet page
 
-  const defaultTasks = [
-    "完成 2 小時讀書",
-    "步行超過 6000 步",
-    "運動 30 分鐘",
-    "晚上 11:30 前睡覺",
-    "準備期中報告"
-  ];
-  const tasks = JSON.parse(localStorage.getItem('nudge_tasks')) || defaultTasks;
-  // Initialize default if empty in localStorage just for the first time
-  if (!localStorage.getItem('nudge_tasks')) {
-    localStorage.setItem('nudge_tasks', JSON.stringify(tasks));
-  }
+  const tasks = JSON.parse(localStorage.getItem("nudge_tasks")) || [];
 
   list.innerHTML = "";
+  if (!tasks.length) list.innerHTML = '<li class="mission-empty">還沒有委託。<a href="quests.html">去委託所排任務</a></li>';
   tasks.slice(0, 36).forEach((task, index) => {
     const sId = "s" + (index + 1);
 

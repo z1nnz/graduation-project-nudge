@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nudge/screens/calendar_day_detail_page.dart';
 import 'package:nudge/screens/calendar_page.dart';
 import 'package:nudge/screens/daily_records_page.dart';
 import 'package:nudge/screens/onboarding_page.dart';
@@ -132,14 +133,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         find.descendant(
-          of: find.byType(BottomSheet),
+          of: find.byType(CalendarDayDetailPage),
           matching: find.text(score),
         ),
         findsWidgets,
       );
       expect(
         find.descendant(
-          of: find.byType(BottomSheet),
+          of: find.byType(CalendarDayDetailPage),
           matching: find.text(
             '${summary.completedTasks}/${summary.totalTasks}',
           ),
@@ -173,8 +174,7 @@ void main() {
       );
       await tester.tap(reasons);
       await tester.pumpAndSettle();
-      expect(find.text('${summary.date} 分數拆解'), findsOneWidget);
-      expect(find.textContaining('自律分數 $score'), findsOneWidget);
+      expect(find.text('${summary.date}・$score'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );

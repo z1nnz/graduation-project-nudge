@@ -60,7 +60,7 @@ class FirestoreDeviceAssignmentRepository {
           }.contains(error.code)) {
         throw const DeviceAssignmentException('暫時無法驗證裝置指派，請確認網路後再試。');
       }
-      throw const DeviceAssignmentException('Cloud 裝置指派不存在、已失效或不屬於目前帳號。');
+      throw const DeviceAssignmentException('這個裝置沒有連到你的帳號，或連結已失效。');
     }
   }
 }

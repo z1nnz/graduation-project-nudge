@@ -198,8 +198,8 @@ class _NudgeDevicePageState extends State<NudgeDevicePage> {
     final message = report.retryBlocked
         ? '目前離線，事件已保留，恢復網路後會重試。'
         : report.permanentlyRejected > 0
-        ? '有 ${report.permanentlyRejected} 筆事件被 Cloud 拒絕，請檢查裝置指派。'
-        : '已同步 ${report.succeeded.length} 筆裝置活動到 Cloud。';
+        ? '有 ${report.permanentlyRejected} 筆活動沒有存成功，請檢查裝置是不是連到你的帳號。'
+        : '已同步 ${report.succeeded.length} 筆裝置活動。';
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(message)));
@@ -411,7 +411,7 @@ class _NudgeDevicePageState extends State<NudgeDevicePage> {
                           ? () => _perform(_flushCloud)
                           : null,
                       icon: const Icon(Icons.cloud_upload_outlined),
-                      label: const Text('立即同步到 Cloud'),
+                      label: const Text('立即同步'),
                     ),
                   ],
                 ),

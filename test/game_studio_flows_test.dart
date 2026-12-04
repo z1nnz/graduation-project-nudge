@@ -117,7 +117,7 @@ void main() {
       await tap(tester, '申請刪除帳號');
       await tap(tester, '閱讀完成，前往第二步');
       expect(find.text('第二道封印・正式確認'), findsOneWidget);
-      expect(find.textContaining('Ledger 保留義務'), findsOneWidget);
+      expect(find.textContaining('承辦者核對資料'), findsOneWidget);
       await tap(tester, '返回');
       expect(fake.calls, isEmpty);
       await tap(tester, '申請刪除帳號');

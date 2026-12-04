@@ -1440,7 +1440,7 @@ class _BindingGatedCardState extends State<_BindingGatedCard> {
 
     return Card(
       shape: AppUI.cardShape(),
-      elevation: 4,
+      elevation: 0,
       child: Padding(
         padding: const EdgeInsets.all(22),
         child: Column(
@@ -1455,7 +1455,7 @@ class _BindingGatedCardState extends State<_BindingGatedCard> {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  isGuardian ? '家長陪伴中心限制' : '開啟家長陪伴連結',
+                  isGuardian ? '先和孩子連結' : '開啟家長陪伴連結',
                   style: TextStyle(
                     color: primaryText,
                     fontSize: 18,
@@ -1467,8 +1467,8 @@ class _BindingGatedCardState extends State<_BindingGatedCard> {
             const SizedBox(height: 12),
             Text(
               isGuardian
-                  ? '為了使用孩子專注、睡眠與健康數據牆，請與孩子帳號進行親屬綁定。請在下方輸入您孩子的 Nudge ID 發送申請，或同意對方的申請：'
-                  : '您可以與家長進行帳號連結，共同建立自律目標並接收溫暖的鼓勵卡！請在下方輸入您家長的 Nudge ID 發送申請，或同意對方的申請：',
+                  ? '輸入孩子的 Nudge ID 送出申請；孩子同意後，就能互送鼓勵、一起訂目標。'
+                  : '輸入家長的 Nudge ID 送出申請，連結後可以一起訂目標、收到鼓勵卡。',
               style: TextStyle(
                 color: secondaryText,
                 fontSize: 13,

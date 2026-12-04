@@ -188,7 +188,7 @@ class _FocusPageState extends State<FocusPage> {
     try {
       await _ledgerController?.discard(elapsedSeconds: elapsedSeconds);
     } catch (_) {
-      _showLedgerFailure('模式變更尚未安全保存，請稍後重試');
+      _showLedgerFailure('模式沒有換成功，請稍後再試');
       return;
     }
 
@@ -212,7 +212,7 @@ class _FocusPageState extends State<FocusPage> {
         await _ledgerController?.startOrResume(elapsedSeconds: elapsedSeconds);
       }
     } catch (_) {
-      if (mounted) _showLedgerFailure('專注事件尚未安全保存，請稍後重試');
+      if (mounted) _showLedgerFailure('專注紀錄還沒存好，請稍後再試');
       return;
     } finally {
       _starting = false;
@@ -268,7 +268,7 @@ class _FocusPageState extends State<FocusPage> {
       try {
         await _ledgerController?.complete(elapsedSeconds: focusSeconds);
       } catch (_) {
-        _showLedgerFailure('完成事件尚未安全保存，專注進度未變更');
+        _showLedgerFailure('這次沒有存成功，專注進度沒有變，請再試一次');
         return;
       }
       if (!mounted || !_sameAccount) return;
@@ -385,7 +385,7 @@ class _FocusPageState extends State<FocusPage> {
       try {
         await _ledgerController?.pause(elapsedSeconds: elapsedSeconds);
       } catch (_) {
-        _showLedgerFailure('暫停事件尚未安全保存，計時會繼續');
+        _showLedgerFailure('暫停沒有存成功，計時會繼續');
         return;
       }
     }
@@ -400,7 +400,7 @@ class _FocusPageState extends State<FocusPage> {
     try {
       await _ledgerController?.discard(elapsedSeconds: elapsedSeconds);
     } catch (_) {
-      _showLedgerFailure('重設事件尚未安全保存，原有計時狀態已保留');
+      _showLedgerFailure('重設沒有成功，計時保持原樣');
       return;
     }
     timer?.cancel();
@@ -500,7 +500,7 @@ class _FocusPageState extends State<FocusPage> {
     try {
       await _ledgerController?.complete(elapsedSeconds: savedSeconds);
     } catch (_) {
-      _showLedgerFailure('完成事件尚未安全保存，專注進度未變更');
+      _showLedgerFailure('這次沒有存成功，專注進度沒有變，請再試一次');
       if (wasRunning && mounted) unawaited(startTimer());
       return;
     }

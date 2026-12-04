@@ -231,7 +231,7 @@ void main() {
     await tester.pumpWidget(
       shell(state, const TasksPage(), GlobalKey(), false),
     );
-    await tester.tap(find.byType(FloatingActionButton));
+    await tester.tap(find.text('新增任務'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('每日固定活動'));
     await tester.pumpAndSettle();

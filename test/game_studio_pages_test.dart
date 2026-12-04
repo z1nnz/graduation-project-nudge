@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:nudge/screens/login_page.dart';
 import 'package:nudge/screens/register_page.dart';
 import 'package:nudge/screens/settings_page.dart';
@@ -13,6 +14,7 @@ import 'package:nudge/screens/nudge_device_page.dart';
 import 'support/studio_test_fixture.dart';
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   setUpAll(() async {
     await (FontLoader(
       'Cubic11',

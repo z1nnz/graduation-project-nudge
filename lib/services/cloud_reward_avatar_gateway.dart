@@ -98,7 +98,7 @@ class CloudRewardAvatarGateway {
               avatarProfile.avatarIconIndex) {
         throw const RewardAvatarException(
           'protocol-error',
-          'Cloud 角色裝備結果無法驗證。',
+          '角色沒有換成功，請再試一次。',
         );
       }
       return result;

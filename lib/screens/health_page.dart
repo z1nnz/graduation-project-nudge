@@ -155,7 +155,7 @@ class _HealthPageState extends State<HealthPage> {
         });
         showMessageDialog(
           title: '同步尚未完成',
-          content: '無法先保存到 Activity Ledger，已保留原有健康資料與任務狀態，請稍後重試。',
+          content: '這次沒有存成功，原本的資料都還在，請稍後再試。',
         );
         return;
       }

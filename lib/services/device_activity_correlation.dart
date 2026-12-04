@@ -52,7 +52,7 @@ class DeviceActivityCorrelationService {
         (result) => result.canonicalSessionId == existing,
       )) {
         throw const DeviceActivityCorrelationException(
-          'Cloud 尚未確認目前 App 專注，不能讓實體裝置共用。',
+          '還沒確認 App 正在專注，裝置暫時不能一起使用。',
         );
       }
       return existing;
@@ -86,7 +86,7 @@ class DeviceActivityCorrelationService {
     );
     if (matches.isEmpty || matches.first.canonicalSessionId.trim().isEmpty) {
       throw const DeviceActivityCorrelationException(
-        'Cloud 未確認本次裝置活動關聯，尚未傳送到硬體。',
+        '這次活動還沒有連上裝置，請再試一次。',
       );
     }
     return matches.first.canonicalSessionId;
@@ -95,11 +95,11 @@ class DeviceActivityCorrelationService {
   void _requireCloudAcceptance(ActivityLedgerFlushReport report) {
     if (report.retryBlocked) {
       throw const DeviceActivityCorrelationException(
-        '目前無法連上 Cloud，活動已保留但尚不能啟動實體裝置。',
+        '現在沒有網路，活動已保留，裝置要等連線後才能啟動。',
       );
     }
     if (report.permanentlyRejected > 0) {
-      throw const DeviceActivityCorrelationException('Cloud 拒絕活動關聯，請先修正帳號或權限。');
+      throw const DeviceActivityCorrelationException('裝置沒有連上這次活動，請確認裝置是不是連到你的帳號。');
     }
   }
 }

@@ -394,7 +394,7 @@ class GuardianCenterPage extends StatelessWidget {
             const SizedBox(height: 8),
             if (memories.isEmpty)
               Text(
-                '完成共同目標或回應家庭鼓勵卡後，經 Cloud 驗證的事件會出現在這裡。',
+                '一起完成目標或回應鼓勵卡後，紀錄會出現在這裡。',
                 style: TextStyle(color: secondaryText, fontSize: 12),
               )
             else

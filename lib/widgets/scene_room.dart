@@ -13,6 +13,7 @@ import 'npc_dialog.dart';
 import 'player_avatar.dart';
 import 'sprite_animation.dart';
 import 'world_life.dart' show CompanionActor, roomCompanionSize;
+import 'scene_signs.dart';
 
 /// A clickable thing in a room. [rect] is in fractions of the art (0–1).
 class SceneObject {
@@ -463,6 +464,49 @@ class SceneRoomState extends State<SceneRoom>
               ? 112.0
               : roomCompanionSize(art, scale: scale);
 
+          final spots = [
+            for (final o in widget.objects)
+              if (_rectFor(o) case final r?)
+                (
+                  o,
+                  _reachable(
+                    Rect.fromLTWH(
+                      art.left + r.left * art.width,
+                      art.top + r.top * art.height,
+                      math.max(44, r.width * art.width),
+                      math.max(44, r.height * art.height),
+                    ),
+                    size,
+                  ),
+                ),
+          ];
+          final floor =
+              size.height -
+              8 -
+              safeInsets.bottom -
+              (widget.footer == null ? 0 : 52);
+          final ceiling = 64 + safeInsets.top;
+          final signs = placeSceneSigns(
+            [
+              for (final (o, r) in spots)
+                (
+                  anchor: r.topCenter.translate(0, -14),
+                  size: sceneSignSize(
+                    o.label,
+                    fontSize: 14,
+                    frame: const Size(20, 9),
+                    textScaler: MediaQuery.textScalerOf(context),
+                  ),
+                ),
+            ],
+            Rect.fromLTRB(
+              8,
+              ceiling,
+              size.width - 8,
+              math.max(ceiling + 40, floor),
+            ),
+          );
+
           return Stack(
             children: [
               Positioned.fill(
@@ -513,28 +557,19 @@ class SceneRoomState extends State<SceneRoom>
                   ),
                 ),
               ),
-              for (final o in widget.objects)
-                if (_rectFor(o) case final r?)
-                  Positioned.fromRect(
-                    rect: _reachable(
-                      Rect.fromLTWH(
-                        art.left + r.left * art.width,
-                        art.top + r.top * art.height,
-                        math.max(44, r.width * art.width),
-                        math.max(44, r.height * art.height),
-                      ),
-                      size,
-                    ),
-                    child: _ObjectHotspot(
-                      object: o,
-                      frame: _frame,
-                      reduced: _reduced,
-                      onTap: () {
-                        GameSfx.play('tap');
-                        o.onTap(context, this);
-                      },
-                    ),
+              for (final (o, r) in spots)
+                Positioned.fromRect(
+                  rect: r,
+                  child: _ObjectHotspot(
+                    object: o,
+                    frame: _frame,
+                    reduced: _reduced,
+                    onTap: () {
+                      GameSfx.play('tap');
+                      o.onTap(context, this);
+                    },
                   ),
+                ),
               ...?widget.overlay?.call(context, art, _isWide),
               for (final w in _walkers)
                 ValueListenableBuilder<Duration>(
@@ -580,10 +615,32 @@ class SceneRoomState extends State<SceneRoom>
                     );
                   },
                 ),
+              // Signs sit above props and people, so a label is never cut off.
+              for (final (i, (o, _)) in spots.indexed)
+                Positioned(
+                  left: signs[i].left,
+                  top: signs[i].top,
+                  child: ExcludeSemantics(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () {
+                        GameSfx.play('tap');
+                        o.onTap(context, this);
+                      },
+                      child: _Sign(o.label),
+                    ),
+                  ),
+                ),
               if (widget.npc != null)
                 Positioned(
-                  left: art.left + _npcAt.dx * art.width - npcSize / 2,
-                  top: art.top + _npcAt.dy * art.height - npcSize - 20,
+                  left: (art.left + _npcAt.dx * art.width - npcSize / 2).clamp(
+                    0,
+                    math.max(0, size.width - npcSize),
+                  ),
+                  top: math.min(
+                    art.top + _npcAt.dy * art.height - npcSize - 20,
+                    floor - npcSize - 20,
+                  ),
                   child: _Npc(
                     character: widget.npc!,
                     size: npcSize,
@@ -811,12 +868,6 @@ class _ObjectHotspotState extends State<_ObjectHotspot> {
                       ),
                     ),
                   ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    top: -14,
-                    child: Center(child: _Sign(o.label, hot: _hot)),
-                  ),
                   if (o.badge > 0)
                     Positioned(
                       right: -4,
@@ -855,9 +906,8 @@ class _ObjectHotspotState extends State<_ObjectHotspot> {
 }
 
 class _Sign extends StatelessWidget {
-  const _Sign(this.text, {this.hot = false});
+  const _Sign(this.text);
   final String text;
-  final bool hot;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -869,10 +919,7 @@ class _Sign extends StatelessWidget {
         colors: [Color(0xFF8A5A34), GamePalette.woodDark],
       ),
       borderRadius: BorderRadius.circular(3),
-      border: Border.all(
-        color: hot ? GamePalette.gold : GamePalette.woodDeep,
-        width: 2,
-      ),
+      border: Border.all(color: GamePalette.woodDeep, width: 2),
       boxShadow: const [
         BoxShadow(color: GamePalette.woodDeep, offset: Offset(0, 2)),
       ],
