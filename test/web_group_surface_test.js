@@ -123,7 +123,7 @@ test("social lookup reads the explicit public profile projection", () => {
   assert.match(postLogic, /function requireOwnProfileId/);
   assert.match(
     app,
-    /私人自律動態不會公開讀取/,
+    /貼文只有本人看得到/,
   );
 });
 

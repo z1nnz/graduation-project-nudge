@@ -122,7 +122,7 @@
     }
     if (c === 'not-found') return { kind: 'gone', charged: 'no', message: '這個商品已下架或售完，沒有扣款。' };
     if (c === 'unavailable' && /paused/i.test(message)) {
-      return { kind: 'paused', charged: 'no', message: '雲端帳本正在維護，商城暫停兌換，沒有扣款。' };
+      return { kind: 'paused', charged: 'no', message: '商城維護中，暫停兌換，沒有扣款。' };
     }
     if (c === 'already-exists') return { kind: 'conflict', charged: 'no', message: '這筆兌換和先前的要求不一致，沒有扣款。請重新整理後再試。' };
     if (c === 'failed-precondition' || c === 'invalid-argument' || c === 'permission-denied') {

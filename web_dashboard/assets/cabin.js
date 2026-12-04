@@ -732,7 +732,7 @@
     const chip = els('cabinCoins');
     chip.textContent = Number.isSafeInteger(coins) ? `自律幣 ${coins}` : '自律幣 —';
     chip.className = 'w-chip is-ok';
-    setStatus('這是你的小屋。家具和擺設都來自雲端帳本。');
+    setStatus('這是你的小屋，可以自由擺放已擁有的家具。');
     updateActivity();
     render();
     schedule();

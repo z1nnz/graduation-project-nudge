@@ -58,8 +58,8 @@
       if(!saved||!live())return;
       if(!['sealed','opened'].includes(saved.capsule.status))throw Error('not-sealed');
       title.value='';body.value='';date.value='';sealId=null;
-      error.textContent='已封存。伺服器現在時間：'+saved.serverNow+'。';
-      message('正文不會保存在 localStorage，也不會在膠囊清單中傳回。');
+      error.textContent='已封存，到開封日就能打開。';
+      message('封存後，內容要等開封那天才看得到。');
     }));
     form.addEventListener('submit',e=>e.preventDefault());
     const fresh=button('寫新的一封',()=>{

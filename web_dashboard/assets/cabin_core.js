@@ -110,7 +110,7 @@
       return { kind: 'not-owned', saved: 'no', message: '有家具還不屬於你，雲端沒有保存。請到雜貨店購買後再擺放。' };
     }
     if (c === 'unavailable' && /paused/i.test(message)) {
-      return { kind: 'paused', saved: 'no', message: '雲端帳本正在維護，暫時不能改擺設，稍後再試。' };
+      return { kind: 'paused', saved: 'no', message: '小屋維護中，暫時不能改擺設，稍後再試。' };
     }
     if (['unavailable', 'deadline-exceeded', 'internal', 'cancelled', 'unknown'].includes(c) || !c) {
       return {

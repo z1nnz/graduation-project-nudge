@@ -429,3 +429,5 @@ body[data-town-layout="tall"] .town-prompt button { min-height: 52px; font-size:
 @media (max-width: 680px) {
   .town:has(#townJourney:not([hidden])) .town-hud-clock { visibility: hidden; }
 }
+
+@media (pointer: coarse) { kbd { display: none; } }

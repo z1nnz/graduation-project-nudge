@@ -2824,6 +2824,7 @@ function roomActivityKind(room = {}) {
   return "custom";
 }
 
+const roomUnitName = unit => ({ minutes: "分鐘", hours: "小時", steps: "步" })[unit] || unit;
 function roomMetricUnit(room = {}) {
   const source = String(room.goalSourceType || "");
   if (source === "sleepHours") return "hours";
@@ -2968,12 +2969,12 @@ function renderWebRoomSessionPanel() {
       <span class="room-session-status status-${escapeHtml(status || "idle")}">${escapeHtml(roomSessionStatusLabel(status))}</span>
     </div>
     <div class="room-progress-card">
-      <div><span>我的進度</span><strong>${metricValue.toLocaleString("zh-TW")} / ${target.toLocaleString("zh-TW")} ${escapeHtml(unit)}</strong></div>
+      <div><span>我的進度</span><strong>${metricValue.toLocaleString("zh-TW")} / ${target.toLocaleString("zh-TW")} ${escapeHtml(roomUnitName(unit))}</strong></div>
       <div class="room-progress-track"><span style="width:${progress}%"></span></div>
     </div>
     ${!trustedHealthOnly && memberApproved && ["active", "paused"].includes(status) ? `
       <label class="room-metric-input">
-        <span>這一輪的進度（${escapeHtml(unit)}）</span>
+        <span>這一輪的進度（${escapeHtml(roomUnitName(unit))}）</span>
         <input type="number" min="${metricValue}" step="0.1" value="${metricValue}" data-room-metric-value />
       </label>` : ""}
     <div class="room-session-controls">${controls}</div>`;
@@ -5149,7 +5150,7 @@ document.addEventListener("click", event => {
   button.disabled = true;
   markWebUserNotificationRead(notificationId)
     .then(result => {
-      toast(`已標示已讀 · Audit ${result.auditEventId.slice(-8)}`);
+      toast(`已標示已讀`);
     })
     .catch(error => {
       console.error(error);
@@ -5235,7 +5236,7 @@ function renderWebNotificationPreferences(errorMessage = "") {
         ${escapeHtml(statusText)}
       </span>
       <span style="padding:7px 11px; border-radius:999px; background:rgba(99,102,241,.12); color:#a5b4fc; font-size:12px; font-weight:700;">
-        ${pushConfigured ? "裝置推播已配置" : "目前為本機排程／站內通知"}
+        ${pushConfigured ? "裝置推播已配置" : "由手機和站內通知提醒"}
       </span>
     </div>
     ${Object.entries(WEB_NOTIFICATION_CHANNELS).map(([key, metadata]) => {
@@ -5318,7 +5319,7 @@ document.addEventListener("change", async event => {
   try {
     const result = await updateWebNotificationPreferences(channels);
     toast(
-      `通知設定已同步 · Audit ${result.auditEventId.slice(-8)}`,
+      `通知設定已同步`,
     );
   } catch (error) {
     console.error(error);
@@ -5417,7 +5418,7 @@ document.querySelector("[data-privacy-accept]")?.addEventListener(
     button.disabled = true;
     try {
       const result = await updateWebPrivacyConsent(true);
-      toast(`已記錄健康資料同意 · Audit ${result.auditEventId.slice(-8)}`);
+      toast(`已記錄健康資料同意`);
     } catch (error) {
       console.error(error);
       toast(error.message || "隱私同意未完成");
@@ -5433,7 +5434,7 @@ document.querySelector("[data-privacy-revoke]")?.addEventListener(
     button.disabled = true;
     try {
       const result = await updateWebPrivacyConsent(false);
-      toast(`已撤回後續健康 ingestion · Audit ${result.auditEventId.slice(-8)}`);
+      toast(`已停止接收之後的健康資料`);
     } catch (error) {
       console.error(error);
       toast(error.message || "撤回未完成");
@@ -5583,7 +5584,7 @@ document.querySelector("[data-privacy-request-export]")?.addEventListener(
   "click",
   () => withWebPrivacyDataBusy(async () => {
     const result = await requestWebPrivacyDataAction("request_export");
-    toast(`資料匯出已建立 · Audit ${result.auditEventId.slice(-8)}`);
+    toast(`資料匯出已建立`);
   }),
 );
 
@@ -5602,7 +5603,7 @@ document.querySelector("[data-privacy-request-deletion]")?.addEventListener(
         "request_account_deletion",
         reason.slice(0, 1000),
       );
-      toast(`刪除申請已受理 · Audit ${result.auditEventId.slice(-8)}`);
+      toast(`刪除申請已受理`);
     });
   },
 );
@@ -5615,7 +5616,7 @@ function cancelWebPrivacyRequest(requestId) {
       clientRequestId: webPrivacyClientRequestId("privacy_cancel"),
       sourceSurface: "web",
     });
-    toast(`已取消刪除申請 · Audit ${result.auditEventId.slice(-8)}`);
+    toast(`已取消刪除申請`);
   });
 }
 
@@ -5637,7 +5638,7 @@ function downloadWebPrivacyExport(requestId) {
     document.body.appendChild(link);
     link.click();
     link.remove();
-    toast(`已開啟資料匯出 · Audit ${result.auditEventId.slice(-8)}`);
+    toast(`已開啟資料匯出`);
   });
 }
 
@@ -9689,8 +9690,8 @@ function renderWebProfilePage(data, isFriend, friendUid) {
       feedContainer.innerHTML = `
         <div class="fb-empty-feed" style="text-align:center;padding:40px 20px;color:var(--muted);">
           <span class="icon" style="font-size:42px;display:block;margin-bottom:12px;">🔒</span>
-          <strong>私人自律動態不會公開讀取</strong>
-          <p>目前公開名片只顯示本人選定的基本資料；任務、睡眠、步數與動態仍留在私人帳號。</p>
+          <strong>貼文只有本人看得到</strong>
+          <p>名片只會顯示對方選擇公開的基本資料。</p>
         </div>
       `;
       return;

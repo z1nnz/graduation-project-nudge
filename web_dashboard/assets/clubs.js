@@ -53,8 +53,10 @@
     const account = state.uid;
     const model = await ask("directory");
     if (account !== state.uid) return;
-    apply.inert = false;
-    apply.querySelector("button").disabled = false;
+    const waiting = model.requests.some(item => item.status === "pending");
+    apply.inert = waiting;
+    apply.hidden = waiting;
+    apply.querySelector("button").disabled = waiting;
     directory.replaceChildren(...model.clubs.map(item => card(item, [button("查看社團", () => choose(item))])));
     if (!directory.childElementCount) directory.append(node("p", "目前沒有已通過審核的社團。"));
     get("clubRequests").replaceChildren(...model.requests.map(item => node("li", item.name + " · " +
@@ -141,7 +143,8 @@
       return account === state.uid;
     } catch (error) {
       if (account === state.uid) status.textContent = error.code === "functions/resource-exhausted" ?
-        "操作已達上限。每位成員每小時最多 10 則貼文與留言。" : "操作未確認，請檢查資格或稍後再試。";
+        "操作已達上限。每位成員每小時最多 10 則貼文與留言。" : error.code === "functions/already-exists" ?
+        "你已經有一件申請在審核中，結果出來後再申請下一個。" : "操作未確認，請檢查資格或稍後再試。";
       return false;
     } finally {
       busy = false;
@@ -194,7 +197,7 @@
     if (await run(async () => {
       await ask("apply",{name:apply.elements.label.value,introduction:apply.elements.introduction.value,emblem:apply.elements.emblem.value});
       await load();
-    })) apply.reset();
+    })) { apply.reset(); status.textContent = "申請已送出，審核結果會顯示在下面。"; }
   });
   form.addEventListener("submit", async event => {
     event.preventDefault();

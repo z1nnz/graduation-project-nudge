@@ -172,7 +172,7 @@
   async function buy(item, from) {
     if (!state.uid) { goLogin(); return; }
     if (!state.inFlight.start(item.itemKey)) return; // second press while sending
-    state.notes.set(item.itemKey, { text: '正在向雲端帳本兌換…', tone: '' });
+    state.notes.set(item.itemKey, { text: '正在兌換…', tone: '' });
     render();
     try {
       const fb = root.firebase;
@@ -185,7 +185,7 @@
       state.data = { ...state.data, disciplineCoins: result.disciplineCoins, unlockedAvatarItems: result.unlockedAvatarItems };
       const text = result.alreadyUnlocked
         ? '你已經擁有這個商品，沒有再次扣款。'
-        : `兌換完成，雲端帳本扣除 ${item.price} 自律幣。`;
+        : `兌換完成，用了 ${item.price} 自律幣。`;
       state.notes.set(item.itemKey, {
         text: item.kind === 'decor' ? `${text}可以到小屋擺放。` : text,
         tone: 'ok',
@@ -242,7 +242,7 @@
       state.uid = user?.uid || null;
       state.data = null;
       state.notes.clear();
-      status(user ? '餘額與已擁有的商品來自雲端帳本。' : '登入後才能兌換；商品一律由雲端帳本扣款與解鎖。');
+      status(user ? '選一件喜歡的，用自律幣兌換。' : '登入後才能用自律幣兌換。');
       render();
       if (!user) return;
       unsubscribeUser = fb.firestore().collection('users').doc(user.uid).onSnapshot(snap => {
@@ -251,7 +251,7 @@
         render();
       }, () => {
         if (own !== generation) return;
-        status('暫時無法讀取你的餘額，請確認網路後重新整理。兌換結果仍以雲端帳本為準。');
+        status('暫時無法讀取你的餘額，請確認網路後重新整理。');
       });
     });
   }

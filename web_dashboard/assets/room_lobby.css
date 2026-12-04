@@ -189,3 +189,4 @@ body[data-page="rooms"][data-section-view]:not([data-section-view="board"], [dat
 @media (max-width: 859px) {
   body[data-page="rooms"] .tower-scroll { block-size: calc(100dvh - 170px); }
 }
+.room-lobby-search { padding: 14px 16px; }

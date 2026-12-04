@@ -18,3 +18,5 @@
 #clubIntroduction, #clubStatus { color: var(--w-ink); }
 #clubDialog { width: min(30rem, calc(100% - 2rem)); box-sizing: border-box; }
 #clubDialog::backdrop { background: var(--w-night); opacity: .65; }
+.clubs textarea, #clubDialog textarea { min-height: 112px; padding: 10px; font: inherit; line-height: 1.6; resize: vertical; }
+.clubs input:not([type=checkbox]), .clubs select { padding: 6px 10px; font: inherit; }

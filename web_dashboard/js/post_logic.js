@@ -250,7 +250,7 @@ window.openCreatePostModal = function() {
     modal = document.createElement('div');
     modal.id = 'createPostModal';
     modal.className = 'post-modal-overlay';
-    modal.innerHTML = `<div class="post-modal-box"><div class="post-modal-title">發佈新貼文</div><textarea id="createPostTextarea" class="post-modal-textarea" aria-label="貼文內容" placeholder="想記下什麼？" maxlength="500"></textarea><div class="post-modal-actions"><button class="post-modal-btn cancel" onclick="closeCreatePostModal()">取消</button><button class="post-modal-btn submit" id="createPostSubmitBtn">發佈</button></div></div>`;
+    modal.innerHTML = `<div class="post-modal-box"><div class="post-modal-title">發佈新貼文</div><textarea id="createPostTextarea" class="post-modal-textarea" aria-label="貼文內容" placeholder="想記下什麼？（只有你看得到）" maxlength="500"></textarea><div class="post-modal-actions"><button class="post-modal-btn cancel" onclick="closeCreatePostModal()">取消</button><button class="post-modal-btn submit" id="createPostSubmitBtn">發佈</button></div></div>`;
     document.body.appendChild(modal);
     
     window.closeCreatePostModal = function() {
