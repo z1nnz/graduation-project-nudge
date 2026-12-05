@@ -221,10 +221,7 @@ class PrivacyDataPage extends StatelessWidget {
                       context,
                       '同意後，手機健康資料的每日摘要（睡眠、步數、運動分鐘）會同步到你的帳號；其他健康項目不會讀取。',
                     ),
-                    _bullet(
-                      context,
-                      '撤回後會停止同步，並清掉手機裡的暫存；手機系統的健康權限要到手機設定關閉。',
-                    ),
+                    _bullet(context, '撤回後會停止同步，並清掉手機裡的暫存；手機系統的健康權限要到手機設定關閉。'),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 10,
@@ -272,10 +269,7 @@ class PrivacyDataPage extends StatelessWidget {
                       '健康資料只用於自動追蹤任務、自律分數、統計分析與自律房進度，不會顯示給好友看原始睡眠或步數。',
                     ),
                     _bullet(context, '好友能看到的是公開名片、角色穿搭、房間狀態與你選擇展示的成就稱號。'),
-                    _bullet(
-                      context,
-                      '個人活動、健康摘要、家庭分享和團體分享要分別同意，沒有同意就看不到。',
-                    ),
+                    _bullet(context, '個人活動、健康摘要、家庭分享和團體分享要分別同意，沒有同意就看不到。'),
                   ],
                 ),
               ),
@@ -294,14 +288,13 @@ class PrivacyDataPage extends StatelessWidget {
                         color: GamePalette.red,
                       ),
                       title: const Text('清除健康同步資料'),
-                      subtitle: const Text(
-                        '清除手機裡的睡眠、步數與運動分鐘；已經存好的紀錄不會刪除',
-                      ),
+                      subtitle: const Text('清除手機裡的睡眠、步數與運動分鐘；已經存好的紀錄不會刪除'),
                       onTap: () async {
                         final confirmed = await _confirm(
                           context: context,
                           title: '清除健康資料？',
-                          message: '這會清除 App 內保存的睡眠、步數與運動資料，但不會刪除 Apple Health 或 Health Connect 原始資料。',
+                          message:
+                              '這會清除 App 內保存的睡眠、步數與運動資料，但不會刪除 Apple Health 或 Health Connect 原始資料。',
                           confirmLabel: '清除',
                           destructive: true,
                         );
@@ -322,9 +315,7 @@ class PrivacyDataPage extends StatelessWidget {
                         color: GamePalette.red,
                       ),
                       title: const Text('刪除所有本機資料'),
-                      subtitle: const Text(
-                        '只清除這支手機的暫存；帳號、紀錄、家人和團體都會保留',
-                      ),
+                      subtitle: const Text('只清除這支手機的暫存；帳號、紀錄、家人和團體都會保留'),
                       onTap: () async {
                         final confirmed = await _confirm(
                           context: context,
@@ -419,22 +410,10 @@ class PrivacyDataPage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _bullet(
-                      context,
-                      '登入並同意後，健康資料才會同步。',
-                    ),
-                    _bullet(
-                      context,
-                      '名片和私人紀錄是分開的；好友、家人和團體只看得到你允許的部分。',
-                    ),
-                    _bullet(
-                      context,
-                      '每次同意或撤回都會留下紀錄。',
-                    ),
-                    _bullet(
-                      context,
-                      '撤回後不再同步新資料；已經存好的紀錄，要用下面的匯出或刪除申請處理。',
-                    ),
+                    _bullet(context, '登入並同意後，健康資料才會同步。'),
+                    _bullet(context, '名片和私人紀錄是分開的；好友、家人和團體只看得到你允許的部分。'),
+                    _bullet(context, '每次同意或撤回都會留下紀錄。'),
+                    _bullet(context, '撤回後不再同步新資料；已經存好的紀錄，要用下面的匯出或刪除申請處理。'),
                   ],
                 ),
               ),
@@ -560,8 +539,9 @@ class _PrivacyDataRightsCardState extends State<_PrivacyDataRightsCard> {
 
   void _toast(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _requestExport() async {
@@ -746,7 +726,7 @@ class _PrivacyDataRightsCardState extends State<_PrivacyDataRightsCard> {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text('正式資料權利', style: AppUI.sectionTitleOf(context)),
+                  child: Text('我的資料', style: AppUI.sectionTitleOf(context)),
                 ),
               ],
             ),
@@ -793,7 +773,7 @@ class _PrivacyDataRightsCardState extends State<_PrivacyDataRightsCard> {
                   }
                   final requests = snapshot.data!;
                   if (requests.isEmpty) {
-                    return Text('尚無正式資料權利申請。', style: AppUI.bodyOf(context));
+                    return Text('還沒有申請紀錄。', style: AppUI.bodyOf(context));
                   }
                   return Column(
                     children: [

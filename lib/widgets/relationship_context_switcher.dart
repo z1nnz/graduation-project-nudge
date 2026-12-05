@@ -85,7 +85,11 @@ class RelationshipContextCard extends StatelessWidget {
       (membership) => membership.scopeId == selectedScopeId,
       orElse: () => memberships.first,
     );
-    final title = selected.scopeName.isEmpty
+    // A family's stored name ends in an id; people only need it to tell
+    // several families apart.
+    final title = scope == RelationshipScope.family && memberships.length == 1
+        ? '我的家庭'
+        : selected.scopeName.isEmpty
         ? (scope == RelationshipScope.family ? '目前的家庭' : '目前的團體')
         : selected.scopeName;
 

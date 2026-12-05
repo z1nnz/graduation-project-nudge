@@ -547,7 +547,7 @@ class TodayAdvicePage extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '一鍵診斷歷史健康與專注的盲點關聯性',
+                          '看看睡眠、運動和專注之間的關係',
                           style: TextStyle(
                             fontFamily: 'Cubic11',
                             fontSize: 14,

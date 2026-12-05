@@ -1132,7 +1132,7 @@ class _FocusPageState extends State<FocusPage> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 32),
                   // The companion keeps you company: reads while you focus,
                   // dozes during the break.
                   CompanionSprite(
@@ -1143,9 +1143,9 @@ class _FocusPageState extends State<FocusPage> {
                         : isFocusPhase
                         ? CompanionPose.read
                         : CompanionPose.sleep,
-                    size: 140,
+                    size: 116,
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 24),
                   Text(
                     formattedTime,
                     style: TextStyle(

@@ -611,11 +611,11 @@ class _StudyRoomLivePageState extends State<StudyRoomLivePage> {
   String _healthSyncDescription(StudyRoomData room) {
     switch (room.roomType) {
       case StudyRoomType.sleep:
-        return '睡眠房不在房內開始計時；App 會將 Health Connect 或 Apple Health 的睡眠紀錄送往活動帳本，驗證後自動更新房間進度。';
+        return '睡眠房不用在房內計時；手機健康 App 的睡眠紀錄同步後，房間進度會自動更新。';
       case StudyRoomType.exercise:
-        return '運動分鐘會由 Health Connect 或 Apple Health 送往活動帳本，驗證後自動更新房間進度；房內保留聊天和鼓勵打卡。';
+        return '運動時間會從手機健康 App 同步，房間進度自動更新；房內可以聊天和打卡鼓勵。';
       case StudyRoomType.steps:
-        return '步數房不在房內手動登錄；App 會將 Health Connect 或 Apple Health 的步數送往活動帳本，驗證後自動更新房間進度。';
+        return '步數不用手動登錄；手機健康 App 的步數同步後，房間進度會自動更新。';
       case StudyRoomType.study:
       case StudyRoomType.custom:
         return '這間房會從可信任的外部資料來源同步今日進度。';

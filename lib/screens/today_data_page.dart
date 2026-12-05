@@ -194,7 +194,7 @@ class _TodayDataHeroCard extends StatelessWidget {
                 icon: Icons.timer_outlined,
                 label: '專注',
                 value: '$focusMinutes 分',
-                color: GamePalette.copper,
+                color: GamePalette.gold,
               ),
               _HeroMetricTile(
                 icon: Icons.bedtime_outlined,

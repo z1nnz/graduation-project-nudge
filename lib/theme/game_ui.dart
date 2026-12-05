@@ -146,7 +146,12 @@ class GameTheme {
       backgroundColor: p.panel,
       selectedColor: GamePalette.gold,
       side: BorderSide(color: p.panelBorder, width: 1.5),
-      labelStyle: TextStyle(color: p.ink, fontWeight: FontWeight.w800),
+      labelStyle: TextStyle(
+        fontFamily: 'Cubic11',
+        fontSize: 15,
+        color: p.ink,
+        fontWeight: FontWeight.w800,
+      ),
       shape: const StadiumBorder(),
     );
   }

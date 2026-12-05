@@ -26,7 +26,7 @@ function loadWindowModule(globalKey, source, errorMessage) {
 function loadRelationshipCapabilities() {
   return loadWindowModule(
     "NudgeRelationshipCapabilities",
-    "assets/relationship_capabilities.js?v=2",
+    "assets/relationship_capabilities.js?v=3",
     "角色能力模組載入失敗",
   );
 }
@@ -5764,7 +5764,7 @@ function updateRoleAwareNavigation(data) {
     groupLink.hidden = capabilities.activeContext !== "group";
     if (capabilities.canManageGroup) {
       groupLink.href = "groups.html";
-      groupLink.textContent = "團體管理控制台";
+      groupLink.textContent = "團體管理";
     } else if (capabilities.canParticipateInGroup) {
       groupLink.href = "groups.html";
       groupLink.textContent = "團體任務與進度";

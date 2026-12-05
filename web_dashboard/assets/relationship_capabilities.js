@@ -66,7 +66,7 @@
       canParticipateInGroup: hasGroup && canUseGroupContext,
       showsPersonalTools: role !== "guardian",
       groupSurfaceTitle: canManageGroup
-        ? "團體管理控制台"
+        ? "團體管理"
         : "團體任務與共同進度",
     });
   }

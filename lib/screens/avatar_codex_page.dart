@@ -273,7 +273,7 @@ class _CodexStageTile extends StatelessWidget {
                       opacity: unlocked ? 1 : 0.38,
                       child: AvatarPreview(
                         profile: profile,
-                        size: 148,
+                        size: 98,
                         showBackgroundRing: false,
                       ),
                     ),
@@ -297,6 +297,7 @@ class _CodexStageTile extends StatelessWidget {
               Text(
                 stage.name,
                 maxLines: 1,
+                textAlign: TextAlign.center,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: primaryText,

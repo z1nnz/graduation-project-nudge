@@ -244,7 +244,7 @@ class _NudgeDevicePageState extends State<NudgeDevicePage> {
     final scanning = state.status == NudgeDeviceConnectionStatus.scanning;
     final statusLabel = switch (error) {
       null => _statusLabel(state),
-      UnsupportedError() => '此平台無法使用 BLE',
+      UnsupportedError() => '這台裝置無法使用藍牙連線',
       _ => '裝置功能尚未就緒',
     };
 
@@ -400,10 +400,10 @@ class _NudgeDevicePageState extends State<NudgeDevicePage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('活動帳本同步', style: AppUI.sectionTitleOf(context)),
+                    Text('專注紀錄同步', style: AppUI.sectionTitleOf(context)),
                     const SizedBox(height: 8),
                     Text(
-                      '裝置待確認 ${state.pendingEvents} 筆・App 待上傳 $_pendingCloudEvents 筆',
+                      '裝置還有 ${state.pendingEvents} 筆待確認・手機還有 $_pendingCloudEvents 筆待上傳',
                     ),
                     const SizedBox(height: 10),
                     OutlinedButton.icon(
@@ -423,7 +423,7 @@ class _NudgeDevicePageState extends State<NudgeDevicePage> {
               child: const Padding(
                 padding: EdgeInsets.all(AppUI.innerPadding),
                 child: Text(
-                  '只有指派給目前帳號的裝置可以連線與送出活動。裝置事件會先安全寫入 App 活動帳本，再回覆 ACK；房間只接收指派且仍有權限的彙整成果。',
+                  '只有綁定這個帳號的裝置可以連線。裝置上的專注紀錄會先存進手機，再同步到雲端；自律房只會看到你分享的成果。',
                 ),
               ),
             ),

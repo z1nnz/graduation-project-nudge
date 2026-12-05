@@ -223,7 +223,7 @@ class _GroupManagerPageState extends State<GroupManagerPage> {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(widget.selectedSection ?? '團體與教育管理端')),
+      appBar: AppBar(title: Text(widget.selectedSection ?? '團體管理')),
       body: LivingCommunitySections(
         selectedSection: widget.selectedSection,
         pageForSection: (label) => GroupManagerPage(selectedSection: label),

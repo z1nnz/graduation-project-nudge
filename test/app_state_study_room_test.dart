@@ -677,6 +677,13 @@ void main() {
       );
       expect(deadlineTask.isDone, isFalse);
       expect(appState.taskPotentialScoreForTask(deadlineTask), 0);
+
+      // a task still being created shares the day with the one already there
+      final fixedTask = appState.taskModels[fixedIndex];
+      expect(
+        appState.taskPotentialScoreForTask(fixedTask.copyWith(id: 'preview')),
+        50,
+      );
     },
   );
 

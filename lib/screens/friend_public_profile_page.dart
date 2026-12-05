@@ -437,7 +437,7 @@ class FriendPublicProfilePage extends StatelessWidget {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                '已在 Web 網頁端解鎖了 $planetCount 顆自律星球',
+                                '在網頁版解鎖了 $planetCount 顆星球',
                                 style: TextStyle(
                                   fontSize: 13,
                                   color: secondaryText,
@@ -464,8 +464,8 @@ class FriendPublicProfilePage extends StatelessWidget {
                                 ),
                                 content: Text(
                                   isCurrentUser
-                                      ? '您總共解鎖了 $planetCount 顆自律星球！\n請登入網頁端控制台，點擊側邊欄「自律星球」或個人頁面，即可進入 3D 星球環繞畫面進行操作與養成。'
-                                      : '好友 $currentName 目前已解鎖 $planetCount 顆自律星球！\n請前往網頁版個人名片頁，點擊「🪐 進入自律星球」，即可進入並參觀他的自律星球唷！',
+                                      ? '你總共解鎖了 $planetCount 顆自律星球！\n打開網頁版的「自律星球」就能進去看看。'
+                                      : '好友 $currentName 目前已解鎖 $planetCount 顆自律星球！\n打開網頁版的好友名片，點「進入自律星球」就能參觀。',
                                 ),
                                 actions: [
                                   TextButton(

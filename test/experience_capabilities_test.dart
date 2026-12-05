@@ -45,7 +45,7 @@ void main() {
 
       expect(manager.role, ExperienceRole.groupManager);
       expect(manager.homeTitle, '團體管理端');
-      expect(manager.groupSurfaceTitle, '團體管理控制台');
+      expect(manager.groupSurfaceTitle, '團體管理');
       expect(manager.canManageGroup, isTrue);
 
       expect(member.role, ExperienceRole.groupMember);

@@ -153,10 +153,7 @@ class _HealthPageState extends State<HealthPage> {
         setState(() {
           statusMessage = '健康資料尚未安全保存，原有進度未變更';
         });
-        showMessageDialog(
-          title: '同步尚未完成',
-          content: '這次沒有存成功，原本的資料都還在，請稍後再試。',
-        );
+        showMessageDialog(title: '同步尚未完成', content: '這次沒有存成功，原本的資料都還在，請稍後再試。');
         return;
       }
 
@@ -563,7 +560,7 @@ class _HealthPageState extends State<HealthPage> {
                         Text(
                           isConnected
                               ? '健康資料會作為任務頁自動追蹤任務的判定來源。'
-                              : '目前會使用 ${platformStatus.title} 作為健康來源。',
+                              : '連接後，睡眠、步數和運動會自動更新任務。',
                           style: const TextStyle(
                             color: GamePalette.inkLight,
                             fontSize: 14,
