@@ -11,3 +11,5 @@
 @keyframes quest-turn-next { from { transform: perspective(600px) rotateY(-70deg); } }
 @keyframes quest-turn-prev { from { transform: perspective(600px) rotateY(70deg); } }
 @media (prefers-reduced-motion: reduce) { .quest-page { animation: none !important; } }
+.quest-nav span { white-space: nowrap; }
+@media (max-width: 480px) { .quest-nav .w-btn { padding-inline: 12px; } }

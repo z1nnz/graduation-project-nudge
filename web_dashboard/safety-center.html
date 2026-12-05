@@ -4,13 +4,13 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>安全與管理中心</title>
-    <link rel="stylesheet" href="assets/world_ui.css?v=5&amp;flow=6" />
-    <link rel="stylesheet" href="assets/social_scene.css?v=3" />
+    <link rel="stylesheet" href="assets/world_ui.css?v=6&amp;flow=6" />
+    <link rel="stylesheet" href="assets/social_scene.css?v=4" />
     <link rel="stylesheet" href="assets/safety.css?v=2" />
-    <link rel="stylesheet" href="assets/scene_room.css?v=6&amp;inline=1" />
+    <link rel="stylesheet" href="assets/scene_room.css?v=7&amp;inline=1" />
     <link rel="stylesheet" href="assets/game_panel_content.css?v=2" />
-    <link rel="stylesheet" href="assets/scenes/social_world/living_room.css?v=2" />
-  <link rel="stylesheet" href="assets/section_pages.css?v=13" />
+    <link rel="stylesheet" href="assets/scenes/social_world/living_room.css?v=3" />
+  <link rel="stylesheet" href="assets/section_pages.css?v=14" />
   </head>
   <body class="w-page world-page" data-page="safety-center" data-social-facility="plaza" data-living-room="safety-center">
     <header class="w-hud"><a data-town-return href="town.html">← 回小鎮</a><h1>安全與管理中心</h1></header>
@@ -19,7 +19,7 @@
       <section class="w-panel" aria-labelledby="safetyBlockTitle">
         <h2 id="safetyBlockTitle">你的封鎖名單</h2>
         <form data-safety-block-form>
-          <label>成員識別碼 <input name="uid" maxlength="180" required /></label>
+          <label>對方的 Nudge ID <input name="uid" maxlength="180" placeholder="例如：NDG_ABC123" autocomplete="off" required /></label>
           <button class="w-btn" type="submit" disabled>封鎖成員</button>
         </form>
         <ul data-safety-blocked></ul>
@@ -41,14 +41,14 @@
     <script src="assets/town_return.js?v=3"></script>
     <script src="assets/social_scene.js?v=1"></script>
     <script src="assets/safety_ui.js?v=1"></script>
-    <script src="assets/safety_center.js?v=2"></script>
-    <script src="assets/app.js?v=39"></script>
+    <script src="assets/safety_center.js?v=3"></script>
+    <script src="assets/app.js?v=40"></script>
     <script src="assets/sprite_player.js?v=1"></script>
     <script src="assets/npc_dialog.js?v=1"></script>
-    <script src="assets/scene_room.js?v=7&amp;inline=1&amp;framing=4"></script>
-    <script src="assets/scenes/social_world/chosen_character.js?v=1"></script><script src="assets/scenes/social_world/living_room.js?v=2"></script>
-    <script src="assets/scenes/social_world/social_rooms.js?v=3&amp;routes=1"></script>
-    <script src="assets/section_pages.js?v=7"></script>
-    <script src="assets/scenes/social_world/living_page.js?v=7"></script>
+    <script src="assets/scene_room.js?v=8&amp;inline=1&amp;framing=4"></script>
+    <script src="assets/scenes/social_world/chosen_character.js?v=2"></script><script src="assets/scenes/social_world/living_room.js?v=3"></script>
+    <script src="assets/scenes/social_world/social_rooms.js?v=4&amp;routes=1"></script>
+    <script src="assets/section_pages.js?v=8"></script>
+    <script src="assets/scenes/social_world/living_page.js?v=8"></script>
 </body>
 </html>

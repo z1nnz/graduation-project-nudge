@@ -25,12 +25,12 @@ test('the board reads stamps from the quest book and writes nothing', () => {
   assert.ok(css.includes('prefers-reduced-motion'));
 });
 
-test('board and study nook rooms keep both layouts with a live window', () => {
+test('board and study nook rooms keep both layouts with the whole painting', () => {
   globalThis.NudgePageRooms = undefined;
   require('../web_dashboard/assets/page_rooms_home.js');
   for (const k of ['quests', 'home']) {
     const cfg = globalThis.NudgePageRooms[k];
-    assert.ok(cfg.art.endsWith('_mid.webp') && cfg.wide.art.endsWith('_mid.webp'), k);
+    assert.ok(cfg.art.endsWith('.webp') && cfg.wide.art.endsWith('.webp') && !/_mid/.test(cfg.art + cfg.wide.art), k);
   }
 });
 

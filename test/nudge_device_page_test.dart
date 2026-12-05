@@ -53,8 +53,8 @@ void main() {
     await tester.pump();
     expect(find.text('Nudge 專注裝置'), findsOneWidget);
     expect(find.text('尚未連線'), findsOneWidget);
-    await tester.scrollUntilVisible(find.textContaining('只有指派給目前帳號'), 300);
-    expect(find.textContaining('只有指派給目前帳號'), findsOneWidget);
+    await tester.scrollUntilVisible(find.textContaining('只有綁定這個帳號'), 300);
+    expect(find.textContaining('只有綁定這個帳號'), findsOneWidget);
 
     await tester.scrollUntilVisible(
       find.widgetWithText(FilledButton, '搜尋並連線'),

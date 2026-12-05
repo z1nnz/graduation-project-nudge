@@ -398,6 +398,8 @@
     const digest = api.groupResultDigest(state.data.summaries || []);
     const mySummary = (state.data.summaries || []).find(item => item.memberId === state.userId);
     const templates = state.data.templates || [];
+    const scheduleText = meta => String(meta ?? "").replace(/^(\d{4})-(\d\d)-(\d\d)T(\d\d:\d\d)/, (_, y, m, d, time) =>
+      `${Number(m)}/${Number(d)}（${"日一二三四五六"[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]}）${time}`).replaceAll(" / ", "・");
     const schedules = (state.data.schedules || []).slice(0, 8);
 
     const challengeCard = challenge?.status === "active"
@@ -420,7 +422,7 @@
         ${isManager && templates.length ? `<div class="social-actions" role="group" aria-label="從模板發起挑戰">${templates.map(t => `<button type="button" data-group-template="${esc(t.id)}" ${busy}>以「${esc(t.type)} · ${esc(t.days)} 天」發起</button>`).join("")}</div>` : ""}
       </section>
       <section class="scene-panel"><span class="eyebrow">一起活動</span><h2>共同時段</h2>
-        ${schedules.length ? schedules.map(s => `<article class="social-scene-card"><h3>${esc(s.title)}</h3><p>${esc(s.meta)}</p></article>`).join("") : `<p class="visit-empty">還沒有共同時段。</p>`}
+        ${schedules.length ? schedules.map(s => `<article class="social-scene-card"><h3>${esc(s.title)}</h3><p>${esc(scheduleText(s.meta))}</p></article>`).join("") : `<p class="visit-empty">還沒有共同時段。</p>`}
         ${isManager ? `<form class="social-actions" data-group-schedule-form><label class="sr-only" for="groupScheduleTitle">時段名稱</label><input id="groupScheduleTitle" maxlength="60" required placeholder="例如：週三晚上一起讀書" data-group-schedule-title /><label class="sr-only" for="groupScheduleMeta">時間說明</label><input id="groupScheduleMeta" maxlength="80" required placeholder="例如：19:30–21:00" data-group-schedule-meta /><button type="submit" ${busy}>提出共同時段</button></form>` : ""}
       </section>
       <section class="scene-panel"><span class="eyebrow">成果</span><h2>成果摘要</h2>

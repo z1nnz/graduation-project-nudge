@@ -217,7 +217,7 @@ class DisciplineIdentityCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    '可驗證的行動證據',
+                    '你完成的行動',
                     style: TextStyle(
                       fontFamily: 'Cubic11',
                       fontWeight: FontWeight.bold,

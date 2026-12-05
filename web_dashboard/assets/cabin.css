@@ -306,3 +306,10 @@ body[data-page="cabin"] .ai-navigator { display: none; }
   .cabin-tools .w-btn { flex: 0 0 auto; min-height: 40px; padding: 2px 10px; font-size: 14px; }
 }
 .cabin-save-status:empty { display: none; }
+/* The tools and the furniture tray lie over the room: solid, so the words stay readable. */
+body[data-page="cabin"] .w-main .cabin-side > .cabin-toolbar { background: #2f1b10 !important; border: 2px solid #8a5a34 !important; border-radius: 8px !important; padding: 8px !important; }
+body[data-page="cabin"] .w-main .cabin-side > .cabin-tray { background: #f6e7c8 !important; color: #3b2417 !important; border: 3px solid #8a5a34 !important; border-radius: 8px !important; padding: 12px !important; }
+body[data-page="cabin"] .w-main .cabin-tray :is(h2, h3, p, .cabin-hint) { color: #3b2417 !important; }
+#cabinEditTools { flex-wrap: wrap; }
+#cabinEditTools .w-btn { flex: 1 1 auto; }
+#cabinEditTools[hidden] { display: none; }

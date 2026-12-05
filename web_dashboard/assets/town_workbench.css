@@ -136,3 +136,14 @@ body[data-town-tool="admin"] .workbench-menu { border-color: var(--w-scene-line)
 body[data-town-tool="admin"] .workbench-menu a { min-height: 62px; padding-inline: 10px; border-color: var(--w-scene-line); }
 body[data-town-tool="admin"] .workbench-menu a:hover { background: var(--w-scene-hover); }
 body[data-town-tool="admin"] .workbench-status { color: #e9caab !important; }
+/* ---------- plain tool pages: the text sits on one solid sheet ---------- */
+body[data-town-tool]:not([data-town-tool="admin"],[data-town-tool="presentation"]) .workbench-main {
+  box-sizing: border-box; width: 100%; max-width: none; margin: 0 !important; padding: clamp(16px, 4vw, 34px) !important;
+  background: var(--w-parchment, #f6e6c5) !important; border: 3px solid #93643d; color: #39220f;
+}
+body[data-town-tool]:not([data-town-tool="admin"]) .workbench-main :is(h1, h2, h3, p, label, pre) { color: #39220f !important; text-shadow: none; }
+body[data-town-tool]:not([data-town-tool="admin"]) .workbench-main .workbench-heading { padding: 0 0 8px; margin: 0; background: none; border: 0; }
+body[data-town-tool]:not([data-town-tool="admin"]) .workbench-main .workbench-heading h1 { font-size: clamp(26px, 4vw, 38px); margin: 0 0 8px; }
+body[data-town-tool]:not([data-town-tool="admin"]) .workbench-main .workbench-card { margin: 0 !important; padding: 18px 0 !important; border: 0 !important; border-top: 1px solid #c79d6a !important; }
+body[data-town-tool]:not([data-town-tool="admin"]) .workbench-main a { color: #7a3d12 !important; font-weight: 700; }
+body[data-town-tool]:not([data-town-tool="admin"]) .workbench-empty { padding: 14px 16px; margin: 12px 0; }

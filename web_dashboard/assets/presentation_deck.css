@@ -123,3 +123,5 @@ body.deck { margin: 0; height: 100svh; overflow: hidden; background: var(--w-nig
   .deck-slide.is-current .deck-art, .deck-slide.is-current .deck-card, .deck-slide.is-current .deck-in,
   .deck-slide.is-current .deck-seal, .deck-ring i { animation: none; opacity: 1; }
 }
+.deck-top { background: rgb(20 12 30 / 0.86); border-bottom: 2px solid #895c36; align-items: center; }
+.deck-top a { display: inline-flex; align-items: center; min-height: 32px; }

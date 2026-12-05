@@ -24,3 +24,4 @@
 /* The card is its own sheet of paper on the board, so its text stays readable. */
 #clubDirectory .club-card, #clubQueue .club-card { width: min(100%, 320px); padding: 14px !important; background: #f6e6c5 !important; color: #3b2417; border: 3px solid #7a4a26 !important; border-radius: 8px; }
 body :is(#clubDirectory, #clubQueue) .club-card.club-card :is(h3, p) { margin: 6px 0; color: #3b2417 !important; text-shadow: none; }
+#clubDirectory { background: var(--w-wood-dark); border: 3px solid var(--w-frame); }

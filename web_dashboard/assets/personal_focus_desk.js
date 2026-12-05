@@ -18,10 +18,10 @@
   const D = () => DESK[room.layout()] || DESK.tall;
   const life = root.NudgeWorldLife.attach(room, {
     layouts: {
-      tall: { rects: { shelf: [0.12, 0.29, 0.25, 0.27], window: [0.31, 0.08, 0.38, 0.21] }, start: DESK.tall.seat, skyRect: [0.3, 0.05, 0.4, 0.19], floor: [0.62, 0.9],
-        near: { fall: 'dust', count: 14, plants: [{ x: 0.02, y: 0, size: 0.12, kind: 'ivy' }] } },
-      wide: { rects: { shelf: [0.23, 0.34, 0.14, 0.36], window: [0.39, 0.1, 0.23, 0.26] }, start: DESK.wide.seat, skyRect: [0.38, 0.09, 0.26, 0.26], floor: [0.7, 0.94],
-        near: { fall: 'dust', count: 18, plants: [{ x: 0.01, y: 0, size: 0.14, kind: 'ivy' }] } },
+      tall: { rects: { shelf: [0.12, 0.29, 0.25, 0.27], window: [0.31, 0.08, 0.38, 0.21] }, start: DESK.tall.seat, floor: [0.62, 0.9],
+        near: { fall: 'dust', count: 14 } },
+      wide: { rects: { shelf: [0.23, 0.34, 0.14, 0.36], window: [0.39, 0.1, 0.23, 0.26] }, start: DESK.wide.seat, floor: [0.7, 0.94],
+        near: { fall: 'dust', count: 18 } },
     },
     acts: { shelf: { face: 'up', anim: 'read', fx: 'pull', sfx: 'page' }, window: { face: 'up', anim: 'look', fx: 'pop', sfx: 'tap' } },
   });

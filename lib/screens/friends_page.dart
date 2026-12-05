@@ -329,11 +329,18 @@ class _FriendsPageState extends State<FriendsPage> {
                           ),
                           child: Column(
                             children: [
-                              AvatarPreview(
-                                profile: avatar,
-                                size: (width * .78).clamp(76.0, 128.0),
-                                showBackgroundRing: false,
+                              // the figure is drawn half again as tall
+                              SizedBox(
+                                height: (width * .66).clamp(64.0, 110.0) * 1.5,
+                                child: Center(
+                                  child: AvatarPreview(
+                                    profile: avatar,
+                                    size: (width * .66).clamp(64.0, 110.0),
+                                    showBackgroundRing: false,
+                                  ),
+                                ),
                               ),
+                              const SizedBox(height: 4),
                               DecoratedBox(
                                 decoration: BoxDecoration(
                                   color: GamePalette.woodDark,

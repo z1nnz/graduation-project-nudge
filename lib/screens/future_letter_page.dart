@@ -72,8 +72,9 @@ class _FutureLetterPageState extends State<FutureLetterPage> {
   Future<void> _saveLetter(AppState appState) async {
     if (_savingLetter) return;
     if (appState.currentUser == null || appState.isGuestMode) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('請先登入帳號後再保存。')));
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('請先登入帳號後再保存。')));
       return;
     }
     setState(() => _savingLetter = true);
@@ -90,8 +91,9 @@ class _FutureLetterPageState extends State<FutureLetterPage> {
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('這次沒有完成保存，寫信草稿已保留。')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('這次沒有完成保存，寫信草稿已保留。')));
       }
     } finally {
       if (mounted) {
@@ -154,7 +156,7 @@ class _FutureLetterPageState extends State<FutureLetterPage> {
                   ),
                   SizedBox(height: 8),
                   Text(
-                    '感到迷茫或勞累時，看一封一週後的自己寄來的信。讓自律數據富含情感與情緒記憶。',
+                    '感到迷茫或勞累時，看一封一週後的自己寄來的信。寫信時會參考你最近的紀錄。',
                     style: TextStyle(
                       color: GamePalette.inkLight,
                       fontSize: 14,
@@ -174,17 +176,6 @@ class _FutureLetterPageState extends State<FutureLetterPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SizedBox(
-                      height: 64,
-                      child: GameSceneLife(
-                        kind: 'letter',
-                        writing:
-                            _actionFocus.hasFocus ||
-                            _noteFocus.hasFocus ||
-                            _isGenerating,
-                        seal: letterData != null,
-                      ),
-                    ),
                     Text('選擇今天需要的陪伴', style: AppUI.sectionTitleOf(context)),
                     const SizedBox(height: 14),
                     DropdownButtonFormField<String>(
@@ -250,9 +241,7 @@ class _FutureLetterPageState extends State<FutureLetterPage> {
                                     ),
                                   )
                                 : const Icon(Icons.auto_awesome, size: 18),
-                            label: Text(
-                              _isGenerating ? '信紙整理中...' : '產生未來的信',
-                            ),
+                            label: Text(_isGenerating ? '信紙整理中...' : '產生未來的信'),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: GamePalette.woodDark,
                               foregroundColor: GamePalette.inkLight,

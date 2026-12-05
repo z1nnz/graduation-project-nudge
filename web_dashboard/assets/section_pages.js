@@ -63,6 +63,12 @@
     };
 
     if (selected) {
+      // Some pages keep a section in a popup: on its own page it has to be laid out in the open.
+      for (const node of selected.nodes) {
+        const popup = node.closest?.('dialog');
+        if (!popup || popup === node || !main.contains(popup)) continue;
+        popup.before(...[...popup.children].filter(child => !child.matches('form[method=dialog]')));
+      }
       const retained = [
         ...selected.nodes,
         ...keep.flatMap(selector => [...main.querySelectorAll(selector)]),

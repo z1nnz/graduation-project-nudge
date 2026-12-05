@@ -32,11 +32,11 @@ test('profile.html loads the layers after the room, nothing removed', () => {
   }
 });
 
-test('the dressing room changes looks on the device only and honours reduced motion', () => {
+test('the dressing room saves the chosen character through Cloud and honours reduced motion', () => {
   const js = read('web_dashboard/assets/scenes/dressing/dressing_room.js');
-  assert.ok(js.includes('save: true'), 'saves the look locally');
-  assert.ok(js.includes("player: 'layered'"), 'the dressing room walks the layered character');
-  assert.ok(!/firestore|httpsCallable/.test(js), 'no Cloud writes');
+  assert.ok(js.includes("httpsCallable('equipRewardAvatar')"), 'Cloud checks what you own and saves it');
+  assert.ok(js.includes('NudgeChosenCharacter'), 'the mirror shows the character of this account');
+  assert.ok(!/\.(set|update)\(\{/.test(js), 'no direct profile writes');
   const css = read('web_dashboard/assets/scenes/dressing/dressing_room.css');
   assert.ok(css.includes('prefers-reduced-motion'));
   assert.ok(/steps\(/.test(css), 'pixel stepping, no soft tweens');

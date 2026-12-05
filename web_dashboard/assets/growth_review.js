@@ -40,13 +40,14 @@
   }
   function bookmarks(rows) {
     return [
-      {name:'第一頁行動',condition:'這段期間至少完成過 1 次活動',met:rows.length>=1},
-      {name:'專注的一頁',condition:'此檢視期間專注／學習合計至少 25 分鐘',met:rows.filter(r=>['focus','study'].includes(r.type)).reduce((n,r)=>n+r.value,0)>=25},
-      {name:'再次回來',condition:'這段期間至少有 2 天完成過活動',met:new Set(rows.map(r=>r.day)).size>=2},
+      {name:'第一頁行動',condition:'完成過 1 次活動',met:rows.length>=1},
+      {name:'專注的一頁',condition:'專注和學習合計滿 25 分鐘',met:rows.filter(r=>['focus','study'].includes(r.type)).reduce((n,r)=>n+r.value,0)>=25},
+      {name:'再次回來',condition:'有 2 天完成過活動',met:new Set(rows.map(r=>r.day)).size>=2},
     ];
   }
   async function mount(ctx) {
-    const {host,ui,uid,db,alive,route}=ctx,{node,button,message,download}=ui;
+    const {host,ui,uid,db,alive,route}=ctx,{node,button,message,download,when}=ui;
+    const units={minutes:'分鐘',hours:'小時',steps:'步'},devices={app:'手機 App',web:'網頁',device:'桌上裝置',health:'健康資料'};
     const controls=node('div',null,{class:'museum-row'});
     const range=node('select',null,{'aria-label':'回顧期間'});
     for(const [value,label] of [['day','今日'],['week','本週'],['month','本月']])range.append(node('option',label,{value}));
@@ -57,7 +58,7 @@
     range.addEventListener('change',load);
     async function load() {
       const token=++request,now=new Date(),p=period(range.value,now);
-      content.replaceChildren(node('p','正在翻閱活動帳本……'));message(ctx.demo?'展示模式：虛構活動，不能當正式成果。':'正在讀取你完成的活動…');
+      content.replaceChildren(node('p','正在翻閱你的紀錄…'));message(ctx.demo?'這是示範資料。':'正在讀取你完成的活動…');
       let docs,metadata={};
       try {
         if(ctx.demo){
@@ -81,57 +82,59 @@
         const complete=docs.length<=500&&invalid===0;
         const summary=complete?summarize(rows,p):null;
         content.replaceChildren();
-        message((ctx.demo?'虛構展示。':'已讀取你完成的活動。')+(complete?'此視窗資料完整。':'資料超出 500 筆或格式不符；不提供完整總計，請縮小期間或重試。'));
+        message((ctx.demo?'這是示範資料。':complete?'這是你最新的紀錄。':'這段期間的紀錄太多，請選短一點的期間再看總計。'));
         content.append(node('p','每天早上 5 點換日。只算你自己完成的活動，不包含家庭、團體的經驗值或自律幣。'));
-        const sources=node('details'),explain=node('summary','期間與資料來源');
-        sources.append(explain,node('p','本期：'+p.start+' — '+p.end),node('p','比較期（上期相同經過時間）：'+p.previousStart+' — '+p.previousEnd),
-          node('p','來源：你自己完成的活動。一次完整查詢；超出上限不假裝完整。'),
-          node('p','未納入格式不符 '+invalid+' 筆；已撤回任務 '+withdrawn+' 筆。'));
+        const sources=node('details'),explain=node('summary','這些數字怎麼算');
+        sources.append(explain,node('p','這次：'+when(p.start)+' 到 '+when(p.end)),node('p','上次（比較用）：'+when(p.previousStart)+' 到 '+when(p.previousEnd)));
+        if(invalid+withdrawn)sources.append(node('p','沒有算進去的：'+(withdrawn?'取消完成的任務 '+withdrawn+' 筆。':'')+(invalid?'讀不出來的紀錄 '+invalid+' 筆。':'')));
         content.append(sources);
-        if(!complete)content.append(node('a','需要完整資料？使用正式隱私匯出',{href:'privacy.html'}));
+        if(!complete)content.append(node('a','匯出全部資料',{href:'privacy.html'}));
         if(summary) {
-          const totals=node('section',null,{class:'museum-grid','aria-label':'已確認活動回顧'});
-          for(const [key,label] of [['sessions','已完成活動（筆）'],['activeDays','有活動的天數'],['focusMinutes','專注／學習分鐘'],['exerciseMinutes','運動分鐘']]){
+          const totals=node('section',null,{class:'museum-grid','aria-label':'活動回顧'});
+          for(const [key,label,unit] of [['sessions','完成的活動','次'],['activeDays','有活動的日子','天'],['focusMinutes','專注和學習','分鐘'],['exerciseMinutes','運動','分鐘']]){
             const card=node('article',null,{class:'museum-panel'});
-            card.append(node('h2',label),node('strong',summary.current[key]),node('p','上期同期：'+summary.previous[key]+'；差值 '+(summary.current[key]-summary.previous[key])));
+            const diff=Math.round((summary.current[key]-summary.previous[key])*10)/10,last={day:'昨天',week:'上週',month:'上個月'}[p.kind];
+            card.append(node('h2',label),node('strong',(Math.round(summary.current[key]*10)/10)+' '+unit),node('p',diff===0?'和'+last+'同時段一樣':'比'+last+'同時段'+(diff>0?'多 ':'少 ')+Math.abs(diff)+' '+unit));
             totals.append(card);
           }
           content.append(totals);
         }
         const selected=rows.filter(r=>r.endedAt>=p.start&&r.endedAt<=p.end);
-        if(!selected.length)content.append(node('p','這個期間尚無可顯示的已完成活動；不等於沒有努力，也不補入範例。',{class:'museum-empty'}));
+        if(!selected.length)content.append(node('p','這段期間還沒有完成的活動。休息也是步調的一部分。',{class:'museum-empty'}));
         if(route.id==='skills'){
-          content.append(node('h2','閱讀書籤'),node('p','以下只是可檢查的回顧條件，不發放等級、物品或獎勵。正式技能 Lv／解鎖規則：尚未提供。'));
+          content.append(node('h2','閱讀書籤'));
+          const shelf=node('section',null,{class:'museum-grid'});content.append(shelf);
           for(const mark of bookmarks(complete?selected:[])){
             const card=node('article',null,{class:'museum-panel','data-bookmark':complete&&mark.met?'met':'pending'});
-            card.append(node('h3',mark.name),node('p',mark.condition),node('strong',!complete?'資料未完整，尚不能判斷':mark.met?'已符合回顧條件':'尚未符合回顧條件'));content.append(card);
+            card.append(node('h3',mark.name),node('p',mark.condition),node('strong',!complete?'紀錄太多，請選短一點的期間':mark.met?'達成了':'還沒達成',{class:'museum-state'}));shelf.append(card);
           }
         }
+        const actions=node('div',null,{class:'museum-row museum-actions'});
         if(['weather','pressure'].includes(route.id)){
           content.append(node('h2',route.id==='weather'?'回顧生活天氣':'為下一步留一點空間'),
-            node('p',complete&&selected.length?'這段期間有可追溯的活動。你可以維持步調，也可以調整成更小的一步。':'資料不足以形成活動回顧。你仍可自己選擇下一步。'),
-            node('p','這不是預測或壓力／睡眠／健康診斷，活動量不能說明你的心情。'),
-            node('a','編輯一個溫和的下一步',{href:'personal-template.html?idea=gentle-focus'}));
+            node('p',complete&&selected.length?'這段期間你有完成活動。可以維持步調，也可以調整成更小的一步。':'這段期間還沒有活動可以回顧，先選一個小小的下一步吧。'),
+            node('p','這裡只看你做過的活動，不是健康或心情的診斷。')
+            );
+          actions.append(node('a','排一個溫和的下一步',{href:'personal-template.html?idea=gentle-focus',class:'museum-button'}));
         }
-        const exportButton=button('匯出這份回顧',()=>download('nudge-growth-review.json',JSON.stringify({mode:ctx.demo?'fictional-demo':'Cloud-confirmed sessions',period:p,summary,rows},null,2)));
-        exportButton.disabled=!complete;content.append(exportButton);
+        const exportButton=button('下載這份回顧',()=>download('nudge-growth-review.json',JSON.stringify({mode:ctx.demo?'fictional-demo':'Cloud-confirmed sessions',period:p,summary,rows},null,2)));
+        exportButton.disabled=!complete||!rows.length;actions.append(exportButton);content.append(actions);
         const list=node('ol',null,{class:'museum-timeline','aria-label':'行動時間線'}),paging=node('div',null,{class:'museum-row'});let page=0;
         const paint=()=>{
           list.replaceChildren();
           for(const row of selected.slice(page*20,(page+1)*20)){
-            const li=node('li');const details=node('details');
-            details.append(node('summary','查看來源'),node('code',row.reference),node('p','紀錄來源：'+row.source+'；不表示獎勵已核發。'));
-            li.append(node('time',row.endedAt,{datetime:row.endedAt}),node('h3',row.label+' · '+row.value+' '+row.unit),details);list.append(li);
+            const li=node('li');
+            li.append(node('time',when(row.endedAt),{datetime:row.endedAt}),node('h3',row.label+(units[row.unit]?' · '+row.value+' '+units[row.unit]:'完成')),node('p','來自'+devices[row.source]));list.append(li);
           }
           paging.replaceChildren();
           const prev=button('上一頁',()=>{page--;paint();list.focus();}),next=button('下一頁',()=>{page++;paint();list.focus();});
           prev.disabled=page===0;next.disabled=(page+1)*20>=selected.length;
           list.tabIndex=-1;paging.append(prev,node('span','第 '+(page+1)+' 頁，共 '+Math.max(1,Math.ceil(selected.length/20))+' 頁'),next);
         };
-        paint();content.append(list,paging);
+        paint();content.append(list);if(selected.length>20)content.append(paging);
       } catch(_) {
         if(!current()||token!==request)return;
-        content.replaceChildren(node('h2','這次還不能讀取紀錄'),node('p','可能是網路、權限或索引尚未就緒。沒有以本機資料或固定數字補上。'),button('重試',load));
+        content.replaceChildren(node('h2','這次還不能讀取紀錄'),node('p','請檢查網路後再試一次。'),button('重試',load));
         message('這次沒有讀到，請再試一次。');
       }
     }

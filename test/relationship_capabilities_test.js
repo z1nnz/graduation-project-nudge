@@ -46,7 +46,7 @@ test("group manager and member receive different management capabilities", () =>
 
   assert.equal(manager.role, "groupManager");
   assert.equal(manager.canManageGroup, true);
-  assert.equal(manager.groupSurfaceTitle, "團體管理控制台");
+  assert.equal(manager.groupSurfaceTitle, "團體管理");
   assert.equal(member.role, "groupMember");
   assert.equal(member.canManageGroup, false);
   assert.equal(member.canParticipateInGroup, true);
@@ -269,7 +269,7 @@ test("App surfaces composable relationship tools and separates growth tracks", (
     webApp,
     /updateNavigationRecommendation\(userRole\)/,
   );
-  assert.match(webApp, /團體成員身分/);
+  assert.match(webApp, /你是團體成員/);
   assert.match(
     webApp,
     /function buildRelationshipCapabilityInput\(data = \{\}\)/,

@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
   // Cabin 3.0 (J4) on top of cabin.js, without touching its data flow:
-  // a live sky behind the window (art keyed in tool/world_art), the
+  // the
   // companion's day by the real clock (stretch at dawn, desk, snack at noon,
   // the window at dusk, asleep on the rug at night), curtains that half-draw
   // at night, a lamp that lights
@@ -15,37 +15,22 @@
 
   const media = root.matchMedia?.('(prefers-reduced-motion: reduce)');
   const reduced = () => Boolean(media?.matches);
-  const MID = {
-    'assets/home/room_base.png': 'assets/scenes/cabin/room_base_mid.webp',
-    'assets/scenes/workbench/cabin_wide.webp': 'assets/scenes/workbench/cabin_wide_mid.webp',
-  };
   const SPOTS = {
-    tall: { clock: [0.455, 0.262, 0.09, 0.05], folded: [0.72, 0.6, 0.15, 0.07], sky: [0.3, 0.05, 0.4, 0.19] },
-    wide: { clock: [0.635, 0.29, 0.04, 0.065], folded: [0.66, 0.63, 0.07, 0.09], sky: [0.38, 0.09, 0.26, 0.26] },
+    tall: { clock: [0.19, 0.216, 0.1, 0.0563], folded: [0.72, 0.6, 0.15, 0.07] },
+    wide: { clock: [0.337, 0.15, 0.044, 0.066], folded: [0.66, 0.63, 0.07, 0.09] },
   };
   const hour = () => { const d = new Date(); return d.getHours() + d.getMinutes() / 60; };
   const wide = () => stage.dataset.layout === 'wide';
 
   stage.classList.add('cl-on');
   const make = (tag, cls) => { const n = doc.createElement(tag); n.className = cls; n.setAttribute('aria-hidden', 'true'); return n; };
-  const sky = make('canvas', 'cl-sky');
   const near = make('canvas', 'cl-near');
   const light = make('div', 'cl-light');
   const clock = make('canvas', 'cl-clock');
   const drape = make('div', 'cl-drape');
   drape.append(make('i', 'cl-drape-l'), make('i', 'cl-drape-r'));
   const actors = make('div', 'cl-actors');
-  stage.prepend(sky);
   stage.append(actors, drape, clock, light, near);
-
-  // Keyed base art: the sky shows through the window.
-  const base = doc.getElementById('cabinBase');
-  function swapBase() {
-    const src = base.getAttribute('src');
-    if (MID[src]) base.setAttribute('src', MID[src]);
-  }
-  new root.MutationObserver(swapBase).observe(base, { attributes: true, attributeFilter: ['src'] });
-  swapBase();
 
   // The companion stays cabin.js's own character (its pose art). When it is
   // idle, the day's routine adds a small motion: stretch at dawn, snack at
@@ -90,25 +75,25 @@
   function drawClock(g, w, h) {
     g.clearRect(0, 0, w, h);
     const cx = w / 2, cy = h / 2, r = Math.min(w, h) / 2 - 1;
-    g.fillStyle = '#3a2216';
-    g.fillRect(cx - r, cy - r + 1, r * 2, r * 2 - 2);
-    g.fillRect(cx - r + 1, cy - r, r * 2 - 2, r * 2);
-    g.fillStyle = '#f6e7c8';
-    g.fillRect(cx - r + 1, cy - r + 2, r * 2 - 2, r * 2 - 4);
-    g.fillRect(cx - r + 2, cy - r + 1, r * 2 - 4, r * 2 - 2);
-    g.fillStyle = '#8a5a34';
-    for (let i = 0; i < 12; i += 3) {
-      const a = (i / 12) * Math.PI * 2;
-      g.fillRect(Math.round(cx + Math.sin(a) * (r - 2)) - 0, Math.round(cy - Math.cos(a) * (r - 2)), 1, 1);
-    }
-    const d = new Date();
-    const hand = (a, len, color) => {
-      g.fillStyle = color;
-      for (let s = 0; s <= len; s += 0.5) g.fillRect(Math.round(cx + Math.sin(a) * s - 0.5), Math.round(cy - Math.cos(a) * s - 0.5), 1, 1);
+    const disc = (radius, color) => { g.fillStyle = color; g.beginPath(); g.arc(cx, cy, radius, 0, Math.PI * 2); g.fill(); };
+    disc(r, '#3a2216');
+    disc(r * 0.93, '#8a5a34');
+    disc(r * 0.78, '#f6e7c8');
+    g.lineCap = 'round';
+    const line = (a, from, to, width, color) => {
+      g.strokeStyle = color;
+      g.lineWidth = Math.max(1, r * width);
+      g.beginPath();
+      g.moveTo(cx + Math.sin(a) * r * from, cy - Math.cos(a) * r * from);
+      g.lineTo(cx + Math.sin(a) * r * to, cy - Math.cos(a) * r * to);
+      g.stroke();
     };
-    hand(((d.getHours() % 12) + d.getMinutes() / 60) / 12 * Math.PI * 2, r * 0.5, '#2a1a14');
-    hand((d.getMinutes() + d.getSeconds() / 60) / 60 * Math.PI * 2, r * 0.8, '#2a1a14');
-    hand(d.getSeconds() / 60 * Math.PI * 2, r * 0.85, '#d8452e');
+    for (let i = 0; i < 12; i++) line(i / 12 * Math.PI * 2, i % 3 ? 0.68 : 0.6, 0.71, i % 3 ? 0.04 : 0.08, '#8a5a34');
+    const d = new Date();
+    line(((d.getHours() % 12) + d.getMinutes() / 60) / 12 * Math.PI * 2, 0, 0.38, 0.11, '#2a1a14');
+    line((d.getMinutes() + d.getSeconds() / 60) / 60 * Math.PI * 2, 0, 0.58, 0.07, '#2a1a14');
+    line(d.getSeconds() / 60 * Math.PI * 2, 0, 0.6, 0.03, '#d8452e');
+    disc(r * 0.08, '#2a1a14');
   }
 
   const PX = 3;
@@ -121,17 +106,14 @@
   function paint() {
     if (!stage.clientWidth || !stage.clientHeight) return;
     const S = SPOTS[wide() ? 'wide' : 'tall'];
-    const gs = sky.getContext('2d');
-    if (gs && life) { const [w, h] = fit(sky); life.drawSky(gs, w, h, frameNo, { hour: hour(), skyRect: S.sky, hills: S.sky[1] + S.sky[3] * 0.95 }); }
     const gn = near.getContext('2d');
     if (gn && life) {
       const [w, h] = fit(near);
       gn.clearRect(0, 0, w, h);
-      life.drawNear(gn, w, h, frameNo, { fall: core.phaseAt(hour()) === 'night' ? 'fireflies' : 'dust', count: 14,
-        plants: [{ x: 0.02, y: 0, size: 0.14, kind: 'ivy' }, { x: 0.98, y: 0, size: 0.12, kind: 'ivy' }] });
+      life.drawNear(gn, w, h, frameNo, { fall: core.phaseAt(hour()) === 'night' ? 'fireflies' : 'dust', count: 14 });
     }
     const gc = clock.getContext('2d');
-    if (gc) { const [w, h] = fit(clock, 2); drawClock(gc, w, h); }
+    if (gc) { const [w, h] = fit(clock, 1 / Math.min(root.devicePixelRatio || 1, 2)); drawClock(gc, w, h); }
     layoutProps();
   }
 

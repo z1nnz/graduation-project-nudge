@@ -101,7 +101,7 @@ class ExperienceCapabilities {
     }
   }
 
-  String get groupSurfaceTitle => canManageGroup ? '團體管理控制台' : '團體任務與共同進度';
+  String get groupSurfaceTitle => canManageGroup ? '團體管理' : '團體任務與共同進度';
 
   String get groupSurfaceDescription => canManageGroup
       ? '建立挑戰與排程，成員則各自開始、紀錄並完成自己的自律活動。'

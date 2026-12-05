@@ -223,10 +223,10 @@
 
 /* ---------- small screens ---------- */
 @media (max-width: 600px) {
-  .w-hud h1 { font-size: 18px; }
   .arcade-game-bar .w-btn { width: auto; flex: 1 1 40%; }
   .arcade-dialog-actions .w-btn { width: 100%; }
 }
 
 /* `hidden` always wins over component display rules (e.g. .w-btn). */
 .arcade-main [hidden], .arcade-dialog [hidden], .arcade-dialog[hidden] { display: none !important; }
+.arcade-hint:empty { display: none; }

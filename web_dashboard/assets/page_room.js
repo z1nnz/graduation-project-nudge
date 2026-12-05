@@ -94,6 +94,7 @@
     node.classList.add('room-float', `room-float--${page}`);
     room.stage.append(node);
   }
+  if (config.float) room.fit?.();
   if (!navigation && config.openOnArrive) {
     const target = config.objects.find(o => o.id === config.openOnArrive);
     if (target && sections.get(target.id)) {

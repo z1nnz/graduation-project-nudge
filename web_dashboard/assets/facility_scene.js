@@ -143,13 +143,7 @@
       });
       b.style.left = o.x + "%";
       b.style.top = o.y + "%";
-      b.append(
-        el("span", o.symbol || "✦", {
-          "aria-hidden": "true",
-          class: "facility-symbol",
-        }),
-        el("span", o.label, { class: "facility-name" }),
-      );
+      b.append(el("span", o.label, { class: "facility-name" }));
       b.addEventListener("click", () => { return o.onSelect ? o.onSelect() : open(); });
       stage.append(b);
       return b;

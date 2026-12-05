@@ -30,12 +30,12 @@
       button.className = 'event-place'; button.type = 'button'; button.disabled = !place.unlocked;
       const icon = doc.createElement('span'); icon.className = 'event-icon'; icon.textContent = ICONS[place.id]; icon.setAttribute('aria-hidden', 'true');
       const title = doc.createElement('strong'); title.textContent = place.name;
-      const hint = doc.createElement('small'); hint.textContent = place.unlocked ? '點擊探索這個地點' : `需要 ${place.requiredDays} 個已確認的行動日 · 目前 ${result.days} 日`;
+      const hint = doc.createElement('small'); hint.textContent = place.unlocked ? '點一下去看看' : `累積 ${place.requiredDays} 天有行動就會打開，現在 ${result.days} 天`;
       button.append(icon, title, hint);
       button.addEventListener('click', () => { dialogue.textContent = LINES[season.id][place.id]; });
       map.append(button);
     }
-    setStatus(`最近 28 個自律日已確認 ${result.days} 個行動日。探索地點只是故事，不會增加獎勵。`, 'ready');
+    setStatus(`最近 28 天裡，有 ${result.days} 天完成過活動。`, 'ready');
   }
   async function readReceipts(uid, request) {
     const db = root.firebase.firestore();

@@ -1,11 +1,9 @@
 (function (root) {
   'use strict';
   // Living-scene layer on top of a scene_room.js room, without changing it:
-  //   far  – a live pixel sky behind the art (time of day, clouds, stars,
-  //          moon, birds) seen through windows keyed out of the art;
   //   mid  – the room art, plus object pieces that move (doors swing,
   //          drawers slide, lamps light) when used;
-  //   near – swaying foreground plants and falling petals/leaves/snow.
+  //   near – falling petals, leaves or snow.
   // The player's companion (the earlier companion sheet, or the layered
   // character with { player: 'layered' } in the dressing room) walks to
   // whatever you tap,
@@ -126,36 +124,6 @@
         g.fillRect(x | 0, y | 0, o.fall === 'snow' && i % 3 === 0 ? 2 : 1, 1);
       }
     }
-    for (const p of o.plants || []) drawPlant(g, w, h, f, p);
-  }
-
-  function drawPlant(g, w, h, f, p) {
-    const [px, py] = [Math.round(p.x * w), Math.round((p.y ?? 1) * h)];
-    const size = Math.round((p.size || 0.16) * h);
-    const dark = p.color || '#1f3a2a', light = p.light || '#2f5a3a';
-    const hanging = p.kind === 'ivy';
-    const fronds = p.fronds || (hanging ? 4 : 6);
-    for (let i = 0; i < fronds; i++) {
-      const spread = (i / Math.max(1, fronds - 1) - 0.5) * (hanging ? 0.6 : 1.6);
-      const sway = Math.sin(f / 18 + i * 0.9 + p.x * 10) * 0.08;
-      const ang = (hanging ? Math.PI / 2 : -Math.PI / 2) + spread + sway;
-      const len = size * (0.6 + 0.4 * hash(i + p.x * 50));
-      for (let s = 0; s < len; s += 1) {
-        const bend = (s / len) ** 2 * (spread > 0 ? 0.5 : -0.5) * (hanging ? -1 : 1);
-        const x = px + Math.cos(ang + bend) * s, y = py + Math.sin(ang + bend) * s;
-        g.fillStyle = s % 4 < 2 ? dark : light;
-        g.fillRect(x | 0, y | 0, 1, 1);
-        if (s % 3 === 0 && s > 2) {
-          g.fillRect((x + 1) | 0, (y + (hanging ? 1 : -1)) | 0, 1, 1);
-          g.fillRect((x - 1) | 0, (y + (hanging ? 1 : -1)) | 0, 1, 1);
-        }
-      }
-      if (p.kind === 'flowers' && i % 2 === 0) {
-        const x = px + Math.cos(ang) * len, y = py + Math.sin(ang) * len;
-        g.fillStyle = p.bloom || '#e27aa6';
-        g.fillRect((x - 1) | 0, (y - 1) | 0, 2, 2);
-      }
-    }
   }
 
   // ---------------------------------------------------------------- emotes
@@ -252,11 +220,9 @@
     const reduced = () => media.matches;
     stage.classList.add('wl-stage');
 
-    const sky = el('canvas', 'wl-sky', { 'aria-hidden': 'true' });
     const near = el('canvas', 'wl-near', { 'aria-hidden': 'true' });
     const actors = el('div', 'wl-actors', { 'aria-hidden': 'true' });
     const light = el('div', 'wl-light', { 'aria-hidden': 'true' });
-    frame.insertBefore(sky, art);
     const crowd = frame.querySelector('.room-crowd');
     (crowd?.nextSibling ? frame.insertBefore(actors, crowd.nextSibling) : frame.append(actors));
     actors.after(light);
@@ -290,7 +256,10 @@
     }
     buildPlayer();
     place(pNode, at);
-    frame.addEventListener('room-fit', () => place(pNode, at));
+    frame.addEventListener('room-fit', () => {
+      if (room.layout() !== key) { key = room.layout(); at = (L().start || at).slice(); }
+      place(pNode, at);
+    });
     const pet = config.pet && root.NudgePets ? root.NudgePets.follow(actors, () => at, { reduced }) : null;
 
     // ---- walking ----
@@ -479,12 +448,7 @@
     function paint(f) {
       if (!frame.clientWidth || !frame.clientHeight) return;
       const lay = L();
-      const gs = sky.getContext('2d'), gn = near.getContext('2d');
-      if (gs) {
-        const [w, h] = size(sky);
-        gs.imageSmoothingEnabled = false;
-        drawSky(gs, w, h, f, { hour: hour(), skyRect: lay.skyRect, hills: lay.hills });
-      }
+      const gn = near.getContext('2d');
       if (gn) {
         const [w, h] = size(near);
         gn.imageSmoothingEnabled = false;
@@ -503,7 +467,6 @@
       pet?.update?.(at, now);
       px += (tx - px) * 0.08;
       py += (ty - py) * 0.08;
-      sky.style.transform = `translate(${(-px * 6).toFixed(1)}px, ${(-py * 3).toFixed(1)}px) scale(1.03)`;
       near.style.transform = `translate(${(px * 10).toFixed(1)}px, ${(py * 4).toFixed(1)}px) scale(1.04)`;
       if (now - last >= 1000 / FPS) {
         last = now;
@@ -520,7 +483,7 @@
       if (reduced()) {
         if (raf != null) root.cancelAnimationFrame(raf);
         raf = null;
-        sky.style.transform = near.style.transform = '';
+        near.style.transform = '';
         paint(0);
       } else kick();
     }
@@ -553,7 +516,7 @@
         root.removeEventListener('resize', onResize);
         observer?.disconnect();
         stage.removeEventListener('pointermove', onPointer);
-        sky.remove(); near.remove(); actors.remove(); light.remove();
+        near.remove(); actors.remove(); light.remove();
       },
     };
     observer?.observe(frame);

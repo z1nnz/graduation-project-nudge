@@ -1,7 +1,7 @@
 /* General store: purse HUD, shelf slots and the cash box ledger. */
 .store-main { padding: 0; }
 .store-shelf { margin-block-end: 24px; }
-.store-shelf-heading { --section-scene: url("scenes/store/store_wide_mid.webp"); }
+.store-shelf-heading { --section-scene: url("scenes/store/store_wide.webp"); }
 .store-hud { display: flex; align-items: center; gap: 12px; }
 body[data-page="operations"] .w-hud .store-purse.hero-card {
   background: var(--w-parchment);
@@ -100,11 +100,16 @@ body[data-page="operations"] .store-slots { display: block; }
   .store-item { grid-template-columns: 1fr; gap: 8px; }
   .store-item-art { min-height: 180px; }
   .store-item-art img { height: 176px; }
-  .store-hud h1 { font-size: 18px; white-space: nowrap; }
-  body[data-page="operations"] .w-hud .store-purse.hero-card { font-size: 16px; padding: 3px 10px; }
+  .store-hud h1 { white-space: nowrap; }
+  body[data-page="operations"] .w-hud .store-purse.hero-card { font-size: 16px; padding: 4px 10px; }
 }
 body[data-page="operations"] .w-hud .store-purse.hero-card { white-space: nowrap; flex: none; }
 @media (max-width: 520px) {
   body[data-page="operations"] .w-hud .store-purse.hero-card small { display: none; }
   .store-hud a[data-town-return] { white-space: nowrap; }
 }
+body[data-page="operations"] .w-hud .store-purse.hero-card { align-items: center; }
+body[data-page="operations"] .w-hud .store-purse.hero-card strong { margin: 0; font: inherit; color: inherit; text-shadow: none; }
+.store-ledger-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.store-ledger-line strong { color: var(--w-gold); }
+.store-ledger-line .w-btn { margin-inline-start: 12px; }

@@ -3,42 +3,42 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Nudge 親屬帳號連結</title>
+    <title>Nudge 連結家人</title>
     <link rel="stylesheet" href="assets/styles.css?v=17" />
-    <link rel="stylesheet" href="assets/social_scene.css?v=3" />
-    <link rel="stylesheet" href="assets/world_ui.css?v=5&amp;flow=6" />
-    <link rel="stylesheet" href="assets/scene_room.css?v=6&amp;inline=1" />
+    <link rel="stylesheet" href="assets/social_scene.css?v=4" />
+    <link rel="stylesheet" href="assets/world_ui.css?v=6&amp;flow=6" />
+    <link rel="stylesheet" href="assets/scene_room.css?v=7&amp;inline=1" />
     <link rel="stylesheet" href="assets/game_panel_content.css?v=2" />
-    <link rel="stylesheet" href="assets/scenes/social_world/living_room.css?v=2" />
+    <link rel="stylesheet" href="assets/scenes/social_world/living_room.css?v=3" />
   </head>
   <body class="w-page world-page" data-page="guardian" data-social-facility="family" data-living-room="guardian-link">
-    <header class="w-hud"><a data-town-return href="town.html">← 回小鎮</a><h1>親屬帳號連結</h1></header>
+    <header class="w-hud"><a data-town-return href="town.html">← 回小鎮</a><h1>連結家人</h1></header>
     <main class="main w-main" id="sceneMain" tabindex="-1">
         <header class="hero scene-hero">
           <div>
 
-            <h1>連結親屬帳號，開啟陪伴之旅。</h1>
-            <p>與家人的自律帳號進行雙向連結，安全、隱私地同步專注、睡眠與健康指標。</p>
+            <h1>和家人一起努力</h1>
+            <p>連結後可以一起訂目標、互送鼓勵卡。</p>
           </div>
           <div class="hero-card">
-            <span>帳號綁定狀態</span>
+            <span>連結狀態</span>
             <strong id="guardianBindStatusText">未連結</strong>
-            <p>安全同意機制已啟用。</p>
+            <p>看得到哪些資料，由孩子決定。</p>
           </div>
         </header>
 
         <section class="" style="max-width: 600px; margin: 34px auto 0;">
           <div id="webBindingGatedCard" class="scene-panel" style="padding: 30px;">
 
-            <h2>🛡️ 親屬帳號連結</h2>
-            <p id="webBindingDesc" style="margin-bottom: 24px;">您還未與家人進行親屬綁定。請在下方輸入對方的 Nudge ID 發送申請，或在列表處理待同意的申請。連結後即可查看對方專注、睡眠與健康數據。</p>
+            <h2>連結家人</h2>
+            <p id="webBindingDesc" style="margin-bottom: 24px;">還沒有和家人連結。輸入家人的 Nudge ID 送出邀請，對方同意後就能一起訂目標、互送鼓勵；看得到哪些資料由孩子決定。</p>
 
             <div id="webRequestsContainer" style="margin-bottom: 24px;"></div>
 
             <div id="webBindingForm" class="web-binding-form" style="display: flex; flex-direction: column; gap: 14px;">
-              <label for="webRelativeIdInput">親屬的 Nudge ID</label>
-              <input type="text" id="webRelativeIdInput" autocapitalize="characters" spellcheck="false" class="module-select" style="background: rgba(255,255,255,0.05); color: #fff; text-align: left; font-family: inherit;" placeholder="輸入對方的 Nudge ID (例如: NDG_XXXXXX)">
-              <button id="webRelativeBindBtn" class="button primary" style="width: 100%; border-radius: 12px; font-weight: 700;">發送綁定申請</button>
+              <label for="webRelativeIdInput">家人的 Nudge ID</label>
+              <input type="text" id="webRelativeIdInput" autocapitalize="characters" spellcheck="false" class="module-select" style="background: rgba(255,255,255,0.05); color: #fff; text-align: left; font-family: inherit;" placeholder="例如 NDG_XXXXXX">
+              <button id="webRelativeBindBtn" class="button primary" style="width: 100%; border-radius: 12px; font-weight: 700;">送出邀請</button>
             </div>
           </div>
         </section>
@@ -46,12 +46,12 @@
     <script src="assets/town_routes.js?v=11"></script>
     <script src="assets/town_return.js?v=3"></script>
     <script src="assets/social_scene.js?v=1"></script>
-    <script src="assets/app.js?v=39&amp;relationship=1"></script>
+    <script src="assets/app.js?v=40&amp;relationship=1"></script>
     <script src="assets/sprite_player.js?v=1"></script>
     <script src="assets/npc_dialog.js?v=1"></script>
-    <script src="assets/scene_room.js?v=7&amp;inline=1"></script>
-    <script src="assets/scenes/social_world/chosen_character.js?v=1"></script><script src="assets/scenes/social_world/living_room.js?v=2"></script>
-    <script src="assets/scenes/social_world/social_rooms.js?v=3"></script>
-    <script src="assets/scenes/social_world/living_page.js?v=3"></script>
+    <script src="assets/scene_room.js?v=8&amp;inline=1"></script>
+    <script src="assets/scenes/social_world/chosen_character.js?v=2"></script><script src="assets/scenes/social_world/living_room.js?v=3"></script>
+    <script src="assets/scenes/social_world/social_rooms.js?v=4"></script>
+    <script src="assets/scenes/social_world/living_page.js?v=8"></script>
 </body>
 </html>

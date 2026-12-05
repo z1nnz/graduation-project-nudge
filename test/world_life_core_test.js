@@ -64,12 +64,10 @@ test('the living layer pauses for hidden tabs, honours reduced motion and uses r
   }
 });
 
-test('keyed scene art ships to Web and App under 300 KB', () => {
+test('keyed scene art ships to the App under 300 KB', () => {
   const spec = JSON.parse(fs.readFileSync(path.join(__dirname, '../tool/world_art/sky_spec.json'), 'utf8'));
   for (const j of spec.jobs) {
-    const w = path.join(__dirname, '../web_dashboard/assets', j.out);
     const a = path.join(__dirname, '../assets', j.out);
-    assert.ok(fs.readFileSync(w).equals(fs.readFileSync(a)), j.out);
-    assert.ok(fs.statSync(w).size < 300 * 1024, j.out);
+    assert.ok(fs.statSync(a).size < 300 * 1024, j.out);
   }
 });

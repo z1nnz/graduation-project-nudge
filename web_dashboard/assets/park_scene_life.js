@@ -13,12 +13,12 @@
   const ride = { face: 'up', fx: 'pop', sfx: 'open', anim: 'happy', wait: 520 };
   const life = root.NudgeWorldLife.attach(room, {
     layouts: {
-      wide: { rects: R.wide, floor: [0.45, 0.95], start: [0.5, 0.92], skyRect: [0, 0, 1, 0.1], hills: 0.1,
+      wide: { rects: R.wide, floor: [0.45, 0.95], start: [0.53, 0.64],
         spots: { wheel: [0.28, 0.4], carousel: [0.78, 0.42], stall: [0.3, 0.62], stage: [0.78, 0.6], hopscotch: [0.8, 0.76], booth: [0.53, 0.9], lantern: [0.12, 0.82], telescope: [0.56, 0.3] },
-        near: { fall: 'petals', count: 18, plants: [{ x: 0.01, size: 0.2, kind: 'flowers', bloom: '#f6a7c1' }, { x: 0.99, size: 0.18, kind: 'flowers', bloom: '#f6a7c1' }] } },
-      tall: { rects: R.tall, floor: [0.45, 0.96], start: [0.5, 0.93], skyRect: [0, 0, 1, 0.07], hills: 0.07,
+        near: { fall: 'petals', count: 18 } },
+      tall: { rects: R.tall, floor: [0.45, 0.96], start: [0.5, 0.7],
         spots: { wheel: [0.26, 0.36], carousel: [0.8, 0.38], stall: [0.24, 0.64], stage: [0.8, 0.6], hopscotch: [0.78, 0.76], booth: [0.5, 0.95], lantern: [0.12, 0.78], telescope: [0.5, 0.2] },
-        near: { fall: 'petals', count: 12, plants: [{ x: 0.02, size: 0.12, kind: 'flowers', bloom: '#f6a7c1' }] } },
+        near: { fall: 'petals', count: 12 } },
     },
     acts: {
       wheel: ride, carousel: ride, stall: ride, stage: ride, lantern: ride, telescope: ride,

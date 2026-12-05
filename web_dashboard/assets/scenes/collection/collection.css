@@ -34,3 +34,5 @@
   .cc-case::after, .cc-box, .cc-lid, .cc-slot.is-new .cc-item { animation: none; }
   .cc-fly { transition: none; }
 }
+.cc-bar .w-btn { flex: none; width: auto; }
+.cc-bar h2 { white-space: nowrap; }

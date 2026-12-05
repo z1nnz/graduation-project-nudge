@@ -31,10 +31,10 @@
   };
   function courtyard(title, local, extra = {}) {
     const objects = Object.entries(COURTYARD_LINKS).map(([id, link]) => (local[id]
-      ? { id, ...link, href: undefined, section: local[id].section, panelTitle: local[id].panelTitle || link.label }
+      ? { id, ...link, href: undefined, section: local[id].section, panelTitle: local[id].panelTitle || link.label, empty: local[id].empty }
       : { id, ...link }));
     return { title, npc: 'sprout', companion: 'companion', layouts: COURTYARD, objects,
-      far: { band: [0, 0.12], kind: 'clouds' }, near: { plants: true, petals: 'petal' },
+      near: { petals: 'petal' },
       greeting: doc => [`歡迎回到家庭庭院。${text(doc, '[data-family-role]', '家長提議，孩子決定')}。`],
       tips: ['花圃是共同目標；信箱是鼓勵卡；書桌上是孩子同意分享的週報。', '家庭樹只隨家庭互動長大，不會變成個人經驗值。'],
       hide: ['main > header.hero', 'main > header.community-scope'], ...extra };
@@ -62,10 +62,10 @@
   };
   function hall(title, local, extra = {}) {
     const objects = Object.entries(HALL_LINKS).map(([id, link]) => (local[id]
-      ? { id, ...link, href: undefined, section: local[id].section, panelTitle: local[id].panelTitle || link.label }
+      ? { id, ...link, href: undefined, section: local[id].section, panelTitle: local[id].panelTitle || link.label, empty: local[id].empty }
       : { id, ...link }));
     return { title, npc: 'scroll', layouts: HALL, objects,
-      far: { band: [0, 0.1], kind: 'stars' }, near: { plants: false, petals: false },
+      near: { petals: false },
       greeting: () => ['歡迎來到團體會館。管理者提出邀請，成員自己決定要不要參加。'],
       tips: ['拼圖越完整，代表大家一起完成的挑戰越多。', '成果之書只收錄成員自己同意分享的摘要。'],
       hide: ['main > header.hero', 'main > header.community-scope'], ...extra };
@@ -103,12 +103,11 @@
     'family-courtyard': courtyard('家庭庭院', {
       garden: { section: '[data-family-garden]', panelTitle: '共同花圃' },
       mailbox: { section: 'main > [data-social-scene]', panelTitle: '鼓勵卡與共同目標' },
-      gate: { section: '[data-safety-family]', panelTitle: '未成年保護' },
     }, { hide: ['main > header.community-scope', 'main > section.community-ground'] }),
     guardian: courtyard('陪伴小屋', {
       hut: { section: '[data-family-outcome]', panelTitle: '家庭樹' },
     }),
-    'guardian-link': courtyard('連結家人', { gate: { section: 'main > section:not(.hero)', panelTitle: '親屬帳號連結' } }),
+    'guardian-link': courtyard('連結家人', { gate: { section: 'main > section:not(.hero)', panelTitle: '連結家人' } }),
     'guardian-report': courtyard('週報書桌', { desk: { section: 'main > section.workspace-layout', panelTitle: '孩子同意分享的週報' } },
       { prepare: doc => {
         // The consented numbers sit on the desk with the report, not over the scene.
@@ -124,7 +123,7 @@
       notices: { section: 'main > div[data-community-panel]', panelTitle: '團體活動行事曆' },
       mural: { section: 'main > section[data-community-panel]:nth-of-type(2)', panelTitle: '團體挑戰拼圖' },
       book: { section: 'main > [data-social-scene]', panelTitle: '團體成果' },
-      shelf: { section: 'main > section[data-community-panel]:nth-of-type(3)', panelTitle: '管理員辦公室' },
+      shelf: { section: 'main > section[data-community-panel]:nth-of-type(3)', panelTitle: '管理員辦公室', empty: '這裡是團主整理模板和時段的地方。' },
     }, { hide: ['main > header.community-scope', 'main > section.community-ground'] }),
     groups: hall('共同進度', {
       bench: { section: '[data-group-outcome]', panelTitle: '團體星球' },
@@ -138,7 +137,7 @@
 
     // ===== H6: social and notifications =====
     notifications: {
-      title: '郵局', npc: 'letty', layouts: POST, far: { band: [0, 0.06], kind: 'clouds' }, near: { plants: true, petals: false },
+      title: '郵局', npc: 'letty', layouts: POST, near: { petals: false },
       greeting: () => ['我是郵差小信！通知都會變成信送到這裡。'],
       tips: ['櫃台上是站內通知；信件格是待處理邀請。', '推播還沒在實機驗收，站內信不會漏。'],
       hide: ['main > section.post-office-scene', 'main > header.w-parchment'],
@@ -151,7 +150,7 @@
       ],
     },
     mailbox: {
-      title: '小鎮郵箱', npc: 'letty', layouts: POST, far: { band: [0, 0.06], kind: 'clouds' }, near: { plants: true, petals: false },
+      title: '小鎮郵箱', npc: 'letty', layouts: POST, near: { petals: false },
       greeting: () => ['未讀和已讀的信都在這裡。'],
       objects: [
         { id: 'counter', label: '未讀信件', hint: '未讀信件', section: '[aria-labelledby="mailboxTitle"]', action: 'read', change: 'open' },
@@ -166,7 +165,7 @@
       ],
     },
     buddies: {
-      title: '搭檔長椅', npc: 'letty', layouts: PLAZA, far: { band: [0, 0.12], kind: 'clouds' }, near: { plants: true, petals: 'petal' },
+      title: '搭檔長椅', npc: 'letty', layouts: PLAZA, near: { petals: 'petal' },
       greeting: () => ['想找個一起前進的搭檔嗎？坐下來聊聊吧。'],
       objects: [
         { id: 'benchL', label: '我的夥伴', hint: '搭檔名單', section: 'main > section:nth-of-type(3)', action: 'rest', change: 'pulse' },
@@ -176,7 +175,7 @@
       ],
     },
     'thanks-cards': {
-      title: '感謝信紙桌', npc: 'letty', far: { band: [0, 0.1], kind: 'clouds' }, near: { plants: true, petals: 'petal' },
+      title: '感謝信紙桌', npc: 'letty', near: { petals: 'petal' },
       layouts: scene('social_world', 'thanks_wide.webp', 'thanks_tall.webp',
         { desk: [0.43, 0.36, 0.27, 0.18], postbox: [0.72, 0.27, 0.12, 0.32], cards: [0.38, 0.04, 0.38, 0.24] },
         { desk: [0.3, 0.26, 0.36, 0.11], postbox: [0.74, 0.23, 0.16, 0.12], cards: [0.24, 0.15, 0.48, 0.1] }),
@@ -188,7 +187,7 @@
       ],
     },
     'exchange-journal': {
-      title: '交換日記', npc: 'inky', far: { band: [0, 0.1], kind: 'clouds' }, near: { plants: true, petals: false },
+      title: '交換日記', npc: 'inky', near: { petals: false },
       layouts: scene('social_world', 'exchange_wide.webp', 'exchange_tall.webp',
         { book: [0.34, 0.35, 0.3, 0.17], shelf: [0.33, 0.05, 0.47, 0.22] },
         { book: [0.3, 0.35, 0.38, 0.12], shelf: [0.76, 0.08, 0.22, 0.3] }, [0.86, 0.86], [0.82, 0.78]),
@@ -199,7 +198,7 @@
       ],
     },
     clubs: {
-      title: '社團公告欄', npc: 'scroll', far: { band: [0, 0.08], kind: 'stars' }, near: { plants: true, petals: false },
+      title: '社團公告欄', npc: 'scroll', near: { petals: false },
       layouts: {
         wide: { art: S + 'board/board_wide.webp', aspect: 1440 / 960, npcAt: [0.9, 0.88], playerAt: [0.45, 0.88], effects: [dust],
           rects: { board: [0.25, 0.15, 0.45, 0.4], desk: [0.65, 0.6, 0.2, 0.2], map: [0.72, 0.25, 0.16, 0.25], shelf: [0.0, 0.15, 0.15, 0.45] } },
@@ -210,12 +209,11 @@
       objects: [
         { id: 'board', label: '社團海報', hint: '公開社團', section: 'main > section:nth-of-type(1)', action: 'read', change: 'flutter' },
         { id: 'desk', label: '申請桌', hint: '申請成立社團', section: 'main > section:nth-of-type(2)', action: 'write', change: 'pulse' },
-        { id: 'map', label: '社團介紹', hint: '社團詳細', section: '#clubDetail', action: 'think', change: 'lit' },
-        { id: 'shelf', label: '審核櫃', hint: '待營運審核', section: '#clubReview', action: 'read', change: 'shake' },
+        { id: 'map', label: '社團介紹', hint: '社團詳細', section: '#clubDetail', empty: '先從社團海報選一個社團，介紹就會出現在這裡。', action: 'think', change: 'lit' },
       ],
     },
     'safety-center': {
-      title: '守衛小屋', npc: 'bell', far: { band: [0, 0.1], kind: 'clouds' }, near: { plants: true, petals: false },
+      title: '守衛小屋', npc: 'bell', near: { petals: false },
       layouts: scene('social_world', 'safety_wide.webp', 'safety_tall.webp',
         { log: [0.3, 0.34, 0.24, 0.2], bell: [0.53, 0.32, 0.08, 0.12], keys: [0.67, 0.13, 0.15, 0.18], crest: [0.58, 0.06, 0.11, 0.2] },
         { log: [0.2, 0.29, 0.36, 0.1], bell: [0.5, 0.29, 0.14, 0.08], keys: [0.56, 0.11, 0.26, 0.12], crest: [0.32, 0.05, 0.24, 0.15] }),
@@ -224,13 +222,12 @@
         { id: 'log', label: '封鎖名冊', hint: '你的封鎖名單', section: 'main > section:nth-of-type(1)', action: 'read', change: 'open' },
         { id: 'bell', label: '求助鈴', hint: '我的檢舉', section: 'main > section:nth-of-type(2)', action: 'cheer', change: 'shake' },
         { id: 'keys', label: '處理紀錄鑰匙板', hint: '與我相關的處理', section: 'main > section:nth-of-type(3)', action: 'think', change: 'pulse' },
-        { id: 'crest', label: '守衛徽章', hint: '檢舉審核（營運）', section: '[data-safety-staff]', action: 'read', change: 'lit' },
       ],
     },
 
     // ===== H5: friends =====
     friend: {
-      title: '好友廣場', npc: 'letty', layouts: PLAZA, far: { band: [0, 0.12], kind: 'clouds' }, near: { plants: true, petals: 'petal' },
+      title: '好友廣場', npc: 'letty', layouts: PLAZA, near: { petals: 'petal' },
       greeting: () => ['好友都在這裡！看看大家今天過得怎麼樣。'],
       pages: [
         { id: 'board', label: '好友列表', selector: '#friendsListContainer' },
@@ -249,7 +246,7 @@
       ],
     },
     'friend-visits': {
-      title: '好友的小屋', npc: 'chestnut', far: { band: [0, 0.08], kind: 'clouds' }, near: { plants: true, petals: false },
+      title: '好友的小屋', npc: 'chestnut', near: { petals: false },
       layouts: {
         wide: { art: S + 'social_world/cabin_wide.webp', aspect: 1536 / 1024, npcAt: [0.86, 0.86], playerAt: [0.45, 0.86], effects: [dust],
           rects: { guestbook: [0.84, 0.4, 0.14, 0.16], window: [0.41, 0.12, 0.15, 0.18], shelf: [0.24, 0.24, 0.12, 0.27] } },
@@ -267,18 +264,18 @@
 
     // ===== H3 / H4: festival, town goals, journey book =====
     'town-goals': {
-      title: '全鎮目標', npc: 'stella', layouts: PLAZA, far: { band: [0, 0.14], kind: 'lanterns' }, near: { plants: true, petals: 'petal' },
+      title: '全鎮目標', npc: 'stella', layouts: PLAZA, near: { petals: 'petal' },
       greeting: () => ['全鎮一起完成的目標寫在噴泉上，水位越高代表大家越接近。'],
       hide: ['main > section.plaza-scene'],
       objects: [
-        { id: 'fountain', label: '目標噴泉', hint: '這週的全鎮目標', section: 'main > section.town-goal-scene', action: 'cheer', change: 'rise' },
-        { id: 'benchL', label: '好友長椅', hint: '在場的好友', section: 'main > section.friend-presence', action: 'rest', change: 'pulse' },
+        { id: 'fountain', label: '目標噴泉', hint: '這週的全鎮目標', section: '.town-goal-scene', action: 'cheer', change: 'rise' },
+        { id: 'benchL', label: '好友長椅', hint: '在場的好友', section: '[data-friend-presence]', action: 'rest', change: 'pulse' },
         { id: 'board', label: '參與設定', hint: '選擇是否參加', section: '#townOptOut', action: 'read', change: 'flutter' },
         { id: 'mailbox', label: '節慶廣場', hint: '季節活動', href: 'seasonal-event.html', action: 'greet', change: 'lit' },
       ],
     },
     'seasonal-event': {
-      title: '節慶廣場', npc: 'stella', layouts: PLAZA, far: { band: [0, 0.14], kind: 'lanterns' }, near: { plants: true, petals: 'petal' },
+      title: '節慶廣場', npc: 'stella', layouts: PLAZA, near: { petals: 'petal' },
       greeting: () => ['節慶來了！整個小鎮都換上了新裝。'],
       hide: ['main > header.story-topbar', 'main > section.story-hero'],
       objects: [
@@ -287,7 +284,7 @@
       ],
     },
     'story-chapters': {
-      title: '旅程手冊', npc: 'inky', far: { band: [0, 0.1], kind: 'clouds' }, near: { plants: true, petals: false },
+      title: '旅程手冊', npc: 'inky', near: { petals: false },
       layouts: {
         wide: { art: S + 'journal/journal_room_wide.webp', aspect: 1440 / 960, npcAt: [0.88, 0.88], playerAt: [0.45, 0.88], effects: [dust],
           rects: { book: [0.35, 0.34, 0.27, 0.22], closed: [0.5, 0.65, 0.15, 0.3], shelf: [0.0, 0.1, 0.2, 0.42] } },
@@ -304,9 +301,9 @@
 
     // ===== H7: focus tower =====
     rooms: {
-      title: '自習大廳', npc: 'bell', host: '[data-tower-scene]', far: { band: [0, 0.08], kind: 'stars' }, near: { plants: true, petals: false },
+      title: '自習大廳', npc: 'bell', host: '[data-tower-scene]', near: { petals: false },
       layouts: {
-        wide: { art: S + 'study_hall/hall.webp', aspect: 960 / 640, npcAt: [0.06, 0.88], playerAt: [0.5, 0.88], effects: [glow([[0.17, 0.25], [0.83, 0.25]]), dust],
+        wide: { art: S + 'study_hall/hall.webp', aspect: 960 / 640, npcAt: [0.1, 0.92], playerAt: [0.78, 0.94], effects: [glow([[0.17, 0.25], [0.83, 0.25]]), dust],
           rects: { clock: [0.41, 0.0, 0.18, 0.24], table: [0.27, 0.52, 0.46, 0.25], shelf: [0.18, 0.2, 0.17, 0.29], lamp: [0.4, 0.22, 0.05, 0.08], board: [0.67, 0.23, 0.16, 0.18], notes: [0.77, 0.02, 0.14, 0.18], roster: [0.9, 0.18, 0.09, 0.35], door: [0.01, 0.18, 0.09, 0.35], window: [0.08, 0.02, 0.14, 0.18] } },
         tall: { art: S + 'social_world/study_hall_tall.webp', aspect: 1024 / 1536, npcAt: [0.12, 0.84], playerAt: [0.5, 0.82], effects: [dust],
           rects: { clock: [0.38, 0.03, 0.24, 0.17], table: [0.15, 0.38, 0.7, 0.34], shelf: [0.06, 0.21, 0.2, 0.1], lamp: [0.06, 0.31, 0.2, 0.07], board: [0.72, 0.24, 0.18, 0.06], notes: [0.72, 0.3, 0.18, 0.06], roster: [0.7, 0.73, 0.26, 0.09], door: [0.0, 0.73, 0.14, 0.11], window: [0.74, 0.06, 0.18, 0.14] } },
@@ -325,7 +322,7 @@
       ],
     },
     'room-chat': {
-      title: '夥伴聊天室', npc: 'bell', far: { band: [0, 0.08], kind: 'stars' }, near: { plants: true, petals: false },
+      title: '夥伴聊天室', npc: 'bell', near: { petals: false },
       layouts: {
         wide: { art: S + 'board/study_nook_wide.webp', aspect: 1440 / 960, npcAt: [0.9, 0.88], playerAt: [0.45, 0.88], effects: [dust],
           rects: { desk: [0.3, 0.4, 0.4, 0.3], shelf: [0.0, 0.1, 0.2, 0.45], back: [0.82, 0.2, 0.15, 0.4] } },

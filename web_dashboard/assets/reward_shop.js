@@ -54,7 +54,7 @@
     const el = doc.querySelector('.store-purse strong');
     if (!el) return;
     const coins = balance();
-    el.textContent = state.uid ? (coins == null ? '—' : String(coins)) : '登入後顯示';
+    el.textContent = state.uid ? (coins == null ? '—' : String(coins)) : '—';
     el.dataset.count = coins == null ? '0' : String(coins);
     doc.querySelectorAll('[data-store-coins]').forEach(n => { n.textContent = el.textContent; });
   }

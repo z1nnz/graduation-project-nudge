@@ -148,7 +148,7 @@ test("demo tool previews escape every value inserted into HTML", () => {
     "<strong>${escapeHtml(challenge.type)} · ${challenge.days} 天</strong>",
     "目標獎勵：${escapeHtml(challenge.reward)}",
     "<strong>${escapeHtml(type)}</strong><p>${escapeHtml(privacy)}。",
-    "<strong>${escapeHtml(building)}建築計畫</strong><p>解鎖條件：${escapeHtml(condition)}。${escapeHtml(event)}</p>",
+    "<strong>${escapeHtml(building)}</strong><p>目標：${escapeHtml(condition)}。${escapeHtml(event)}</p>",
     "我知道你現在是「${escapeHtml(state)}」。先做「${escapeHtml(action)}」",
     "<p>${escapeHtml(note)}</p>",
   ]) {

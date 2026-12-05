@@ -154,6 +154,7 @@
   font: 16px/1 var(--w-pixel);
   animation: room-bob 1.6s steps(4) infinite;
 }
+.room-npc.is-right .room-npc-bubble { right: auto; left: -6px; border-radius: 10px 10px 2px 10px; }
 @container (max-width: 520px) {
   .room-sign { font-size: 14px; padding: 3px 7px; }
 }
@@ -247,3 +248,7 @@ html:has(.room-stage), body:has(.room-stage) { overflow-x: hidden; }
 [data-page="privacy"] [data-object="banner"] .room-sign { top: 8%; }
 .room-glow { pointer-events: none; }
 .room-panel .room-panel-close { width: auto; flex: none; }
+.room-frame:has(.wl-player, .living-companion) .room-walker[data-id="companion"] { display: none; }
+
+/* Small things lie on top of big ones, so each can be clicked. */
+:where(.room-object, .room-npc) { z-index: var(--room-order, 0); }

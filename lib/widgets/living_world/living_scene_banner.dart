@@ -654,7 +654,6 @@ class LivingSceneBannerState extends State<LivingSceneBanner>
                     ),
                   ),
                 ),
-                for (final spot in widget.spots) _spot(spot, geo),
                 if (widget.npc != null)
                   Positioned(
                     left: npcAt.dx - npcSize / 2,
@@ -676,6 +675,8 @@ class LivingSceneBannerState extends State<LivingSceneBanner>
                       ),
                     ),
                   ),
+                // over the townsperson, so an object they stand at still opens
+                for (final spot in widget.spots) _spot(spot, geo),
                 AnimatedPositioned(
                   key: const ValueKey('living-companion'),
                   duration: _walk,

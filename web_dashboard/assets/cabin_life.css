@@ -1,9 +1,8 @@
 /* Cabin 3.0 layers (cabin_life.js). Pixel steps only. */
 .cl-on .cabin-base { position: relative; z-index: 1; }
-.cl-sky, .cl-near, .cl-light, .cl-actors {
+.cl-near, .cl-light, .cl-actors {
   position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; image-rendering: pixelated;
 }
-.cl-sky { z-index: 0; }
 .cl-on .cabin-layers { position: absolute; z-index: 2; }
 .cl-futon, .cl-blanket, .cl-clock, .cl-drape { position: absolute; pointer-events: none; image-rendering: pixelated; }
 .cl-futon { z-index: 3; object-fit: fill; }

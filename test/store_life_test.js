@@ -23,10 +23,10 @@ test('the store only animates: no ledger calls, purchases stay in reward_shop.js
   assert.ok(/steps\(/.test(css));
 });
 
-test('store art keeps a live sky behind its window in both layouts', () => {
+test('store art uses the whole painting in both layouts', () => {
   const js = read('web_dashboard/assets/store_scene.js');
-  assert.ok(js.includes('store_wide_mid.webp') && js.includes('store_mid.webp'));
-  for (const f of ['store/store_wide_mid.webp', 'store/store_mid.webp']) {
+  assert.ok(js.includes('store_wide.webp') && js.includes('store.webp'));
+  for (const f of ['store/store_wide.webp', 'store/store.webp']) {
     assert.ok(fs.existsSync(path.join(__dirname, '../web_dashboard/assets/scenes', f)), f);
   }
 });

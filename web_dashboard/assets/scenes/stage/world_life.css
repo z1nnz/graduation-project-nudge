@@ -1,6 +1,5 @@
 /* Living-scene layer (world_life.js) over scene_room rooms. Pixel motion
    only: steps() timing, no soft blur. Suggested for the shared CSS. */
-.wl-sky,
 .wl-near {
   position: absolute;
   inset: 0;
@@ -9,7 +8,6 @@
   image-rendering: pixelated;
   pointer-events: none;
 }
-.wl-sky { z-index: 0; }
 .wl-stage .room-art { z-index: 1; }
 .wl-stage .room-life { z-index: 2; }
 .wl-actors { position: absolute; inset: 0; pointer-events: none; }
@@ -29,8 +27,7 @@
   mix-blend-mode: screen;
 }
 .wl-near { z-index: 150; }
-.wl-stage .room-object { z-index: 160; }
-.wl-stage .room-npc { z-index: 155; }
+.wl-stage :is(.room-object, .room-npc) { z-index: calc(155 + var(--room-order, 0)); }
 
 .wl-player {
   position: absolute;

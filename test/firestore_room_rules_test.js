@@ -431,6 +431,13 @@ async function run() {
     "A member reads the canonical top-level Ledger session, not the Cloud room aggregate",
   );
 
+  // Nothing is saved before the first choice; the owner may still listen.
+  const preferencePath = `room_resonance_preferences/${roomId}--${alice.localId}`;
+  response = await request(preferencePath, alice.idToken);
+  assert.equal(response.status, 404, "A member may look for a choice not made yet");
+  response = await request(preferencePath, owner.idToken);
+  assert.equal(response.status, 403, "Nobody else may look for it");
+
   const canonicalSessionPath =
     "activity_sessions/session-alice-focus";
   response = await adminCreateDoc(

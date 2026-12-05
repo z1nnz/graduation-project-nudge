@@ -82,7 +82,7 @@ test("app discovery no longer ships fabricated public rooms", () => {
   assert.doesNotMatch(livePage, /_syncExternalActivity/);
   assert.doesNotMatch(livePage, /RoomActivitySource\.health/);
   assert.match(livePage, /MaterialPageRoute\(builder: \(_\) => const HealthPage\(\)\)/);
-  assert.match(livePage, /活動帳本/);
+  assert.match(livePage, /房間進度會自動更新/);
 });
 
 test("App room commands preserve the running session when Cloud rejects", () => {

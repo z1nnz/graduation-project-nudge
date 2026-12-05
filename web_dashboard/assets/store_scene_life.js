@@ -16,13 +16,13 @@
     layouts: {
       wide: {
         rects: { clothes: [0.05, 0.2, 0.24, 0.45], furniture: [0.33, 0.2, 0.24, 0.35], cabinet: [0.59, 0.17, 0.16, 0.46], cashbox: [0.26, 0.5, 0.09, 0.12], cat: [0.43, 0.55, 0.1, 0.07], mirror: [0.76, 0.33, 0.23, 0.42] },
-        spots: { cashbox: [0.32, 0.78], cat: [0.48, 0.78] }, start: [0.55, 0.9], floor: [0.72, 0.96], skyRect: [0.08, 0.04, 0.22, 0.1],
-        near: { fall: 'dust', count: 16, plants: [{ x: 0.99, size: 0.18, kind: 'fern' }] },
+        spots: { cashbox: [0.32, 0.78], cat: [0.48, 0.78] }, start: [0.55, 0.9], floor: [0.72, 0.96],
+        near: { fall: 'dust', count: 16 },
       },
       tall: {
         rects: { clothes: [0.03, 0.235, 0.3, 0.225], furniture: [0.35, 0.235, 0.265, 0.23], cabinet: [0.65, 0.19, 0.215, 0.27], cashbox: [0.06, 0.49, 0.15, 0.085], cat: [0.29, 0.51, 0.25, 0.065], mirror: [0.75, 0.48, 0.24, 0.3] },
-        spots: { cashbox: [0.2, 0.7], cat: [0.4, 0.7], mirror: [0.78, 0.84] }, start: [0.5, 0.9], floor: [0.66, 0.95], skyRect: [0.12, 0.03, 0.15, 0.1],
-        near: { fall: 'dust', count: 12, plants: [{ x: 0.99, size: 0.12, kind: 'fern' }] },
+        spots: { cashbox: [0.2, 0.7], cat: [0.4, 0.7], mirror: [0.78, 0.84] }, start: [0.5, 0.9], floor: [0.66, 0.95],
+        near: { fall: 'dust', count: 12 },
       },
     },
     acts: {
@@ -65,7 +65,7 @@
     preview.setAttribute('aria-label', `「${item.name}」擺在你的小屋裡的樣子`);
     const box = make('div', 'ss-cabin-room');
     const base = make('img', 'ss-cabin-base');
-    base.src = 'assets/scenes/cabin/room_base_mid.webp';
+    base.src = 'assets/home/room_base.png';
     base.alt = '';
     const sky = make('span', 'ss-cabin-sky');
     const piece = make('img', 'ss-cabin-piece');
@@ -146,8 +146,8 @@
     close.type = 'button';
     close.addEventListener('click', () => { p.destroy(); fitting.remove(); fitting = null; room.object('mirror')?.focus(); });
     fitting.append(mirror, rail, note, go, close);
-    room.stage.append(fitting);
-    close.focus();
+    doc.body.append(fitting); // over the whole screen: the shop scene is too low for it on a phone
+    close.focus({ preventScroll: true });
   }
 
   root.NudgeStoreLife = Object.freeze({ life, tryOn, unbox });

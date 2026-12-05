@@ -1,26 +1,12 @@
 /* Living social scenes (#200). Pixel-crisp layers on top of the shared scene room. */
 .living-room .living-companion {
-  position: absolute; width: 88px; height: 88px; transform: translate(-50%, -92%);
+  position: absolute; width: calc(124px * max(.9, var(--room-scale, 1))); aspect-ratio: 1; transform: translate(-50%, -97%);
   image-rendering: pixelated; pointer-events: none;
 }
-.living-room .living-face { display: block; width: 108px; height: 108px; margin-left: -10px; image-rendering: auto; }
-.living-room .living-far { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; image-rendering: pixelated; z-index: 1; }
+.living-room .living-face { display: block; width: 100%; height: 100%; image-rendering: auto; }
+.living-room :is(.room-object, .room-npc) { z-index: calc(122 + var(--room-order, 0)); }
 .living-room .living-near { position: absolute; left: -4%; right: -4%; bottom: 0; height: 22%; pointer-events: none; z-index: 120; }
 
-/* Near layer: chunky pixel plants swaying in steps (no soft tweening). */
-.living-plant {
-  position: absolute; bottom: -6px; width: 56px; height: 44px; transform-origin: 50% 100%;
-  background:
-    linear-gradient(#5f8f45 0 0) 16px 4px / 24px 12px no-repeat,
-    linear-gradient(#3f6b35 0 0) 6px 14px / 44px 30px no-repeat,
-    linear-gradient(#f2a7c3 0 0) 12px 10px / 6px 6px no-repeat,
-    linear-gradient(#ffd77a 0 0) 38px 16px / 6px 6px no-repeat;
-  animation: living-sway 2.4s steps(4) infinite alternate;
-  image-rendering: pixelated;
-}
-.living-plant--1 { transform: scaleX(-1); }
-.living-plant--2 { width: 64px; height: 52px; }
-@keyframes living-sway { from { rotate: -3deg; } to { rotate: 3deg; } }
 
 .living-petal { position: absolute; top: -480%; width: 6px; height: 4px; background: #f6c1d6; animation: living-fall 8s linear infinite; }
 .living-petal--leaf { background: #c9783a; }
@@ -48,13 +34,13 @@
 @keyframes living-rise { to { transform: translateY(-6px); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .living-plant, .living-petal, .living-room [class*="living-change--"] { animation: none !important; }
+  .living-petal, .living-room [class*="living-change--"] { animation: none !important; }
   .living-petal { display: none; }
 }
-.living-still .living-plant, .living-still .living-petal { animation: none !important; }
+.living-still .living-petal { animation: none !important; }
 
 /* Door / push-in transition between rooms of a facility (0.42s, pixel steps). */
 body.living-leaving .room-stage { animation: living-push 420ms steps(6) forwards; }
 @keyframes living-push { to { transform: scale(1.12); filter: brightness(0.2); } }
 @media (prefers-reduced-motion: reduce) { body.living-leaving .room-stage { animation: none; } }
-.living-float { z-index: 130; }
+.living-float { z-index: 150; }

@@ -125,7 +125,7 @@
     const [gm, wm, hm] = fit(layers[1]);
     if (gm) { gm.clearRect(0, 0, wm, hm); (MID[id] || MID.fireflies)(gm, wm, hm, f); }
     const [gn, wn, hn] = fit(layers[2]);
-    if (gn && life) { gn.clearRect(0, 0, wn, hn); life.drawNear(gn, wn, hn, f, { fall: T.near, count: 20, plants: [{ x: 0.01, size: 0.22, kind: 'fern' }, { x: 0.99, size: 0.2, kind: 'flowers', bloom: '#f6a7c1' }] }); }
+    if (gn && life) { gn.clearRect(0, 0, wn, hn); life.drawNear(gn, wn, hn, f, { fall: T.near, count: 20 }); }
   }
   function loop(now) {
     raf = 0;

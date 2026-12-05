@@ -2061,6 +2061,15 @@ class AppState extends ChangeNotifier {
       notifyListeners();
     } catch (e) {
       debugPrint('Error syncing user profile from Firebase: $e');
+      // A slow network must not leave a signed-in person looking signed out.
+      if (_currentUser == null) {
+        Timer(const Duration(seconds: 5), () {
+          final current = fb_auth.FirebaseAuth.instance.currentUser;
+          if (_currentUser == null && current?.uid == user.uid) {
+            unawaited(_syncProfileFromFirebaseUser(current!));
+          }
+        });
+      }
     }
   }
 
@@ -3084,9 +3093,10 @@ class AppState extends ChangeNotifier {
     final taskWeight = taskRewardWeightForTask(task);
     if (taskWeight <= 0) return 0;
 
+    // A task that is still being created shares the day with the others too.
     final allModels = taskModels;
     final totalWeight = allModels.fold<double>(
-      0,
+      allModels.any((item) => item.id == task.id) ? 0 : taskWeight,
       (acc, item) => acc + taskRewardWeightForTask(item),
     );
     if (totalWeight <= 0) return 0;
@@ -5685,7 +5695,8 @@ class AppState extends ChangeNotifier {
 
   /// Taipei time shifted so the logical day rolls over at 05:00 (UTC+8 - 5h),
   /// matching [_todayKey] on phones in any time zone. Use only its date fields.
-  DateTime _logicalNow() => DateTime.now().toUtc().add(const Duration(hours: 3));
+  DateTime _logicalNow() =>
+      DateTime.now().toUtc().add(const Duration(hours: 3));
 
   int _localIdSequence = 0;
 

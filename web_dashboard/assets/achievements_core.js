@@ -8,7 +8,7 @@
     ['sleep_guard','睡眠守護者','最近 7 筆日摘要有 3 天睡滿 7 小時','uncommon',3],['step_master','步數達人','最近 7 筆日摘要有 3 天達 8,000 步','uncommon',2],
     ['auto_tracker','自動追蹤者','最近 7 筆日摘要自動追蹤完成 5 次','uncommon',15],['health_task','健康任務實踐者','最近 7 筆日摘要健康任務完成 5 次','uncommon',8],
     ['steady_progress','穩定前進','最近 7 筆日摘要有 3 天分數達 70','rare',9],['score_keeper','高分維持','最近 7 筆日摘要平均分數達 70','rare',10],
-    ['coin_earner','門檻達人','最近 7 筆日摘要累積獲得 80 金幣','rare',20],['room_focus','自律房推進者','自律房累積專注 120 分鐘','rare',17],
+    ['coin_earner','門檻達人','最近 7 筆日摘要累積獲得 80 自律幣','rare',20],['room_focus','自律房推進者','自律房累積專注 120 分鐘','rare',17],
     ['room_leader','房內領先者','在任一自律房的專注紀錄領先','legendary',11],['room_social','活躍自律房','參與成員至少 3 人的自律房','legendary',23],
   ].map(([key,name,condition,rarity,icon])=>Object.freeze({key,name,condition,rarity,icon}));
   const tiers=Object.freeze({common:'普通',uncommon:'少見',rare:'稀有',legendary:'傳說'});

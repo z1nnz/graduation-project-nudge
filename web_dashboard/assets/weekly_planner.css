@@ -17,7 +17,7 @@ body[data-page="weekly-planner"] .planner-hero {
   border: 0;
   border-radius: 0;
   box-shadow: none;
-  background: linear-gradient(90deg,#281b28f2 16%,#281b28c4 48%,#281b283d 100%), url('scenes/board/board_wide_mid.webp') 66% 47% / cover;
+  background: linear-gradient(90deg,#281b28f2 16%,#281b28c4 48%,#281b283d 100%), url('scenes/board/board_wide.webp') 66% 47% / cover;
 }
 .planner-hero > img { grid-column: 2; grid-row: 1; width: 90px; height: 90px; object-fit: contain; image-rendering: pixelated; align-self: end; }
 .planner-hero > div { grid-column: 1; grid-row: 1; }
@@ -27,6 +27,7 @@ body[data-page="weekly-planner"] .planner-hero {
 .planner-hero .story-status:empty { display: none; }
 #plannerLogin { display: inline-flex; align-items: center; min-height: 44px; margin-top: 12px; }
 body[data-page="weekly-planner"] .story-button { border: 1px solid #f6cc91; border-radius: 5px; background: #efbd75; }
+body[data-page="weekly-planner"] .story-button:disabled { border-color: #cdb48a; background: #e4d3b0; color: #6b5540; opacity: 1; }
 body[data-page="weekly-planner"] .story-button-secondary { background: #3c2e3c; color: #fff1db; border-color: #bd8c60; }
 
 #plannerWorkspace {

@@ -273,7 +273,9 @@ class WeeklyReportPage extends StatelessWidget {
                       child: GameMetricGauge(
                         value: (avgScore / 100).clamp(0.0, 1.0),
                         minHeight: 8,
-                        backgroundColor: GamePalette.inkLight,
+                        backgroundColor: GamePalette.inkLight.withValues(
+                          alpha: 0.22,
+                        ),
                         valueColor: const AlwaysStoppedAnimation<Color>(
                           GamePalette.inkLight,
                         ),

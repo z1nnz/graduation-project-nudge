@@ -107,7 +107,7 @@ class _AvatarWardrobePageState extends State<AvatarWardrobePage> {
 
           // ─── 橫向系列分類選單 ────────────────────────────────────────
           SizedBox(
-            height: 38,
+            height: 48,
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(
@@ -120,7 +120,8 @@ class _AvatarWardrobePageState extends State<AvatarWardrobePage> {
                 return Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: ChoiceChip(
-                    label: Text(name),
+                    label: Text(name, softWrap: false),
+                    showCheckmark: false,
                     selected: isSelected,
                     selectedColor: accentColor.withValues(alpha: 0.15),
                     checkmarkColor: accentColor,
@@ -208,13 +209,19 @@ class _AvatarWardrobePageState extends State<AvatarWardrobePage> {
                         children: [
                           // 角色圖片 — 用 Center 包裹確保水平置中
                           Expanded(
-                            child: Center(
-                              child: AvatarPreview(
-                                profile: AvatarProfile.initial().copyWith(
-                                  faceShapeIndex: stage.index,
+                            // the figure is drawn half again as tall as its size
+                            child: LayoutBuilder(
+                              builder: (context, box) => Center(
+                                child: AvatarPreview(
+                                  profile: AvatarProfile.initial().copyWith(
+                                    faceShapeIndex: stage.index,
+                                  ),
+                                  size: (box.maxHeight / 1.5).clamp(
+                                    40.0,
+                                    130.0,
+                                  ),
+                                  showBackgroundRing: false,
                                 ),
-                                size: 100,
-                                showBackgroundRing: false,
                               ),
                             ),
                           ),

@@ -1103,15 +1103,19 @@ class _LifePainter extends CustomPainter {
                 ((i * 0.37 * span + f * (0.6 + (i % 3) * 0.25)) % span) -
                 s.width * 0.2;
             final y = (e.top + ((i * 0.53) % 1) * e.band) * s.height;
-            final cw = s.width * (0.12 + (i % 3) * 0.04), ch = cw * 0.32;
-            canvas.drawRect(
-              Rect.fromLTWH(x, y + ch * 0.4, cw, ch * 0.6),
-              paint,
-            );
-            canvas.drawRect(
-              Rect.fromLTWH(x + cw * 0.2, y, cw * 0.45, ch),
-              paint,
-            );
+            // stacked strips that never overlap, so the cloud has one even tone
+            final cw = s.width * (0.09 + (i % 3) * 0.03), step = cw * 0.06;
+            for (final (row, from, width) in const [
+              (0, 0.32, 0.26),
+              (1, 0.22, 0.48),
+              (2, 0.08, 0.78),
+              (3, 0.0, 1.0),
+            ]) {
+              canvas.drawRect(
+                Rect.fromLTWH(x + cw * from, y + row * step, cw * width, step),
+                paint,
+              );
+            }
           }
         case SceneEffectKind.flicker:
           for (var i = 0; i < e.points.length; i++) {

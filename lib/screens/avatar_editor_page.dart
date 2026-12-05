@@ -155,7 +155,7 @@ class _AvatarEditorPageState extends State<AvatarEditorPage> {
     final accentColor = GamePalette.copper;
     final selectedCategory = categories[selectedCategoryIndex];
     final screen = MediaQuery.sizeOf(context);
-    final avatarSize = (screen.shortestSide * .38).clamp(105.0, 180.0);
+    final avatarSize = (screen.shortestSide * .34).clamp(96.0, 170.0);
 
     return Scaffold(
       appBar: AppBar(
@@ -179,7 +179,8 @@ class _AvatarEditorPageState extends State<AvatarEditorPage> {
           child: Column(
             children: [
               SizedBox(
-                height: avatarSize + 16,
+                // the figure is drawn half again as tall as its size
+                height: avatarSize * 1.5 + 12,
                 child: Center(
                   child: AvatarPreview(
                     profile: draft,
