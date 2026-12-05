@@ -67,10 +67,18 @@
     const button = blockForm.querySelector("button");
     button.disabled = true;
     try {
-      await settings("block", { targetId: blockForm.elements.uid.value.trim() });
+      // People know each other by Nudge ID; the cloud wants the account behind it.
+      let targetId = blockForm.elements.uid.value.trim();
+      if (/^NDG_/i.test(targetId)) {
+        const found = await firebase.firestore().collection("public_profiles")
+          .where("myNudgeId", "==", targetId.toUpperCase()).limit(1).get();
+        if (found.empty) { status.textContent = "找不到這個 Nudge ID，請再確認一次。"; return; }
+        targetId = found.docs[0].id;
+      }
+      await settings("block", { targetId });
       blockForm.reset();
       await refresh();
-    } catch { status.textContent = "未能封鎖，請確認成員識別碼。"; }
+    } catch { status.textContent = "這次沒有封鎖成功，請再試一次。"; }
     finally { button.disabled = !uid; }
   });
 

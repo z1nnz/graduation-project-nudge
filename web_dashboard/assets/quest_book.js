@@ -104,7 +104,10 @@
     box.replaceChildren();
     const open = store.chains.filter(c => !c.closed);
     if (!user) { box.append(el('p', 'w-empty', '登入後就能接委託。')); return; }
-    if (!open.length) { box.append(el('p', 'w-empty', '還沒有進行中的委託。從下面的範本挑一條吧。')); return; }
+    if (!open.length) { const empty = el('p', 'w-empty', '還沒有進行中的委託。');
+      const pick = el('a', 'w-btn', '挑一條新委託');
+      pick.href = 'quests.html?view=map';
+      box.append(empty, pick); return; }
     for (const chain of open) {
       const template = core.templateById(chain.templateId);
       const p = progress[chain.id];

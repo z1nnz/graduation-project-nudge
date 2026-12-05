@@ -229,3 +229,4 @@
 
 /* `hidden` always wins over component display rules (e.g. .w-btn). */
 .arcade-main [hidden], .arcade-dialog [hidden], .arcade-dialog[hidden] { display: none !important; }
+.arcade-hint:empty { display: none; }

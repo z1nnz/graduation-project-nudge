@@ -31,7 +31,7 @@
   };
   function courtyard(title, local, extra = {}) {
     const objects = Object.entries(COURTYARD_LINKS).map(([id, link]) => (local[id]
-      ? { id, ...link, href: undefined, section: local[id].section, panelTitle: local[id].panelTitle || link.label }
+      ? { id, ...link, href: undefined, section: local[id].section, panelTitle: local[id].panelTitle || link.label, empty: local[id].empty }
       : { id, ...link }));
     return { title, npc: 'sprout', companion: 'companion', layouts: COURTYARD, objects,
       near: { petals: 'petal' },
@@ -62,7 +62,7 @@
   };
   function hall(title, local, extra = {}) {
     const objects = Object.entries(HALL_LINKS).map(([id, link]) => (local[id]
-      ? { id, ...link, href: undefined, section: local[id].section, panelTitle: local[id].panelTitle || link.label }
+      ? { id, ...link, href: undefined, section: local[id].section, panelTitle: local[id].panelTitle || link.label, empty: local[id].empty }
       : { id, ...link }));
     return { title, npc: 'scroll', layouts: HALL, objects,
       near: { petals: false },
@@ -103,7 +103,6 @@
     'family-courtyard': courtyard('家庭庭院', {
       garden: { section: '[data-family-garden]', panelTitle: '共同花圃' },
       mailbox: { section: 'main > [data-social-scene]', panelTitle: '鼓勵卡與共同目標' },
-      gate: { section: '[data-safety-family]', panelTitle: '未成年保護' },
     }, { hide: ['main > header.community-scope', 'main > section.community-ground'] }),
     guardian: courtyard('陪伴小屋', {
       hut: { section: '[data-family-outcome]', panelTitle: '家庭樹' },

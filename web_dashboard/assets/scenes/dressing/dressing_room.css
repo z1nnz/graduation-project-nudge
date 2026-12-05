@@ -83,3 +83,7 @@
   .dr-rack { animation: none; }
   .dr-card-inner, .dr-item { transition: none; }
 }
+/* The rack lies over the room, so it needs a board of its own; the page's flat panels are for plain pages. */
+body .w-main .dr-rack.dr-rack { background: #f6e7c8 !important; color: #3b2417 !important; border: 4px solid #5a3a26 !important; border-radius: 8px !important; box-shadow: 0 8px 0 rgb(0 0 0 / 0.35) !important; padding: 10px 12px 12px !important; }
+body .w-main .dr-rack .dr-item:disabled { opacity: 1; }
+body .w-main .dr-rack .dr-note { color: #3b2417; }

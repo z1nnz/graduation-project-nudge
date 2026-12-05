@@ -146,8 +146,8 @@
     close.type = 'button';
     close.addEventListener('click', () => { p.destroy(); fitting.remove(); fitting = null; room.object('mirror')?.focus(); });
     fitting.append(mirror, rail, note, go, close);
-    room.stage.append(fitting);
-    close.focus();
+    doc.body.append(fitting); // over the whole screen: the shop scene is too low for it on a phone
+    close.focus({ preventScroll: true });
   }
 
   root.NudgeStoreLife = Object.freeze({ life, tryOn, unbox });

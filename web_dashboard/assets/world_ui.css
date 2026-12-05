@@ -733,7 +733,7 @@ body.world-page[data-page="privacy"] .w-main p a { color: var(--w-gold); text-de
 body.world-page[data-page="personal"] .room-float--focus .timer-display { color: var(--w-ink-dark); }
 /* words on a picture sit on their own plate */
 body.world-page #clubDirectory > p { margin: 0; padding: 10px 12px; background: rgb(35 22 16 / 0.86); border-radius: 6px; }
-.w-empty { color: #6b4a33; }
+.w-empty { color: inherit; }
 /* records rooms: the back link is part of the bar, not floating over the title */
 body[data-growth-museum] .w-hud #museumWorld { position: static; padding: 0; min-height: 44px; border: 0; background: none; box-shadow: none; max-width: none; font-size: inherit; }
 body[data-growth-museum] .w-hud h1 { flex: 1; min-width: 0; overflow-wrap: anywhere; }
