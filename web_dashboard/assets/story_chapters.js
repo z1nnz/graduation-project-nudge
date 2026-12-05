@@ -11,7 +11,7 @@
   const stories = {
     'first-light': '你完成的第一件小事，讓小鎮的夜晚有了第一盞燈。明天不需要完美，只要能再往前一步。',
     'small-path': '三個不同日子的行動連成一條路。歐莉把路標放在這裡，提醒你曾經回來過。',
-    'star-road': '七個自律日的腳印帶你走到星光路口。這不是終點，你可以選下一段想走的路。',
+    'star-road': '七天的腳印帶你走到星光路口。這不是終點，你可以選下一段想走的路。',
   };
   let connected = false;
   let generation = 0;
@@ -39,8 +39,8 @@
       title.textContent = chapter.title;
       const detail = doc.createElement('p');
       detail.textContent = chapter.completed
-        ? `已走過 ${chapter.requiredDays} 個自律日 · 可閱讀故事`
-        : `${chapter.currentDays} / ${chapter.requiredDays} 個已確認的行動日`;
+        ? `已走過 ${chapter.requiredDays} 天，可以讀故事了`
+        : `有行動的日子：${chapter.currentDays} / ${chapter.requiredDays} 天`;
       const button = doc.createElement('button');
       button.type = 'button';
       button.className = 'story-button story-button-secondary';
@@ -56,7 +56,7 @@
       list.append(card);
     }
     setStatus(result.days
-      ? `最近 28 個自律日有 ${result.days} 天留下已確認行動，共 ${result.actions} 筆紀錄。`
+      ? `最近 28 天裡，有 ${result.days} 天完成過活動，共 ${result.actions} 筆。`
       : '這段期間還沒有完成的行動；你仍可以先讀第一章。', 'ready');
   }
 

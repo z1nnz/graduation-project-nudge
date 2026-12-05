@@ -21,3 +21,5 @@
 @media (prefers-reduced-motion: reduce) { .journal-page.turn { animation: none; } }
 #journalConfirm { width: min(30rem, calc(100% - 2rem)); box-sizing: border-box; }
 #journalConfirm::backdrop { background: var(--w-night); opacity: .65; }
+.journal textarea { min-height: 120px !important; line-height: 1.6; }
+.journal-controls .w-btn { width: auto; flex: 0 1 auto; }

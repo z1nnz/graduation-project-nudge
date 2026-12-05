@@ -26,8 +26,8 @@
     const L = () => R[room.layout()] || R.tall;
     const life = root.NudgeWorldLife.attach(room, {
       layouts: {
-        wide: { rects: R.wide, floor: [0.72, 0.95], start: [0.45, 0.9], skyRect: [0.25, 0.03, 0.14, 0.09], near: { fall: 'dust', count: 16, plants: [{ x: 0.99, size: 0.16, kind: 'fern' }] } },
-        tall: { rects: R.tall, floor: [0.7, 0.95], start: [0.45, 0.9], skyRect: [0.27, 0.035, 0.17, 0.065], near: { fall: 'dust', count: 12 } },
+        wide: { rects: R.wide, floor: [0.72, 0.95], start: [0.45, 0.9], near: { fall: 'dust', count: 16 } },
+        tall: { rects: R.tall, floor: [0.7, 0.95], start: [0.45, 0.9], near: { fall: 'dust', count: 12 } },
       },
       acts: {
         board: { face: 'up', anim: 'think', fx: 'shake', sfx: 'page', wait: 520, onArrive: () => tear() },
@@ -72,7 +72,7 @@
         if (c.status === 'completed') n.append(make('i', 'qbl-stamp', '完成'));
         notes.append(n);
       });
-      if (!list.length) notes.append(make('span', 'qbl-note is-empty', '空位：去地圖接一條委託'));
+      if (!list.length) notes.append(make('span', 'qbl-note is-empty', '還沒有委託，去地圖接一條'));
       // the adventure path: first running chain
       const run = list.find(c => c.status !== 'completed') || list[0];
       const m = L().map;
@@ -128,8 +128,8 @@
   function today() {
     const life = root.NudgeWorldLife.attach(room, {
       layouts: {
-        wide: { rects: { chalkboard: [0.4, 0.1, 0.28, 0.24], book: [0.32, 0.5, 0.26, 0.16] }, floor: [0.7, 0.95], start: [0.5, 0.9], skyRect: [0.1, 0.08, 0.16, 0.44], near: { fall: 'dust', count: 14, plants: [{ x: 0.99, size: 0.18, kind: 'fern' }] } },
-        tall: { rects: { chalkboard: [0.5, 0.1, 0.35, 0.22], book: [0.27, 0.38, 0.41, 0.2] }, floor: [0.64, 0.94], start: [0.55, 0.88], skyRect: [0.08, 0.05, 0.34, 0.29], near: { fall: 'dust', count: 10 } },
+        wide: { rects: { chalkboard: [0.4, 0.1, 0.28, 0.24], book: [0.32, 0.5, 0.26, 0.16] }, floor: [0.7, 0.95], start: [0.5, 0.9], near: { fall: 'dust', count: 14 } },
+        tall: { rects: { chalkboard: [0.5, 0.1, 0.35, 0.22], book: [0.27, 0.38, 0.41, 0.2] }, floor: [0.64, 0.94], start: [0.55, 0.88], near: { fall: 'dust', count: 10 } },
       },
       acts: { chalkboard: { face: 'up', anim: 'think', fx: 'pop', sfx: 'tap' }, book: { face: 'up', anim: 'read', fx: 'lift', sfx: 'page' } },
     });

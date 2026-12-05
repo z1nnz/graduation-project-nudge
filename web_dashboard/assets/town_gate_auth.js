@@ -76,7 +76,7 @@
   $('btnGoogle').addEventListener('click',()=>perform(()=>auth.signInWithPopup(new root.firebase.auth.GoogleAuthProvider())));
   $('btnFacebook').addEventListener('click',()=>perform(()=>auth.signInWithPopup(new root.firebase.auth.FacebookAuthProvider())));
   $('gateContinue').addEventListener('click',()=>perform(async()=>({user:auth.currentUser})));
-  $('gateSignOut').addEventListener('click',async()=>{if(busy)return;lock(true);try{await auth.signOut();clearPreview();note.textContent='登入服務已就緒，請選擇登入或建立帳號。';}catch(e){sayError(e.message);}finally{lock(false);}});
+  $('gateSignOut').addEventListener('click',async()=>{if(busy)return;lock(true);try{await auth.signOut();clearPreview();note.textContent='輸入信箱和密碼，或用 Google、Facebook 登入。';}catch(e){sayError(e.message);}finally{lock(false);}});
   $('gateGuest').addEventListener('click',clearPreview);
   async function boot(){
     if(started||!root.firebase?.apps?.length)return;started=true;auth=root.firebase.auth();db=root.firebase.firestore();
@@ -84,7 +84,8 @@
     if(!started)return;
     authOff=auth.onAuthStateChanged(user=>{
       $('gateCurrentAccount').hidden=!user||user.isAnonymous;
-      if(!busy)note.textContent=user&&!user.isAnonymous?'目前已有登入帳號，可直接進入小鎮或登出換帳號。':'登入服務已就緒，請選擇登入或建立帳號。';
+      document.body.classList.toggle('gate-signed-in',Boolean(user&&!user.isAnonymous));
+      if(!busy)note.textContent=user&&!user.isAnonymous?'你已經登入了。':'輸入信箱和密碼，或用 Google、Facebook 登入。';
       if(!user){$('inputPassword').value='';$('inputConfirmPassword').value='';}
     });lock(false);
   }

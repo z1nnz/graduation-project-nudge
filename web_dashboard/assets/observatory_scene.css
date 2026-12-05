@@ -1,45 +1,54 @@
 .observatory-sky{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.observatory-telescope{position:absolute;width:clamp(120px,27%,220px);right:7%;bottom:23%;pointer-events:none;transform-origin:50% 92%;image-rendering:pixelated}
+.observatory-telescope{position:absolute;height:auto;pointer-events:none;image-rendering:pixelated}
 .observatory-stars{position:absolute;inset:0;pointer-events:none}.observatory-stars :is(button,a){pointer-events:auto}
 .observatory-stars a{text-align:center;text-decoration:none}
 .observatory-day-view{margin-block-end:16px}
 .observatory-day-view .w-btn{margin-block-end:12px}
-.observatory-star,.observatory-badge-star{position:absolute;transform:translate(-50%,-50%);min-width:44px;min-height:44px;padding:2px;border:0;background:var(--w-wood-deep);color:var(--w-ink);cursor:pointer;font:28px var(--w-pixel);line-height:1.2}
-.observatory-star span{display:block}.observatory-star time{display:block;font:14px var(--w-body)}.observatory-star.is-lit,.observatory-badge-star.is-lit{color:var(--w-gold)}
+.observatory-star,.observatory-badge-star{position:absolute;transform:translate(-50%,-50%);min-width:44px;min-height:44px;padding:2px;border:0;background:transparent;color:#cdbfe6;cursor:pointer;font:28px var(--w-pixel);line-height:1.1;text-shadow:2px 2px #160c34}
+.observatory-star span{display:block}.observatory-star time{display:block;font-size:13px;line-height:1.2}.observatory-star.is-lit,.observatory-badge-star.is-lit{color:var(--w-gold)}
 .observatory-badge-star{background:transparent;text-shadow:2px 2px var(--w-wood-deep)}
-.observatory-links{position:absolute;left:8px;right:8px;bottom:8px;display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
-.observatory-links a{display:flex;align-items:center;min-height:44px;padding:8px;background:var(--w-wood-deep);border:2px solid var(--w-frame);color:var(--w-ink);font:14px var(--w-pixel)}
+.observatory-links{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 0 20px}
+.observatory-links a{display:flex;align-items:center;min-height:44px;padding:8px;background:var(--w-wood-deep);border:2px solid var(--w-frame);color:var(--w-ink);font:14px var(--w-pixel);text-decoration:none}
 .observatory-day{padding:16px;background:var(--w-parchment);color:var(--w-ink-dark);font-size:16px}.observatory-day dl{display:grid;grid-template-columns:1fr 1fr;gap:12px}.observatory-day dd{margin:0}
-body[data-observatory-scene] .facility-panel{width:calc(100% - 8px)}
 body[data-observatory-scene] .facility-content{padding:4px}
 body[data-observatory-scene] .facility-content>.w-main{width:100%;padding:0;max-width:none}
 body[data-observatory-scene] .world-shell{padding:0}
 body[data-observatory-scene] .facility-status{font-size:14px;line-height:1.4}
-body[data-observatory-scene=planet] .facility-content :is(.hero,.hero-card,.tool-panel,.generated-card,.page-section){background:var(--w-parchment);color:var(--w-ink-dark);border:3px solid var(--w-frame);box-shadow:none;border-radius:0;min-width:0}
-body[data-observatory-scene=planet] .facility-content :is(h1,h2,h3,strong){color:var(--w-ink-dark);font-family:var(--w-pixel)}
-body[data-observatory-scene=planet] .facility-content :is(p,span,label){color:var(--w-ink-dark);font-size:14px}
-body[data-observatory-scene] .facility-content .planet-stage{overflow:hidden;max-width:100%;background:var(--w-night)}
-body[data-observatory-scene] .facility-content .planet-stage *{animation:none!important}
-body[data-observatory-scene] .facility-content .planet-stage :is(.galaxy-core,.universe-core){background:var(--w-violet-deep)}
-@media(max-width:480px){.facility-status{padding:8px}.observatory-device{border-width:0}.facility-panel-bar{padding:6px}.observatory-star time{font-size:14px}}
 
-body[data-observatory-scene] .facility-object{right:8px;max-width:260px}body[data-observatory-scene] .facility-object .facility-name{white-space:normal}
+body[data-observatory-scene] .facility-object{min-height:44px;max-width:260px}
+body[data-observatory-scene] .facility-inline-scene .facility-stage{width:100%;margin-inline:0;margin-block:0 20px}
+body[data-observatory-scene] .facility-status{right:auto;max-width:calc(100% - 16px);top:8px;left:8px;margin:0;padding:8px 12px}
+body[data-observatory-scene] .facility-object .facility-name{white-space:normal}
 
-.planet-ledger{background:var(--w-parchment);color:var(--w-ink-dark);border:3px solid var(--w-frame);padding:16px;min-width:0}.planet-ledger strong{display:block;font:28px var(--w-pixel)}
 
 .planning-ledger{background:var(--w-parchment);color:var(--w-ink-dark);border:3px solid var(--w-frame);padding:16px}.planning-ledger strong{display:block;font:24px var(--w-pixel)}
-body[data-observatory-scene] .facility-content #missionOrbBtn{position:relative;min-height:44px;margin:12px;z-index:1}
-body[data-observatory-scene] .facility-content .mission-log-panel{position:relative;bottom:auto;right:auto;left:auto;width:100%;max-width:100%;background:var(--w-parchment);color:var(--w-ink-dark);border:3px solid var(--w-frame);box-shadow:none;backdrop-filter:none;transform:none;border-radius:0}
-body[data-observatory-scene] .facility-content .mission-list label{background:var(--w-parchment-hi);color:var(--w-ink-dark);border:2px solid var(--w-frame);font-size:14px;border-radius:0}
-body[data-observatory-scene] .facility-content .stage-nav button{min-height:44px;background:var(--w-wood-dark);color:var(--w-ink);border:2px solid var(--w-frame);font:14px var(--w-pixel);box-shadow:none}
 
-body[data-observatory-scene] .facility-content .mission-log-panel:not(.active){display:none}
-body[data-observatory-scene] .facility-content .mission-log-panel.active{display:block}
-body[data-observatory-scene] .facility-content .mission-log-header{color:var(--w-ink-dark);text-shadow:none;border-color:var(--w-frame);font:18px var(--w-pixel)}
 
-body[data-page="planet"] #missionOrbBtn{position:relative;inset:auto!important;transform:none!important;width:max-content!important;max-width:calc(100% - 24px);height:auto!important;min-height:44px;margin:12px;float:none;display:inline-flex;white-space:nowrap;writing-mode:horizontal-tb;word-break:keep-all;z-index:1}
-body[data-observatory-scene] .facility-content #missionLogPanel :is(p,span,small,button,label){color:var(--w-ink-dark)!important;font-size:14px!important;text-shadow:none!important}
-body[data-observatory-scene] .facility-content #missionLogPanel button{min-width:44px;min-height:44px;border:2px solid var(--w-frame)!important;background:var(--w-parchment-hi)!important;padding:6px!important;font-family:var(--w-pixel)}
-body[data-observatory-scene] .facility-content .mission-actions{display:flex;flex-wrap:wrap;gap:8px}
-body[data-observatory-scene] .facility-content .energy-bar-container{display:none}
 .observatory-star time{white-space:nowrap}
+
+/* planet.html: today's tasks, then the shelf of planets */
+.planet-page{display:grid;gap:20px;max-width:1080px;margin-inline:auto}
+.planet-card{padding:20px;border:3px solid var(--w-frame);background:var(--w-parchment);color:var(--w-ink-dark)}
+.planet-card h2{margin:0 0 8px;font:400 22px/1.3 var(--w-pixel);color:var(--w-ink-dark)}
+.planet-card p{margin:0 0 12px;font-size:15px;line-height:1.7;color:var(--w-ink-dark)}
+.planet-card #planetCount{font:400 26px/1.2 var(--w-pixel)}
+.planet-shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;margin:0;padding:0;list-style:none}
+.planet-shelf li{display:grid;justify-items:center;gap:6px;padding:14px 8px;border:2px solid #8a5a34;background:#2a1c4d;color:#fff3d6;font-size:15px;text-align:center}
+.planet-shelf img{width:80px;height:64px;image-rendering:pixelated}
+.planet-shelf small{font-size:13px;color:#e0d0f5}
+.planet-shelf .is-locked img{filter:grayscale(1) brightness(.6)}
+.planet-card .mission-list{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.planet-card .mission-item{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 16px;margin:0!important;padding:10px 12px!important;transform:none!important;border:2px solid #8a5a34;background:#fff8e8;color:var(--w-ink-dark);box-shadow:none}
+.planet-card .mission-item::before{display:none}
+.planet-card .mission-item label{display:flex;align-items:center;gap:10px;min-height:44px;flex:1 1 200px;font-size:16px;background:none;border:0;padding:0;color:inherit}
+.planet-card .mission-check{width:22px;height:22px;flex:none}
+.planet-card .energy-bar-container{display:none}
+.planet-card .mission-meta{display:flex;align-items:center}
+.planet-card .delete-mission-btn{min-height:44px;min-width:56px;font-size:14px!important;color:#8f2a22!important;border:2px solid #a3352c!important;background:#fff8e8!important}
+.planet-card .mission-empty{font-size:16px}
+.planet-card{position:relative}
+.planet-card.pn-board{background:var(--w-parchment)!important;border:3px solid var(--w-frame)!important;box-shadow:none!important}
+.planet-card input.mission-check{width:24px!important;height:24px!important;min-height:0!important;padding:0!important;flex:none;appearance:auto;accent-color:#2f7d52}
+.planet-card .mission-item label{width:auto!important;border:0!important}
+.planet-card .pn-envelope{visibility:hidden;top:16px;bottom:auto;right:20px}
+.planet-card .mission-meta{width:auto!important;margin:0!important;flex:none}

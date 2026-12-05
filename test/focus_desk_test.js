@@ -23,10 +23,10 @@ test('the desk reads the timer, writes nothing, and runs on rAF', () => {
   assert.ok(read('web_dashboard/assets/personal_focus_desk.css').includes('prefers-reduced-motion'));
 });
 
-test('the focus room has both layouts with a live sky window', () => {
+test('the focus room has both layouts with the whole painting', () => {
   globalThis.NudgePageRooms = undefined;
   require('../web_dashboard/assets/page_rooms_home.js');
   const cfg = globalThis.NudgePageRooms.focus;
-  assert.ok(cfg.art.endsWith('_mid.webp') && cfg.wide.art.endsWith('_mid.webp'));
+  assert.ok(!/_mid/.test(cfg.art + cfg.wide.art));
   assert.ok(cfg.aspect < 1 && cfg.wide.aspect > 1);
 });

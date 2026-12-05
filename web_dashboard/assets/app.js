@@ -782,10 +782,10 @@ function bindExtensionTools() {
     const event = $('[data-planet-event]', planetTool).value.trim();
     setOutput(
       planetTool,
-      `<strong>${escapeHtml(building)}建築計畫</strong><p>解鎖條件：${escapeHtml(condition)}。${escapeHtml(event)}</p>`,
+      `<strong>${escapeHtml(building)}</strong><p>目標：${escapeHtml(condition)}。${escapeHtml(event)}</p>`,
     );
     saveDemoState("planetBuilding", { building, condition, event });
-    toast("星球建築已規劃");
+    toast("規劃已更新");
   });
   planetTool?.querySelector('[data-action="save-planet"]')?.addEventListener("click", async event => {
     const button = event.currentTarget;
@@ -801,7 +801,7 @@ function bindExtensionTools() {
     button.disabled = true;
     try {
       await db.collection("users").doc(uid).update({ "webToolsState.planetGoal": goal });
-      if (window.firebase.auth().currentUser?.uid === uid) toast("已設為下週星球目標");
+      if (window.firebase.auth().currentUser?.uid === uid) toast("已設為下週目標");
     } catch (error) {
       console.warn("Unable to save planet goal", error);
       toast("星球目標未儲存，請稍後再試");
@@ -1125,7 +1125,7 @@ const demoSlides = [
     script:
       "最後用自律星球把整個系統收起來：專注任務蓋圖書館、健康任務蓋公園、睡眠點亮住宅區、自律房出現朋友角色。這讓抽象分數變成看得見的世界。",
     items: [
-      ["可視化成果", "任務成果變成建築與星球成長。"],
+      ["看得見的成果", "任務成果變成建築與星球成長。"],
       ["社交展示", "朋友角色可以共同建設星球。"],
       ["發表亮點", "老師能一眼理解遊戲化與資料整合價值。"],
     ],
@@ -5881,8 +5881,8 @@ function showRelativeRequiredBanner() {
   if (!main) return;
   const banner = document.createElement("div");
   banner.id = "guardianLinkRequiredBanner";
-  banner.style.cssText = "background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.3); border-radius: 16px; padding: 16px 24px; margin-top: 34px; font-weight: 700; color: #f59e0b; text-align: center;";
-  banner.innerHTML = `🔒 家長陪伴功能目前未啟用。請前往「<a href="guardian-link.html" style="color: #ff9e00; text-decoration: underline;">連結親屬</a>」完成親屬帳號綁定，以啟用週報、鼓勵卡與共同目標！`;
+  banner.className = "town-notice";
+  banner.innerHTML = `還沒有和家人連結。到「<a href="guardian-link.html">連結家人</a>」送出邀請，就能使用週報、鼓勵卡和共同目標。`;
   main.insertAdjacentElement("beforeend", banner);
 }
 
@@ -5892,8 +5892,8 @@ function showGroupRequiredBanner() {
   if (!main) return;
   const banner = document.createElement("div");
   banner.id = "groupLinkRequiredBanner";
-  banner.style.cssText = "background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.3); border-radius: 16px; padding: 16px 24px; margin-top: 34px; font-weight: 700; color: #3b82f6; text-align: center;";
-  banner.innerHTML = `🔒 團體管理功能目前未啟用。請前往「<a href="groups-link.html" style="color: #3b82f6; text-decoration: underline;">連結組織</a>」完成組織加入或創建，以解鎖團隊管理與專注挑戰功能！`;
+  banner.className = "town-notice";
+  banner.innerHTML = `還沒有加入團體。到「<a href="groups-link.html">連結團體</a>」建立新團體，或用團體 ID 加入。`;
   main.insertAdjacentElement("beforeend", banner);
 }
 
@@ -6007,7 +6007,7 @@ function checkPagePermissions(data) {
     // Add subnav link dynamically if not present
     const subnav = document.querySelector(".subnav");
     if (subnav && !document.getElementById("guardianLinkTab") && !subnav.querySelector('a[href*="guardian-link"]')) {
-      subnav.insertAdjacentHTML("beforeend", `<a id="guardianLinkTab" href="guardian-link.html" class="${isGuardianLinkPage ? 'active' : ''}">連結親屬</a>`);
+      subnav.insertAdjacentHTML("beforeend", `<a id="guardianLinkTab" href="guardian-link.html" class="${isGuardianLinkPage ? 'active' : ''}">連結家人</a>`);
     }
 
     if (capabilities.isChild && isGuardianLinkPage) {
@@ -6039,11 +6039,10 @@ function checkPagePermissions(data) {
 
       if (isGuardianLinkPage) {
         showWebRelativeBindingCard(false);
-        showRelativeRequiredBanner();
         // Update descriptions to show role
         const descNode = document.getElementById("webBindingDesc");
         if (descNode) {
-          descNode.innerHTML = `🛡️ 當前身分：<strong style="color: #10b981;">${getRoleLabel(userRole)}</strong><br><br>您還未與家人進行親屬綁定。請在下方輸入對方的 Nudge ID 發送申請，或在列表處理待同意的申請。連結後即可查看對方專注、睡眠與健康數據。`;
+          descNode.innerHTML = `目前身分：<strong style="color: #10b981;">${getRoleLabel(userRole)}</strong><br><br>還沒有和家人連結。輸入家人的 Nudge ID 送出邀請，對方同意後就能一起訂目標、互送鼓勵；看得到哪些資料由孩子決定。`;
         }
         renderFamilyRoleChoice(userRole);
       } else {
@@ -6055,8 +6054,8 @@ function checkPagePermissions(data) {
             careNote.style.textAlign = "center";
             careNote.style.cursor = "pointer";
             careNote.innerHTML = `
-              <a href="guardian-link.html" style="text-decoration: none; color: #f59e0b; font-weight: 700; font-size: 16px; line-height: 1.6; display: block; width: 100%;">
-                🔒 家長陪伴功能目前未啟用。請前往「<span style="color: #ff9e00; text-decoration: underline;">連結親屬</span>」完成親屬帳號綁定，以啟用週報、鼓勵卡與共同目標！
+              <a class="town-notice" href="guardian-link.html">
+                還沒有和家人連結。到「<u>連結家人</u>」送出邀請，就能使用週報、鼓勵卡和共同目標。
               </a>
             `;
           }
@@ -6095,7 +6094,7 @@ function checkPagePermissions(data) {
     // Add subnav link dynamically if not present
     const subnav = document.querySelector(".subnav");
     if (subnav && !document.getElementById("groupsLinkTab") && !subnav.querySelector('a[href*="groups-link"]')) {
-      subnav.insertAdjacentHTML("beforeend", `<a id="groupsLinkTab" href="groups-link.html" class="${isGroupsLinkPage ? 'active' : ''}">連結組織</a>`);
+      subnav.insertAdjacentHTML("beforeend", `<a id="groupsLinkTab" href="groups-link.html" class="${isGroupsLinkPage ? 'active' : ''}">連結團體</a>`);
     }
 
     const groupsStatusTextNode = document.getElementById("groupsBindStatusText");
@@ -6113,8 +6112,8 @@ function checkPagePermissions(data) {
         if (container) {
           container.innerHTML = `
             <div class="panel" style="padding: 30px;">
-              <h2>🔒 尚未加入團體</h2>
-              <p>請先前往「<a href="groups-link.html" style="color: #3b82f6; text-decoration: underline;">連結組織</a>」頁面建立新團體或輸入 ID 加入，以解鎖團隊建立與成員管理功能！</p>
+              <h2>尚未加入團體</h2>
+              <p>到「<a href="groups-link.html">連結團體</a>」建立新團體，或用團體 ID 加入。</p>
             </div>
           `;
         }
@@ -6125,7 +6124,6 @@ function checkPagePermissions(data) {
     if (!hasGroup) {
       if (isGroupsLinkPage) {
         showWebGroupBindingCard(false);
-        showGroupRequiredBanner();
       } else {
         const isOverviewPage = window.location.pathname.endsWith("groups.html") || window.location.pathname.endsWith("groups");
         if (isOverviewPage) {
@@ -6135,8 +6133,8 @@ function checkPagePermissions(data) {
             careNote.style.textAlign = "center";
             careNote.style.cursor = "pointer";
             careNote.innerHTML = `
-              <a href="groups-link.html" style="text-decoration: none; color: #3b82f6; font-weight: 700; font-size: 16px; line-height: 1.6; display: block; width: 100%;">
-                🔒 團體管理功能目前未啟用。請前往「<span style="color: #3b82f6; text-decoration: underline;">連結組織</span>」完成組織加入或創建，以解鎖團隊管理與專注挑戰功能！
+              <a class="town-notice" href="groups-link.html">
+                還沒有加入團體。到「<u>連結團體</u>」建立新團體，或用團體 ID 加入。
               </a>
             `;
           }
@@ -6200,13 +6198,12 @@ function updateNavigationRecommendation(capabilities) {
       const bannerHtml = `
         <div id="recommendBanner" class="recommend-banner">
           <div class="recommend-banner-content">
-            <span class="recommend-banner-icon">🛡️</span>
             <div class="recommend-banner-text">
-              <strong>您當前處於家長陪伴身分</strong>
-              <p>系統已為您推薦專屬【家長陪伴中心】，點擊右側按鈕快速進入以進行管理。</p>
+              <strong>你現在是家長身分</strong>
+              <p>到家庭庭院看看共同目標和鼓勵卡。</p>
             </div>
           </div>
-          <button class="recommend-banner-btn" onclick="window.location.href='guardian.html'">前往家長中心</button>
+          <button class="recommend-banner-btn" onclick="window.location.href='guardian.html'">前往家庭庭院</button>
         </div>
       `;
       main.insertAdjacentHTML("afterbegin", bannerHtml);
@@ -6223,10 +6220,9 @@ function updateNavigationRecommendation(capabilities) {
       const bannerHtml = `
         <div id="recommendBanner" class="recommend-banner">
           <div class="recommend-banner-content">
-            <span class="recommend-banner-icon">👥</span>
             <div class="recommend-banner-text">
-              <strong>您當前處於團體/教育管理身分</strong>
-              <p>系統已為您推薦專屬【團體與教育管理端】，點擊右側按鈕快速進入管理挑戰與排程。</p>
+              <strong>你現在是團體管理者</strong>
+              <p>到團體中心安排挑戰和讀書時段。</p>
             </div>
           </div>
           <button class="recommend-banner-btn" onclick="window.location.href='groups.html'">前往團體中心</button>
@@ -6244,10 +6240,9 @@ function updateNavigationRecommendation(capabilities) {
       const bannerHtml = `
         <div id="recommendBanner" class="recommend-banner">
           <div class="recommend-banner-content">
-            <span class="recommend-banner-icon">🤝</span>
             <div class="recommend-banner-text">
-              <strong>您目前是團體成員身分</strong>
-              <p>前往團體中心查看共同目標與同儕進度；每次活動仍由你依自己的時間開始與完成。</p>
+              <strong>你是團體成員</strong>
+              <p>前往團體中心看看共同目標和大家的進度。</p>
             </div>
           </div>
           <button class="recommend-banner-btn" onclick="window.location.href='groups.html'">查看團體進度</button>
@@ -6336,7 +6331,7 @@ function autoUpdateWebLinkage(userId, request) {
       "linkId": request.id,
       "goal": "共同健康與專注",
       "permission": "只看總覽",
-      "message": "親屬帳號已連結。",
+      "message": "已和家人連結。",
       "relativeId": relativeNudgeId,
       "relativeRole": relativeRole
     },
@@ -6391,7 +6386,7 @@ function refreshWebBindingCardUI() {
     renderNotificationsPage();
   }
 
-  // 顯示全域的親屬綁定邀請通知橫幅
+  // 顯示全域的家人連結邀請通知橫幅
   const main = document.querySelector(".main");
   if (!main) return;
 
@@ -6400,7 +6395,7 @@ function refreshWebBindingCardUI() {
     if (!banner) {
       banner = document.createElement("div");
       banner.id = "globalGuardianRequestBanner";
-      banner.style.cssText = "background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 12px; padding: 12px 20px; margin: 16px 0 24px 0; display: flex; align-items: center; justify-content: space-between; gap: 16px;";
+      banner.className = "town-invite";
 
       const firstSection = main.querySelector("header.hero, section, .page-section, div:not(#globalGuardianRequestBanner)");
       if (firstSection) {
@@ -6416,16 +6411,13 @@ function refreshWebBindingCardUI() {
     const senderRole = getRoleLabel(req.senderRole || "personal");
 
     banner.innerHTML = `
-      <div style="display: flex; align-items: center; gap: 12px;">
-        <span style="font-size: 24px;">🔔</span>
-        <div>
-          <strong style="color: #f59e0b; display: block; margin-bottom: 4px;">收到親屬綁定邀請</strong>
-          <span style="color: rgba(255,255,255,0.85); font-size: 14px;">${escapeHtml(senderName)} (${escapeHtml(senderNudge)}) [身分：${escapeHtml(senderRole)}] 邀請與您建立親屬連結。接收邀請後將開始雙向數據同步。</span>
-        </div>
+      <div>
+        <strong>收到家人連結邀請</strong>
+        <p>${escapeHtml(senderName)}（${escapeHtml(senderRole)}）想和你連結成家人。</p>
       </div>
-      <div style="display: flex; gap: 8px;">
-        <button data-request-action="approve-guardian" data-request-id="${escapeHtml(req.id)}" style="background: #10b981; border: none; color: #fff; padding: 6px 14px; border-radius: 6px; font-size: 13px; font-weight: 700; cursor: pointer;">同意</button>
-        <button data-request-action="decline-guardian" data-request-id="${escapeHtml(req.id)}" style="background: transparent; border: 1px solid #ef4444; color: #ef4444; padding: 6px 14px; border-radius: 6px; font-size: 13px; font-weight: 700; cursor: pointer;">拒絕</button>
+      <div class="town-invite-actions">
+        <button data-request-action="approve-guardian" data-request-id="${escapeHtml(req.id)}">同意</button>
+        <button data-request-action="decline-guardian" data-request-id="${escapeHtml(req.id)}">拒絕</button>
       </div>
     `;
   } else {
@@ -6442,7 +6434,7 @@ function refreshWebBindingCardUI() {
     if (!groupBanner) {
       groupBanner = document.createElement("div");
       groupBanner.id = "globalGroupRequestBanner";
-      groupBanner.style.cssText = "background: rgba(20, 184, 166, 0.1); border: 1px solid rgba(20, 184, 166, 0.3); border-radius: 12px; padding: 12px 20px; margin: 16px 0 24px 0; display: flex; align-items: center; justify-content: space-between; gap: 16px;";
+      groupBanner.className = "town-invite";
 
       const firstSection = main.querySelector("header.hero, section, .page-section, div:not(#globalGuardianRequestBanner):not(#globalGroupRequestBanner)");
       if (firstSection) {
@@ -6459,16 +6451,13 @@ function refreshWebBindingCardUI() {
     const groupId = req.groupId || "";
 
     groupBanner.innerHTML = `
-      <div style="display: flex; align-items: center; gap: 12px;">
-        <span style="font-size: 24px;">👥</span>
-        <div>
-          <strong style="color: #14b8a6; display: block; margin-bottom: 4px;">收到團體邀請</strong>
-          <span style="color: rgba(255,255,255,0.85); font-size: 14px;">${escapeHtml(senderName)} (${escapeHtml(senderNudge)}) 邀請您加入團隊【${escapeHtml(groupName)}】(ID: ${escapeHtml(groupId)})。同意後將會與團隊同步您的挑戰進度！</span>
-        </div>
+      <div>
+        <strong>收到團體邀請</strong>
+        <p>${escapeHtml(senderName)} 邀請你加入「${escapeHtml(groupName)}」。</p>
       </div>
-      <div style="display: flex; gap: 8px;">
-        <button data-request-action="approve-group" data-request-id="${escapeHtml(req.id)}" data-group-id="${escapeHtml(groupId)}" data-group-name="${escapeHtml(groupName)}" style="background: #14b8a6; border: none; color: #fff; padding: 6px 14px; border-radius: 6px; font-size: 13px; font-weight: 700; cursor: pointer;">同意加入</button>
-        <button data-request-action="decline-group" data-request-id="${escapeHtml(req.id)}" style="background: transparent; border: 1px solid #ef4444; color: #ef4444; padding: 6px 14px; border-radius: 6px; font-size: 13px; font-weight: 700; cursor: pointer;">拒絕</button>
+      <div class="town-invite-actions">
+        <button data-request-action="approve-group" data-request-id="${escapeHtml(req.id)}" data-group-id="${escapeHtml(groupId)}" data-group-name="${escapeHtml(groupName)}">同意加入</button>
+        <button data-request-action="decline-group" data-request-id="${escapeHtml(req.id)}">拒絕</button>
       </div>
     `;
   } else {
@@ -6542,7 +6531,7 @@ function approveWebGroupRequest(requestId, groupId, groupName) {
   if (!db || !activeUserId) return;
 
   joinCanonicalWebGroup(activeUserId, groupId, requestId).then(() => {
-    toast(`已成功加入${groupName ? `「${groupName}」` : ""}團隊！ 🎉`);
+    toast(`已加入${groupName ? `「${groupName}」` : "團體"}`);
     window.location.reload();
   }).catch(err => {
     console.error(err);
@@ -6606,12 +6595,12 @@ function renderGroupRequestsList() {
       html += `
         <div class="web-pending-item" style="display: flex; align-items: center; justify-content: space-between; padding: 12px; background: rgba(20, 184, 166, 0.08); border: 1px solid rgba(20, 184, 166, 0.2); border-radius: 8px; margin-bottom: 8px;">
           <div>
-            <div style="font-size: 14px; color: #fff; font-weight: 700; margin-bottom: 4px;">團隊：${escapeHtml(groupName)}</div>
+            <div style="font-size: 14px; color: #fff; font-weight: 700; margin-bottom: 4px;">${escapeHtml(groupName)}</div>
             <div style="font-size: 12px; color: rgba(255,255,255,0.6);">邀請人：${escapeHtml(senderName)} (${escapeHtml(senderNudge)})</div>
           </div>
           <div style="display: flex; gap: 8px;">
-            <button data-request-action="approve-group" data-request-id="${escapeHtml(req.id)}" data-group-id="${escapeHtml(groupId)}" data-group-name="${escapeHtml(groupName)}" style="background: #14b8a6; border: none; color: #fff; padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; font-weight: 700;">同意</button>
-            <button data-request-action="decline-group" data-request-id="${escapeHtml(req.id)}" style="background: transparent; border: 1px solid #ef4444; color: #ef4444; padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; font-weight: 700;">拒絕</button>
+            <button data-request-action="approve-group" data-request-id="${escapeHtml(req.id)}" data-group-id="${escapeHtml(groupId)}" data-group-name="${escapeHtml(groupName)}">同意</button>
+            <button data-request-action="decline-group" data-request-id="${escapeHtml(req.id)}">拒絕</button>
           </div>
         </div>
       `;
@@ -6638,9 +6627,8 @@ function renderNotificationsPage() {
   if (totalPending === 0) {
     container.innerHTML = `
       <div style="text-align: center; padding: 40px; color: var(--muted);">
-        <span style="font-size: 48px; display: block; margin-bottom: 12px; opacity: 0.5;">📭</span>
         <strong style="font-size: 16px;">目前沒有任何待處理的邀請</strong>
-        <p style="margin-top: 8px;">當您收到親屬綁定或團隊邀請時，會顯示在這裡。</p>
+        <p style="margin-top: 8px;">收到家人或團體的邀請時，會顯示在這裡。</p>
       </div>
     `;
     return;
@@ -6652,7 +6640,7 @@ function renderNotificationsPage() {
     html += `
       <div style="margin-bottom: 32px;">
         <h3 style="color: #f59e0b; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
-          <span style="font-size: 20px;">🛡️</span> 親屬綁定邀請
+          家人連結邀請
         </h3>
     `;
     currentIncomingRequests.forEach(req => {
@@ -6666,8 +6654,8 @@ function renderNotificationsPage() {
             <div style="font-size: 13px; color: rgba(255,255,255,0.7);">對方目前身分：<strong style="color: #f59e0b;">${escapeHtml(senderRole)}</strong></div>
           </div>
           <div style="display: flex; gap: 10px;">
-            <button data-request-action="approve-guardian" data-request-id="${escapeHtml(req.id)}" style="background: #10b981; border: none; color: #fff; padding: 8px 16px; border-radius: 8px; font-weight: 700; cursor: pointer;">同意</button>
-            <button data-request-action="decline-guardian" data-request-id="${escapeHtml(req.id)}" style="background: transparent; border: 1px solid #ef4444; color: #ef4444; padding: 8px 16px; border-radius: 8px; font-weight: 700; cursor: pointer;">拒絕</button>
+            <button data-request-action="approve-guardian" data-request-id="${escapeHtml(req.id)}">同意</button>
+            <button data-request-action="decline-guardian" data-request-id="${escapeHtml(req.id)}">拒絕</button>
           </div>
         </div>
       `;
@@ -6679,7 +6667,7 @@ function renderNotificationsPage() {
     html += `
       <div style="margin-bottom: 32px;">
         <h3 style="color: #14b8a6; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
-          <span style="font-size: 20px;">👥</span> 團隊組織邀請
+          團體邀請
         </h3>
     `;
     currentIncomingGroupRequests.forEach(req => {
@@ -6690,12 +6678,12 @@ function renderNotificationsPage() {
       html += `
         <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px; background: rgba(20, 184, 166, 0.08); border: 1px solid rgba(20, 184, 166, 0.2); border-radius: 12px; margin-bottom: 12px;">
           <div>
-            <div style="font-size: 15px; color: #fff; font-weight: 700; margin-bottom: 4px;">團隊：${escapeHtml(groupName)} (ID: ${escapeHtml(groupId)})</div>
+            <div style="font-size: 15px; color: #fff; font-weight: 700; margin-bottom: 4px;">${escapeHtml(groupName)}</div>
             <div style="font-size: 13px; color: rgba(255,255,255,0.7);">邀請人：${escapeHtml(senderName)} (${escapeHtml(senderNudge)})</div>
           </div>
           <div style="display: flex; gap: 10px;">
-            <button data-request-action="approve-group" data-request-id="${escapeHtml(req.id)}" data-group-id="${escapeHtml(groupId)}" data-group-name="${escapeHtml(groupName)}" style="background: #14b8a6; border: none; color: #fff; padding: 8px 16px; border-radius: 8px; font-weight: 700; cursor: pointer;">加入</button>
-            <button data-request-action="decline-group" data-request-id="${escapeHtml(req.id)}" style="background: transparent; border: 1px solid #ef4444; color: #ef4444; padding: 8px 16px; border-radius: 8px; font-weight: 700; cursor: pointer;">拒絕</button>
+            <button data-request-action="approve-group" data-request-id="${escapeHtml(req.id)}" data-group-id="${escapeHtml(groupId)}" data-group-name="${escapeHtml(groupName)}">加入</button>
+            <button data-request-action="decline-group" data-request-id="${escapeHtml(req.id)}">拒絕</button>
           </div>
         </div>
       `;
@@ -6724,7 +6712,7 @@ function sendWebGuardianRequest(targetNudgeId) {
     const myRole = myData.userRole || "personal";
 
     if (targetNudgeIdUpper === myNudgeId.toUpperCase()) {
-      toast("不能與自己進行親屬綁定");
+      toast("不能和自己連結");
       return;
     }
 
@@ -6749,7 +6737,7 @@ function sendWebGuardianRequest(targetNudgeId) {
       } catch (error) {
         toast(myRole === receiverRole
           ? "你們兩位選了同一種身分，連結需要一位家長和一位孩子"
-          : "對方還沒選身分，請他先到「親屬帳號連結」選家長或孩子");
+          : "對方還沒選身分，請他先到「連結家人」選家長或孩子");
         return;
       }
 
@@ -6770,7 +6758,7 @@ function sendWebGuardianRequest(targetNudgeId) {
         .get()
         .then(outgoingCheck => {
           if (!outgoingCheck.empty) {
-            toast("已發送過綁定申請，請耐心等待對方同意");
+            toast("已經送過邀請了，等對方同意就好");
             return;
           }
 
@@ -6797,7 +6785,7 @@ function sendWebGuardianRequest(targetNudgeId) {
                 createdAt: new Date().toISOString(),
                 updatedAt: new Date().toISOString()
               }).then(() => {
-                toast(`已成功向 ${receiverNudgeId} 發送綁定申請！`);
+                toast(`已向 ${receiverNudgeId} 送出邀請`);
 
               });
             });
@@ -6813,7 +6801,7 @@ function approveWebGuardianRequest(requestId) {
   const linkRef = db.collection("family_links").doc(requestId);
   db.runTransaction(async transaction => {
     const requestSnap = await transaction.get(requestRef);
-    if (!requestSnap.exists) throw new Error("找不到親屬綁定申請");
+    if (!requestSnap.exists) throw new Error("找不到這份家人邀請");
     const request = requestSnap.data();
     if (!currentUserId || request.receiverId !== currentUserId) {
       throw new Error("只有邀請接收者可以同意連結");
@@ -6851,7 +6839,7 @@ function approveWebGuardianRequest(requestId) {
       );
     });
   }).then(() => {
-    toast("已成功同意親屬綁定！ 🎉");
+    toast("已和家人連結");
   }).catch(err => {
     console.error(err);
     toast("同意失敗");
@@ -6864,7 +6852,7 @@ function declineWebGuardianRequest(requestId) {
     status: "declined",
     updatedAt: new Date().toISOString()
   }).then(() => {
-    toast("已拒絕該綁定申請");
+    toast("已拒絕這份邀請");
   }).catch(err => {
     console.error(err);
     toast("操作失敗");
@@ -6877,7 +6865,7 @@ function cancelWebGuardianRequest(requestId) {
     status: "cancelled",
     updatedAt: new Date().toISOString()
   }).then(() => {
-    toast("已取消綁定申請");
+    toast("已取消邀請");
   }).catch(err => {
     console.error(err);
     toast("取消失敗");
@@ -6898,7 +6886,7 @@ function renderRequestsList() {
   if (currentIncomingRequests.length > 0) {
     html += `
       <div class="web-pending-section" style="margin-top: 15px; text-align: left;">
-        <h4 style="font-size: 13px; color: #fff; margin-bottom: 8px; font-weight: 700;">待處理的親屬綁定申請：</h4>
+        <h4 style="font-size: 13px; color: #fff; margin-bottom: 8px; font-weight: 700;">等你同意的邀請：</h4>
     `;
     currentIncomingRequests.forEach(req => {
       const senderName = req.senderNickname || "使用者";
@@ -6907,8 +6895,8 @@ function renderRequestsList() {
         <div class="web-pending-item" style="display: flex; align-items: center; justify-content: space-between; padding: 10px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; margin-bottom: 8px;">
           <span style="font-size: 13px; color: #fff;">${escapeHtml(senderName)} (${escapeHtml(senderNudge)})</span>
           <div style="display: flex; gap: 8px;">
-            <button data-request-action="approve-guardian" data-request-id="${escapeHtml(req.id)}" style="background: #10b981; border: none; color: #fff; padding: 4px 10px; border-radius: 4px; font-size: 12px; cursor: pointer; font-weight: 600;">同意</button>
-            <button data-request-action="decline-guardian" data-request-id="${escapeHtml(req.id)}" style="background: transparent; border: 1px solid #ef4444; color: #ef4444; padding: 4px 10px; border-radius: 4px; font-size: 12px; cursor: pointer; font-weight: 600;">拒絕</button>
+            <button data-request-action="approve-guardian" data-request-id="${escapeHtml(req.id)}">同意</button>
+            <button data-request-action="decline-guardian" data-request-id="${escapeHtml(req.id)}">拒絕</button>
           </div>
         </div>
       `;
@@ -6924,9 +6912,9 @@ function renderRequestsList() {
       html += `
         <div class="web-pending-item" style="display: flex; align-items: center; justify-content: space-between; padding: 10px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 8px; margin-bottom: 8px;">
           <span style="font-size: 13px; color: rgba(255, 255, 255, 0.7); display: flex; align-items: center; gap: 6px;">
-            <span style="color: #f59e0b;">⏳</span> 已向 ${escapeHtml(req.receiverNudgeId)} 發送申請，等待同意中...
+            已向 ${escapeHtml(req.receiverNudgeId)} 送出邀請，等對方同意
           </span>
-          <button data-request-action="cancel-guardian" data-request-id="${escapeHtml(req.id)}" style="background: transparent; border: 1px solid rgba(255, 255, 255, 0.3); color: rgba(255,255,255,0.6); padding: 4px 10px; border-radius: 4px; font-size: 12px; cursor: pointer; font-weight: 600;">取消</button>
+          <button data-request-action="cancel-guardian" data-request-id="${escapeHtml(req.id)}">取消</button>
         </div>
       `;
     });
@@ -6994,15 +6982,15 @@ function showWebRelativeBindingCard(atTop) {
 
     const cardHtml = `
       <div id="webBindingGatedCard" class="web-binding-gated-wrapper" style="margin-bottom: 24px;">
-        <h2>🛡️ 親屬帳號連結</h2>
-        <p id="webBindingDesc">您還未與家人進行親屬綁定。請在下方輸入對方的 Nudge ID 發送申請，或在列表處理待同意的申請。連結後即可查看對方專注、睡眠與健康數據。</p>
+        <h2>連結家人</h2>
+        <p id="webBindingDesc">還沒有和家人連結。輸入家人的 Nudge ID 送出邀請，對方同意後就能一起訂目標、互送鼓勵；看得到哪些資料由孩子決定。</p>
 
         <div id="webRequestsContainer" style="margin-bottom: 20px;"></div>
 
         <div id="webBindingForm" class="web-binding-form">
-          <label for="webRelativeIdInput">親屬的 Nudge ID</label>
-          <input type="text" id="webRelativeIdInput" autocapitalize="characters" spellcheck="false" class="web-binding-input" placeholder="輸入對方的 Nudge ID (例如: NDG_XXXXXX)">
-          <button id="webRelativeBindBtn" class="role-gatekeeper-btn" style="width: 100%;">發送綁定申請</button>
+          <label for="webRelativeIdInput">家人的 Nudge ID</label>
+          <input type="text" id="webRelativeIdInput" autocapitalize="characters" spellcheck="false" class="web-binding-input" placeholder="例如 NDG_XXXXXX">
+          <button id="webRelativeBindBtn" class="role-gatekeeper-btn" style="width: 100%;">送出邀請</button>
         </div>
       </div>
     `;
@@ -7039,10 +7027,12 @@ function fillPersonNames() {
     const userId = node.dataset.personId;
     if (!personNames.has(userId)) {
       personNames.set(userId, db.collection("public_profiles").doc(userId).get()
-        .then(snap => snap.data()?.nickname || "").catch(() => ""));
+        .then(snap => snap.data()?.nickname || "").catch(() => null));
     }
     const name = await personNames.get(userId);
-    personNames.set(userId, name);
+    // A failed read is not remembered, so the next drawing tries again.
+    if (name === null) personNames.delete(userId);
+    else personNames.set(userId, name);
     if (name) node.textContent = name;
     node.removeAttribute("data-person-id");
   });
@@ -7076,10 +7066,10 @@ function showGuardianLinkedBanner(data) {
 async function unlinkWebGuardian() {
   const userId = window.firebase?.auth().currentUser?.uid;
   if (!db || !userId) {
-    toast("請先登入再解除親屬連結");
+    toast("請先登入再解除家人連結");
     return;
   }
-  if (!window.confirm("確定解除親屬連結？雙方將停止共享陪伴資料。")) return;
+  if (!window.confirm("確定解除家人連結？雙方將停止共享陪伴資料。")) return;
   try {
     let link = activeFamilyLink;
     if (!link) {
@@ -7139,7 +7129,7 @@ async function unlinkWebGuardian() {
         updatedAt: now,
       });
       await batch.commit();
-      toast("已解除親屬連結");
+      toast("已解除家人連結");
       return;
     }
 
@@ -7161,9 +7151,9 @@ async function unlinkWebGuardian() {
       updatedAt: new Date().toISOString()
     });
     await batch.commit();
-    toast("已解除親屬連結");
+    toast("已解除家人連結");
   } catch (error) {
-    console.error("解除親屬連結失敗：", error);
+    console.error("解除家人連結失敗：", error);
     toast("解除失敗，請稍後再試");
   }
 }
@@ -7582,17 +7572,17 @@ function showWebGroupBindingCard(atTop) {
 
     const cardHtml = `
       <div id="webBindingGatedCard" class="web-binding-gated-wrapper" style="margin-bottom: 24px;">
-        <h2>👥 團體自律組織連結</h2>
-        <p>請先創建新的自律團體（獲取最高房主權限並生成團體 ID），或輸入已有組織 ID 加入，以解鎖專注挑戰、共同目標等功能：</p>
+        <h2>連結團體</h2>
+        <p>建立新團體，你就是團主；或輸入朋友給你的團體 ID 加入。</p>
         <div class="web-binding-form" style="margin-bottom: 24px; border-bottom: 1px dashed rgba(255,255,255,0.1); padding-bottom: 24px;">
           <label for="webGroupNameInput">團體名稱</label>
-          <input type="text" id="webGroupNameInput" class="web-binding-input" placeholder="輸入要創建的團體名稱 (例如: 皇家自律班)">
-          <button id="webGroupCreateBtn" class="role-gatekeeper-btn" style="width: 100%;">創建新團體並獲取房主權限</button>
+          <input type="text" id="webGroupNameInput" class="web-binding-input" placeholder="例如：週三讀書會">
+          <button id="webGroupCreateBtn" class="role-gatekeeper-btn" style="width: 100%;">建立團體</button>
         </div>
         <div class="web-binding-form">
           <label for="webGroupIdInput">團體 ID</label>
-          <input type="text" id="webGroupIdInput" class="web-binding-input" placeholder="輸入已有團體組織 ID (格式如: GRP-88921)">
-          <button id="webGroupJoinBtn" class="role-gatekeeper-btn" style="width: 100%; background: transparent; border: 1px solid var(--page-accent); color: var(--page-accent);">輸入 ID 連結並加入</button>
+          <input type="text" id="webGroupIdInput" class="web-binding-input" placeholder="例如：GRP-88921">
+          <button id="webGroupJoinBtn" class="role-gatekeeper-btn" style="width: 100%; background: transparent; border: 1px solid var(--page-accent); color: var(--page-accent);">加入團體</button>
         </div>
       </div>
     `;
@@ -7679,22 +7669,22 @@ function renderWebGroupCreationPage(data) {
       <div class="workspace-layout">
         <div class="panel">
           <span class="eyebrow">建立團體</span>
-          <h2>👥 創建您的自律組織</h2>
-          <p>輸入要建立的團隊名稱。系統將為您生成唯一的團隊 ID。您可以在手機 App 端輸入該 ID 加入此團隊並進行同步。</p>
+          <h2>建立團體</h2>
+          <p>取一個團體名稱就能建立，之後可以用 Nudge ID 邀請成員。</p>
           <div class="web-binding-form" style="margin-top: 20px;">
             <label for="webGroupNameInputPage">團體名稱</label>
-        <input type="text" id="webGroupNameInputPage" class="web-binding-input" placeholder="例如: 皇家自律班" style="margin-bottom: 12px; width: 100%; max-width: 400px; display: block;">
-            <button id="webGroupCreateBtnPage" class="button primary" style="padding: 10px 20px; font-weight: 700; cursor: pointer;">創建新團體並獲取房主權限</button>
+        <input type="text" id="webGroupNameInputPage" class="web-binding-input" placeholder="例如：週三讀書會" style="margin-bottom: 12px; width: 100%; max-width: 400px; display: block;">
+            <button id="webGroupCreateBtnPage" class="button primary" style="padding: 10px 20px; font-weight: 700; cursor: pointer;">建立團體</button>
           </div>
         </div>
         <aside class="panel">
           <span class="eyebrow">加入團體</span>
-          <h2>🔗 加入已有團隊</h2>
-          <p>輸入其他房主建立的組織 ID，加入其組織並進行同步。</p>
+          <h2>加入團體</h2>
+          <p>輸入團主給你的團體 ID，就能加入。</p>
           <div class="web-binding-form" style="margin-top: 20px;">
             <label for="webGroupIdInputPage">團體 ID</label>
-        <input type="text" id="webGroupIdInputPage" class="web-binding-input" placeholder="格式如: GRP-88921" style="margin-bottom: 12px; width: 100%; max-width: 400px; display: block;">
-            <button id="webGroupJoinBtnPage" class="button ghost" style="padding: 10px 20px; font-weight: 700; cursor: pointer;">輸入 ID 連結並加入</button>
+        <input type="text" id="webGroupIdInputPage" class="web-binding-input" placeholder="例如：GRP-88921" style="margin-bottom: 12px; width: 100%; max-width: 400px; display: block;">
+            <button id="webGroupJoinBtnPage" class="button ghost" style="padding: 10px 20px; font-weight: 700; cursor: pointer;">加入團體</button>
           </div>
           <div id="webGroupRequestsContainer"></div>
         </aside>
@@ -7718,7 +7708,7 @@ function renderWebGroupCreationPage(data) {
             <p style="margin: 4px 0 0 0; color: var(--muted); font-size: 14px; font-family: monospace;">團體 ID：${escapeHtml(groupId)}</p>
           </div>
           <span style="background: rgba(20, 184, 166, 0.15); color: #14b8a6; padding: 4px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; border: 1px solid rgba(20, 184, 166, 0.3);">
-            ${isOwner ? '👑 團主' : '👥 成員'}
+            ${isOwner ? '團主' : '成員'}
           </span>
         </div>
 
@@ -7828,13 +7818,13 @@ function renderCanonicalWebGroupMembers() {
             <button type="button" class="button ghost" data-group-member-action="transfer" data-member-id="${escapeHtml(memberId)}">轉移管理權</button>
             <button type="button" class="button ghost" data-group-member-action="remove" data-member-id="${escapeHtml(memberId)}">移除</button>
           </div>`
-        : "—";
+        : "";
       return `
         <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
           <td style="padding:14px 8px;">
             <div style="font-weight:700;color:#fff;">${summaryDoc?.displayName ? escapeHtml(summaryDoc.displayName) : personNameHtml(memberId, "成員")}</div>
           </td>
-          <td data-label="身分" style="padding:14px 8px;">${isOwner ? "👑 團主" : "👥 成員"}</td>
+          <td data-label="身分" style="padding:14px 8px;">${isOwner ? "團主" : "成員"}</td>
           <td data-label="分享" style="padding:14px 8px;text-align:center;color:${summary ? "#10b981" : "var(--muted)"};">${summary ? "已同意" : "未分享"}</td>
           <td data-label="自律分數" style="padding:14px 8px;text-align:center;font-weight:800;">${summary ? escapeHtml(summary.disciplineScore || 0) : "—"}</td>
           <td data-label="成果" style="padding:14px 8px;color:var(--muted);">${summary ? `${escapeHtml(summary.focusMinutes || 0)} 分鐘專注・${escapeHtml(summary.steps || 0)} 步・任務 ${escapeHtml(rate)}%` : "還沒有分享"}</td>
@@ -8069,7 +8059,7 @@ function syncToFlaskServer(data, dailySummaries, tasks) {
   .then(res => res.json())
   .then(resData => {
     if (resData.new_planet_unlocked) {
-      toast(`🪐 太陽系躍遷！本週自律達標，Flask 後端成功為您解鎖新星球：【${resData.new_planet_unlocked}】！`);
+      toast(`本週達標，解鎖新星球「${resData.new_planet_unlocked}」`);
     }
   })
   .catch(err => console.log("Flask Focus Sync Error: ", err));
@@ -8363,7 +8353,7 @@ function renderWebDisciplineIdentity(snapshot) {
       <span class="eyebrow">近 28 個自律日</span>
       <h2>${escapeHtml(snapshot.persona.title)}</h2>
       <p>${escapeHtml(snapshot.persona.description)}</p>
-      <span class="status-pill">🔒 目前僅自己可見</span>
+      <span class="status-pill">目前僅自己可見</span>
     </section>
     <section class="metric-grid">
       <article class="metric-card"><span>活躍日</span><strong>${metrics.activeDays}</strong><small>28 日觀察窗</small></article>
@@ -8672,6 +8662,15 @@ function listenToUser(userId) {
     const savedGoal = $("[data-planet-saved]");
     if (savedGoal) savedGoal.textContent = planetGoal
       ? `下週目標：${planetGoal.building} · ${planetGoal.condition}` : "";
+    // Put the saved plan back in the form once, so it can be changed later.
+    const planetForm = $("[data-planet-building]")?.closest('[data-tool="planet"], form, section, main');
+    if (planetGoal && planetForm && !planetForm.dataset.restored) {
+      planetForm.dataset.restored = "1";
+      for (const key of ["building", "condition", "event"]) {
+        const field = $(`[data-planet-${key}]`, planetForm);
+        if (field && planetGoal[key] != null) field.value = planetGoal[key];
+      }
+    }
     if (data.webToolsState) {
       for (const k in data.webToolsState) {
         if (k === "challenge" || k === "template") continue;
@@ -8765,7 +8764,7 @@ window.bindFirestoreMissions = function(tasks) {
           </div>
           <div class="mission-actions" style="display: flex; align-items: center; gap: 8px;">
             <span style="font-size: 14px; color: inherit; font-weight: 700;">
-              ${done ? '✅ 已同步完成' : isDeadlineTask && !deadlineReady ? '📅 尚未到驗收日' : '⏳ 行動中'}
+              ${done ? '✅ 已同步完成' : isDeadlineTask && !deadlineReady ? '📅 尚未到驗收日' : '行動中'}
             </span>
             <button class="cyber-btn delete-mission-btn" data-task-id="${escapeHtml(taskId)}" style="font-size: 10px; padding: 2px 6px; border-color: rgba(239, 68, 68, 0.4); color: #ef4444; background: transparent; cursor: pointer; border-radius: 4px; box-shadow: none;">刪除</button>
           </div>
@@ -9679,7 +9678,6 @@ function renderWebProfilePage(data, isFriend, friendUid) {
     if (isFriend) {
       feedContainer.innerHTML = `
         <div class="fb-empty-feed" style="text-align:center;padding:40px 20px;color:var(--muted);">
-          <span class="icon" style="font-size:42px;display:block;margin-bottom:12px;">🔒</span>
           <strong>貼文只有本人看得到</strong>
           <p>名片只會顯示對方選擇公開的基本資料。</p>
         </div>

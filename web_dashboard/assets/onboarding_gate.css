@@ -100,3 +100,9 @@ body[data-town-gate="login"] #gateMain { align-items: stretch; }
   .gate-content .gate-login label { margin-top: 12px; }
   .gate-auth-options { gap: 8px; margin: 12px 0; }
 }
+/* Already signed in: only the two choices that still make sense. */
+.gate-signed-in :is(#loginForm, .gate-auth-options, .gate-divider:has(> #gateSwitch)) { display: none; }
+#gateCurrentAccount:not([hidden]) { display: flex; flex-wrap: wrap; gap: 12px; padding-block: 16px; border: 0; }
+#gateCurrentAccount button { flex: 1 1 180px; min-height: 48px; }
+#gateContinue { background: #efbd75 !important; color: #2c1a22 !important; }
+.gate-content a { color: #603b31; }

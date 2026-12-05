@@ -34,6 +34,9 @@
     return () => listeners.delete(onFace);
   }
 
+  /** Somebody just changed character here: show it everywhere on the page. */
+  function set(face) { tell(face); }
+
   const WALK_FACES = new Set([0, 3, 6, 9, 12, 15]);
   const faceCanvas = new Map();
   /** The art cropped to what is painted, so every character stands on the floor. */
@@ -125,5 +128,5 @@
     };
   }
 
-  root.NudgeChosenCharacter = Object.freeze({ watch, player, sprite });
+  root.NudgeChosenCharacter = Object.freeze({ watch, set, player, sprite });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

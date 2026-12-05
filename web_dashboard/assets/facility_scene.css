@@ -38,11 +38,6 @@
   cursor: pointer;
   color: var(--w-gold);
 }
-.facility-symbol {
-  display: block;
-  font: 32px var(--w-pixel);
-  text-shadow: 2px 2px var(--w-wood-deep);
-}
 .facility-name {
   display: block;
   padding: 6px 10px;

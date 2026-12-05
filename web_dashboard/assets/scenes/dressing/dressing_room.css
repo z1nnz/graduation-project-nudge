@@ -1,5 +1,5 @@
 /* Dressing room (dressing_room.js) on profile.html. */
-.dr-prop, .dr-glass, .dr-hung { position: absolute; pointer-events: none; image-rendering: pixelated; }
+.dr-prop, .dr-glass { position: absolute; pointer-events: none; image-rendering: pixelated; }
 .dr-prop { object-fit: fill; z-index: 4; }
 .dr-glass {
   z-index: 3;
@@ -11,22 +11,6 @@
 .dr-glass { justify-items: center; }
 .dr-glass > .dr-reflect { position: absolute; left: 50%; bottom: 0; }
 .dr-reflect { transform-origin: 50% 96%; filter: saturate(0.85) brightness(1.05); opacity: 0.92; }
-.dr-hung { z-index: 4; display: flex; justify-content: space-around; align-items: flex-start; }
-.dr-garment {
-  width: 30%;
-  aspect-ratio: 1;
-  background-size: 600% 1000%;
-  background-position: 0 0;
-  background-repeat: no-repeat;
-  image-rendering: pixelated;
-  margin-top: -6%;
-  animation: dr-swing 3.6s steps(6) infinite alternate;
-  transform-origin: 50% 0;
-}
-.dr-garment:nth-child(2n) { animation-delay: -1.2s; }
-.dr-garment.is-worn { opacity: 0.35; }
-@keyframes dr-swing { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
-
 /* Along the top of the room (the wall and window), so you still see the
    character and the mirror below while you pick. */
 .dr-rack {
@@ -42,12 +26,6 @@
   animation: dr-rise 0.4s steps(5) both;
 }
 @keyframes dr-rise { from { transform: translate(-50%, -40%); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
-.dr-tabs { display: flex; gap: 6px; flex-wrap: nowrap; }
-.dr-tabs .dr-tab { flex: 1 1 0; width: auto; min-width: 0; padding-inline: 4px; white-space: nowrap; }
-body.w-page .dr-tab[aria-selected="true"] {
-  background: var(--w-gold);
-  color: var(--w-ink-dark);
-}
 @media (max-width: 600px) {
   .dr-rack { top: 52px; }
 }
@@ -66,7 +44,9 @@ body.w-page .dr-tab[aria-selected="true"] {
 .dr-item {
   position: relative;
   flex: 0 0 auto;
-  width: 96px;
+  width: 108px;
+  color: #3b2417;
+  font: inherit;
   display: grid;
   justify-items: center;
   gap: 2px;
@@ -80,15 +60,12 @@ body.w-page .dr-tab[aria-selected="true"] {
 }
 .dr-item[aria-selected="true"] { border-color: var(--w-gold, #ffc54d); box-shadow: 0 0 0 3px #c4710b; }
 .dr-hook { position: absolute; top: -14px; width: 8px; height: 12px; border: 3px solid #b8b0c0; border-bottom: 0; border-radius: 6px 6px 0 0; }
-.dr-item-pic {
-  width: 84px;
-  height: 84px;
-  background-size: 504px 840px;
-  background-position: 0 0;
-  background-repeat: no-repeat;
-  image-rendering: pixelated;
-}
-.dr-item-name { font-size: 12px; }
+.dr-item-pic { width: 84px; height: 104px; object-fit: contain; }
+.dr-item-name { font-size: 14px; line-height: 1.3; }
+.dr-item-stage { font-size: 13px; line-height: 1.3; color: #7a4a26; }
+.dr-item:disabled { cursor: default; background: #e2d2b4; }
+.dr-item:disabled .dr-item-pic { filter: grayscale(1) opacity(.45); }
+.dr-note { margin: 0; font-size: 15px; line-height: 1.5; }
 .dr-close { justify-self: end; }
 
 .dr-card { perspective: 900px; }
@@ -103,9 +80,6 @@ body.w-page .dr-tab[aria-selected="true"] {
 .dr-card-sign { margin: 0; font-style: italic; }
 .dr-card-turn { margin-bottom: 8px; }
 @media (prefers-reduced-motion: reduce) {
-  .dr-garment, .dr-rack { animation: none; }
+  .dr-rack { animation: none; }
   .dr-card-inner, .dr-item { transition: none; }
 }
-
-/* The page title stays on one line on phones. */
-body[data-page="profile"] .w-hud h1 { white-space: nowrap; font-size: clamp(16px, 5vw, 22px); }

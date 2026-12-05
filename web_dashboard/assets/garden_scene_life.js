@@ -26,12 +26,12 @@
 
   const life = root.NudgeWorldLife.attach(room, {
     layouts: {
-      wide: { rects: { greenhouse: [0.1, 0.1, 0.18, 0.26], well: [0.79, 0.15, 0.11, 0.23], shed: [0.77, 0.5, 0.22, 0.3] }, skyRect: [0, 0, 1, 0.1],
+      wide: { rects: { greenhouse: [0.1, 0.1, 0.18, 0.26], well: [0.79, 0.15, 0.11, 0.23], shed: [0.77, 0.5, 0.22, 0.3] },
         spots: { greenhouse: [0.2, 0.42], well: [0.84, 0.42], shed: [0.8, 0.86] }, floor: [0.58, 0.95], start: [0.52, 0.9],
-        near: { fall: S.fall, count: 22, plants: [{ x: 0.01, size: 0.2, kind: 'flowers', bloom: S.bloom }, { x: 0.99, size: 0.18, kind: 'flowers', bloom: S.bloom }] } },
-      tall: { rects: { greenhouse: [0.03, 0.1, 0.3, 0.22], well: [0.76, 0.15, 0.2, 0.17], shed: [0.62, 0.6, 0.36, 0.22] }, skyRect: [0, 0, 1, 0.07],
+        near: { fall: S.fall, count: 22 } },
+      tall: { rects: { greenhouse: [0.03, 0.1, 0.3, 0.22], well: [0.76, 0.15, 0.2, 0.17], shed: [0.62, 0.6, 0.36, 0.22] },
         spots: { greenhouse: [0.18, 0.36], well: [0.84, 0.36], shed: [0.78, 0.86] }, floor: [0.56, 0.96], start: [0.5, 0.92],
-        near: { fall: S.fall, count: 16, plants: [{ x: 0.02, size: 0.12, kind: 'flowers', bloom: S.bloom }] } },
+        near: { fall: S.fall, count: 16 } },
     },
     acts: {
       greenhouse: { face: 'up', anim: 'think', fx: 'pop', sfx: 'page' },

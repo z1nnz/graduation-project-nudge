@@ -223,7 +223,6 @@
 
 /* ---------- small screens ---------- */
 @media (max-width: 600px) {
-  .w-hud h1 { font-size: 18px; }
   .arcade-game-bar .w-btn { width: auto; flex: 1 1 40%; }
   .arcade-dialog-actions .w-btn { width: 100%; }
 }

@@ -204,4 +204,5 @@ body[data-page="garden"] { background: var(--w-scene-ground); }
 .g-week.g-current-week { color: var(--w-scene-accent); font-weight: 760; }
 .g-dialog-stage { color: var(--w-scene-accent); }
 .g-plant-detail .g-dialog h2 { margin-block: 2px 6px; }
-#gardenLocked::before { content: ""; display: block; aspect-ratio: 2; max-height: 46vh; width: 100%; margin-bottom: 16px; border-radius: 10px; background: url(scenes/garden/garden_wide_mid.webp) center 60% / cover; filter: brightness(.6) saturate(.8); }
+#gardenLocked::before { content: ""; display: block; aspect-ratio: 2; max-height: 46vh; width: 100%; margin-bottom: 16px; border-radius: 10px; background: url(scenes/garden/garden_wide.webp) center 60% / cover; filter: brightness(.6) saturate(.8); }
+#gardenLocked .w-btn { display: inline-flex; align-items: center; justify-content: center; width: auto; height: auto; min-height: 44px; aspect-ratio: auto; padding: 8px 20px; }

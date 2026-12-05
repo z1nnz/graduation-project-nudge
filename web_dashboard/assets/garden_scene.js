@@ -29,11 +29,9 @@
     onLayout: () => render(),
     layouts: {
       wide: {
-        art: 'assets/scenes/garden/garden_wide_mid.webp', aspect: 1.5, npcAt: [0.22, 0.8],
+        art: 'assets/scenes/garden/garden_wide.webp', aspect: 1.5, npcAt: [0.22, 0.8],
         rects: { greenhouse: [0.1, 0.1, 0.18, 0.26], well: [0.79, 0.15, 0.11, 0.23], shed: [0.77, 0.5, 0.22, 0.3] },
         effects: [
-          { type: 'stars', count: 26, height: 0.1 },
-          { type: 'clouds', top: 0.0, band: 0.06, count: 3, alpha: 0.22 },
           { type: 'fireflies', count: 22, top: 0.25, band: 0.6 },
           { type: 'flicker', points: [[0.1, 0.12], [0.41, 0.07], [0.64, 0.07], [0.93, 0.12], [0.44, 0.83], [0.6, 0.83], [0.78, 0.62], [0.26, 0.22]], radius: 0.014 },
           { type: 'flutter', count: 8, color: '#f0b8e6', top: 0.0, fall: 0.35, x: 0.15 },
@@ -44,10 +42,9 @@
         ],
       },
       tall: {
-        art: 'assets/scenes/garden/garden_mid.webp', aspect: 2 / 3, npcAt: [0.4, 0.86],
+        art: 'assets/scenes/garden/garden.webp', aspect: 2 / 3, npcAt: [0.4, 0.86],
         rects: { greenhouse: [0.03, 0.1, 0.3, 0.22], well: [0.76, 0.15, 0.2, 0.17], shed: [0.62, 0.6, 0.36, 0.22] },
         effects: [
-          { type: 'stars', count: 18, height: 0.08 },
           { type: 'fireflies', count: 16, top: 0.3, band: 0.55 },
           { type: 'flicker', points: [[0.03, 0.1], [0.36, 0.09], [0.74, 0.09], [0.97, 0.12], [0.35, 0.88], [0.63, 0.88], [0.63, 0.7]], radius: 0.02 },
           { type: 'flutter', count: 5, color: '#e9c4ff', top: 0.05, fall: 0.3, x: 0.6 },

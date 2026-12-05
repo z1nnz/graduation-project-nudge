@@ -38,8 +38,6 @@ test('every object acts and changes in the world before its feature opens', () =
   assert.equal(living.actionFor({}), 'happy');
   assert.equal(living.changeFor({ change: 'open' }), 'open');
   assert.equal(living.changeFor({ change: 'explode' }), 'pulse');
-  const x0 = living.driftX(1, 0, 0.001), x1 = living.driftX(1, 100, 0.001);
-  assert.notEqual(x0, x1, 'the far layer drifts');
 });
 
 test('every living room has both compositions, a spot for every object and real destinations', () => {
@@ -68,5 +66,4 @@ test('the kit never touches feature logic or rewards', () => {
     .map(f => fs.readFileSync(path.join(web, 'assets/scenes/social_world', f), 'utf8')).join('\n');
   assert.doesNotMatch(sources, /firestore|httpsCallable|collection\(|addCoins|grantXp/);
   assert.match(sources, /prefers-reduced-motion/);
-  assert.match(sources, /visibilitychange/);
 });

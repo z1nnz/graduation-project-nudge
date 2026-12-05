@@ -51,6 +51,13 @@
   function visitSection(id) {
     const selector = sections.get(id);
     if (!selector) return false;
+    // The hall and the courtyard keep their panels closed until their opener is pressed.
+    const target = doc.querySelector(selector);
+    const panels = target?.matches('[data-community-panel]') ? [target] : [...target?.querySelectorAll('[data-community-panel]') || []];
+    const panel = panels.every(node => node.hidden) && panels[0];
+    if (panel) {
+      doc.querySelector(`[data-community-open="${panel.dataset.communityPanel}"]`)?.click();
+    }
     const section = [...doc.querySelectorAll(selector)].find(node => node.getClientRects().length);
     return root.NudgeSceneRoom.visitSection(section);
   }
@@ -76,7 +83,7 @@
       onUse: o.href || o.section ? r => {
         const href = navigation?.hrefFor(o.id) || o.href;
         if (href) { leave(href); return; }
-        if (!visitSection(o.id)) r.say([key === 'rooms' ? '先選一間自律房吧。' : '這裡目前無法使用。']);
+        if (!visitSection(o.id)) r.say([key === 'rooms' ? '先選一間自律房吧。' : o.empty || '這裡目前沒有內容。']);
       } : o.say ? r => r.say(o.say(doc)) : null,
     })),
   });

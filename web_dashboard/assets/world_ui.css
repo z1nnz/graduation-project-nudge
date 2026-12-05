@@ -603,7 +603,7 @@ body.world-page[data-page="privacy"] [data-privacy-revoke] {
   body.world-page .hero { padding: 18px; }
   body.world-page .button { width: auto; }
   body.world-page .timer-controls .button { width: 100%; }
-  body.world-page .w-hud h1 { font-size: 18px; }
+  body.world-page .w-hud h1 { font-size: 20px; }
   body.world-page[data-page="profile"] .fb-profile-actions { justify-content: center; padding: 8px; }
   body.world-page[data-page="profile"] .fb-profile-actions .button { width: 100%; }
   body.world-page[data-page="profile"] .fb-profile-header-bar { gap: 12px; }
@@ -683,8 +683,7 @@ body.w-page .w-hud h1 {
   margin: 0;
   color: #fff0d9;
   text-shadow: none;
-  font-size: clamp(16px, 2vw, 22px);
-  line-height: 1.28;
+  font: 400 clamp(20px, 2vw, 24px)/1.28 var(--w-pixel);
   overflow-wrap: anywhere;
 }
 body.w-page .w-hud > a {
@@ -752,7 +751,9 @@ body[data-growth-museum] .w-hud h1 { flex: 1; min-width: 0; overflow-wrap: anywh
 @media (max-width:760px){
   .table-responsive table:has(#webGroupMembersListTable) thead{display:none}
   .table-responsive table:has(#webGroupMembersListTable),#webGroupMembersListTable,#webGroupMembersListTable tr,#webGroupMembersListTable td{display:block;width:auto!important}
-  #webGroupMembersListTable tr{padding:10px 0}
+  #webGroupMembersListTable tr{padding:10px 14px}
+  #webGroupMembersListTable td:empty{display:none!important}
+  #webGroupMembersListTable td{border:0!important}
   #webGroupMembersListTable td{padding:4px 2px!important;text-align:left!important}
   #webGroupMembersListTable td[data-label]::before{content:attr(data-label) "：";color:#d9c3a0;font-weight:400}
   #webGroupMembersListTable td:last-child>div{justify-content:flex-start!important}
@@ -774,3 +775,13 @@ body.world-page .stage-hud #hudDesc{font-size:13px!important}
 .museum-view a:not(.w-btn){color:#7a3d12;font-weight:700;text-decoration:underline}
 body[data-living-room="guardian-report"] .metric-grid{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
 .metric-card .metric-info strong{white-space:nowrap}
+
+/* notices and invitations at the top of a page */
+.town-notice{display:block;margin:20px 0 0;padding:14px 18px;border:3px solid #7a4a26;border-radius:14px;background:#f6e6c5;color:#3b2417!important;font-size:16px;font-weight:700;line-height:1.6;text-align:left;text-decoration:none}
+.town-notice a,.town-notice u{color:#7a3b12;text-decoration:underline}
+.town-invite{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;margin:16px 0 24px;padding:14px 18px;border:3px solid #7a4a26;border-radius:14px;background:#f6e6c5;color:#3b2417}
+.town-invite strong{font-size:18px}.town-invite p{margin:4px 0 0;color:#5b3a24;font-size:15px;line-height:1.5}
+.town-invite-actions{display:flex;gap:10px}
+[data-request-action]{min-height:44px;padding:8px 18px;border:2px solid #7a4a26;border-radius:10px;background:#fff8e8;color:#3b2417;font-family:inherit;font-size:15px;font-weight:700;white-space:nowrap;cursor:pointer}
+[data-request-action^="approve"]{border-color:#1f6b45;background:#2f7d52;color:#fff}
+[data-request-action^="decline"]{border-color:#a3352c;color:#8f2a22}

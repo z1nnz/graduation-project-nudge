@@ -21,13 +21,13 @@
         'cabin-feedback': [0.39, 0.1, 0.23, 0.26], 'cabin-scene': [0.23, 0.34, 0.14, 0.36], profile: [0.63, 0.39, 0.12, 0.11],
       }, {
         npcAt: [0.52, 0.92],
-        effects: [lights([[0.22, 0.24], [0.79, 0.24]], 0.03), { type: 'stars', count: 10, height: 0.3 }, { type: 'dust', count: 18 }],
+        effects: [lights([[0.22, 0.24], [0.79, 0.24]], 0.03), { type: 'dust', count: 18 }],
         walkers: [{ id: 'letty', path: [[0.15, 0.85], [0.3, 0.82], [0.2, 0.9]], speed: 0.03, pause: 3000 }],
       }),
       tall: W('assets/home/room_base.png', 720 / 1279, {
         'desk-scene': [0.39, 0.44, 0.45, 0.13],
         'cabin-feedback': [0.31, 0.08, 0.38, 0.21], 'cabin-scene': [0.12, 0.29, 0.25, 0.27], profile: [0.67, 0.31, 0.2, 0.1],
-      }, { npcAt: [0.5, 0.82], effects: [lights([[0.12, 0.2], [0.88, 0.2]], 0.04), { type: 'dust', count: 14 }, { type: 'stars', count: 8, height: 0.2 }] }),
+      }, { npcAt: [0.5, 0.82], effects: [lights([[0.12, 0.2], [0.88, 0.2]], 0.04), { type: 'dust', count: 14 }] }),
     },
     board: {
       npc: 'scroll', line: '我是阿紙。來告示板排這週要做的事吧！',
@@ -51,7 +51,7 @@
       }, {
         npcAt: [0.32, 0.9],
         effects: [
-          { type: 'stars', count: 50, height: 0.3 }, { type: 'clouds', top: 0.1, band: 0.12, count: 4, alpha: 0.25 }, { type: 'birds', y: 0.12 },
+          { type: 'birds', y: 0.12 },
           lights([[0.52, 0.2], [0.52, 0.28], [0.52, 0.37], [0.52, 0.46], [0.52, 0.54], [0.52, 0.63], [0.46, 0.72], [0.58, 0.72]], 0.012),
           { type: 'flicker', points: [[0.1, 0.6], [0.2, 0.53], [0.9, 0.53], [0.95, 0.56], [0.3, 0.55]], radius: 0.008, color: '#ffe08a' },
           { type: 'smoke', points: [[0.06, 0.47], [0.92, 0.43]], rise: 0.06 },
@@ -66,7 +66,7 @@
         rooms: [0.52, 0.72, 0.18, 0.14], 'room-chat': [0.55, 0.25, 0.14, 0.12],
       }, {
         npcAt: [0.28, 0.9],
-        effects: [{ type: 'stars', count: 30, height: 0.3 }, { type: 'clouds', top: 0.12, band: 0.1, count: 3, alpha: 0.25 },
+        effects: [
           lights([[0.62, 0.21], [0.61, 0.3], [0.62, 0.39], [0.61, 0.48], [0.62, 0.57], [0.61, 0.66], [0.47, 0.76], [0.75, 0.76]], 0.02),
           { type: 'birds', y: 0.18, count: 4 }],
         walkers: [{ id: 'companion', path: [[0.2, 0.97], [0.45, 0.88], [0.6, 0.86]], speed: 0.04, pause: 2000 }],
@@ -128,7 +128,7 @@
         'future-letter': [0.51, 0.6, 0.31, 0.22], 'share-card': [0.27, 0.19, 0.08, 0.07], onboarding: [0.01, 0.23, 0.11, 0.37], pressure: [0.88, 0.23, 0.11, 0.37],
       }, {
         npcAt: [0.38, 0.92],
-        effects: [lights([[0.1, 0.16], [0.9, 0.16], [0.2, 0.12], [0.79, 0.12], [0.56, 0.64], [0.77, 0.64], [0.17, 0.44]], 0.02), { type: 'dust', count: 26 }, { type: 'stars', count: 6, height: 0.2 }],
+        effects: [lights([[0.1, 0.16], [0.9, 0.16], [0.2, 0.12], [0.79, 0.12], [0.56, 0.64], [0.77, 0.64], [0.17, 0.44]], 0.02), { type: 'dust', count: 26 }],
         walkers: [{ id: 'companion', path: [[0.25, 0.8], [0.45, 0.72], [0.3, 0.88]], speed: 0.03, pause: 3000 }],
       }),
       tall: W('assets/scenes/library/library_room.webp', 3 / 4, {
@@ -149,7 +149,7 @@
       npc: 'bounce', line: '我是跳跳！每天可以免費玩 3 次，四個遊樂設施隨你挑～',
       wide: W('assets/scenes/park/park_wide.webp', 1.5, { arcade: [0.47, 0.68, 0.13, 0.2] }, {
         npcAt: [0.42, 0.9],
-        effects: [{ type: 'clouds', top: 0.0, band: 0.07, count: 5, alpha: 0.3 }, { type: 'birds', y: 0.06 }, { type: 'balloons', points: [[0.36, 0.73], [0.38, 0.72], [0.71, 0.74], [0.73, 0.75]], radius: 0.01 }],
+        effects: [{ type: 'birds', y: 0.06 }],
       }),
       tall: W('assets/scenes/park/park.webp', 2 / 3, { arcade: [0.36, 0.76, 0.28, 0.2] }, { npcAt: [0.24, 0.95] }),
     },
@@ -160,17 +160,17 @@
         achievements: [0.06, 0.42, 0.14, 0.26], 'planet-builder': [0.73, 0.62, 0.21, 0.28],
       }, {
         npcAt: [0.42, 0.92],
-        effects: [{ type: 'stars', count: 60, height: 0.33 }, { type: 'clouds', top: 0.22, band: 0.08, count: 3, alpha: 0.2 }, lights([[0.1, 0.27], [0.9, 0.27], [0.83, 0.65]], 0.02), { type: 'birds', y: 0.15, count: 3, color: '#ffffff' }],
+        effects: [lights([[0.1, 0.27], [0.9, 0.27], [0.83, 0.65]], 0.02)],
       }),
       tall: W('assets/scenes/observatory/observatory_room.webp', 3 / 4, {
         planet: [0.2, 0.05, 0.6, 0.32], trends: [0.3, 0.45, 0.14, 0.15], 'virtual-devices': [0.47, 0.45, 0.16, 0.17],
         achievements: [0.06, 0.43, 0.18, 0.2], 'planet-builder': [0.01, 0.66, 0.32, 0.2],
-      }, { npcAt: [0.72, 0.95], effects: [{ type: 'stars', count: 40, height: 0.36 }, lights([[0.06, 0.24], [0.94, 0.24], [0.17, 0.68]], 0.03), { type: 'birds', y: 0.2, count: 3, color: '#ffffff' }] }),
+      }, { npcAt: [0.72, 0.95], effects: [lights([[0.06, 0.24], [0.94, 0.24], [0.17, 0.68]], 0.03)] }),
     },
     garden: {
       npc: 'sprout', line: '我是園丁苗苗。你的每個真實行動，都會在這裡長出一株植物。',
       wide: W('assets/scenes/garden/garden_wide.webp', 1.5, { 'garden-scene': [0.29, 0.33, 0.49, 0.28] }, {
-        npcAt: [0.22, 0.8], effects: [{ type: 'stars', count: 24, height: 0.1 }, { type: 'fireflies', count: 20, top: 0.25, band: 0.6 }],
+        npcAt: [0.22, 0.8], effects: [{ type: 'fireflies', count: 20, top: 0.25, band: 0.6 }],
         walkers: [{ id: 'companion', path: [[0.52, 0.96], [0.52, 0.64]], speed: 0.04, pause: 2500 }],
       }),
       tall: W('assets/scenes/garden/garden.webp', 2 / 3, { 'garden-scene': [0.2, 0.33, 0.6, 0.3] }, { npcAt: [0.4, 0.86] }),
@@ -184,7 +184,7 @@
       }, {
         npcAt: [0.62, 0.9],
         effects: [
-          { type: 'stars', count: 22, height: 0.1 }, { type: 'birds', y: 0.05 }, { type: 'clouds', top: 0.0, band: 0.06, count: 3, alpha: 0.25 },
+          { type: 'birds', y: 0.05 },
           { type: 'fountain', points: [[0.5, 0.47]], scale: 1.1, basin: 2 },
           lights([[0.07, 0.62], [0.93, 0.62], [0.39, 0.4], [0.61, 0.4], [0.36, 0.53], [0.64, 0.53], [0.5, 0.33]], 0.015),
           { type: 'flicker', points: [[0.21, 0.16], [0.27, 0.23], [0.47, 0.15], [0.53, 0.15], [0.79, 0.1], [0.88, 0.15], [0.12, 0.3]], radius: 0.008, color: '#ffe08a' },
@@ -203,7 +203,7 @@
       }, {
         npcAt: [0.5, 0.88],
         effects: [
-          { type: 'stars', count: 24, height: 0.08 }, { type: 'birds', y: 0.05, count: 4 },
+          { type: 'birds', y: 0.05, count: 4 },
           { type: 'fountain', points: [[0.5, 0.39]], scale: 1.6, basin: 2 },
           lights([[0.07, 0.48], [0.92, 0.5], [0.35, 0.36], [0.65, 0.36], [0.5, 0.3]], 0.025),
           { type: 'flicker', points: [[0.2, 0.13], [0.45, 0.14], [0.55, 0.14], [0.86, 0.13], [0.06, 0.25]], radius: 0.012, color: '#ffe08a' },

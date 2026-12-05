@@ -34,3 +34,27 @@ body[data-journal-scene] > main.journal-page{width:min(100% - 24px,900px);margin
 body[data-journal-scene] .journal-page > h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 body[data-journal-scene] .journal-page .museum-nav{display:flex;flex-wrap:wrap;gap:6px}
 .journal-writing{display:none}
+/* compact numbers, one nav pattern, buttons in a row */
+body[data-journal-scene] .journal-page .museum-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0 0;padding:0 0 10px}
+body[data-journal-scene] .journal-page .museum-nav a{min-width:0;min-height:44px;padding:6px 4px;border-radius:5px;font-size:15px;text-align:center}
+body[data-journal-scene] .journal-page .museum-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+body[data-journal-scene] .journal-page .museum-grid .museum-panel{margin:0;padding:12px 14px}
+body[data-journal-scene] .journal-page .museum-grid :is(h2,h3){margin:0;font-size:16px}
+body[data-journal-scene] .journal-page .museum-grid .museum-panel>strong{display:block;font-size:26px;line-height:1.35}
+body[data-journal-scene] .journal-page .museum-grid .museum-panel>strong.museum-state{font-size:17px}
+body[data-journal-scene] .journal-page .museum-grid p{margin:0;font-size:14px;line-height:1.5}
+body[data-journal-scene] .journal-page .museum-view{min-height:0}
+body[data-journal-scene] .journal-page .museum-row{margin-top:14px;gap:10px}
+body[data-journal-scene] .journal-page .museum-button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 14px;border:2px solid var(--w-frame);border-radius:3px;background:var(--w-gold);color:var(--w-ink-dark);font-family:var(--w-pixel);text-decoration:none}
+body[data-journal-scene] .journal-page .museum-timeline{border-left:0;margin-top:16px}
+body[data-journal-scene] .journal-page .museum-timeline li{margin:0 0 8px;padding:10px 14px;background:var(--w-parchment-hi);border:2px solid var(--w-frame);border-radius:3px}
+body[data-journal-scene] .journal-page .museum-timeline li::before{display:none}
+body[data-journal-scene] .journal-page .museum-timeline :is(h3,p){margin:0}
+body[data-journal-scene] .journal-page .museum-timeline time{color:#6b4a33;font-size:14px}
+body[data-journal-scene] .journal-page details{background:none;border:2px solid #c9a877;margin:10px 0}
+body[data-journal-scene] .journal-page summary{display:flex;align-items:center;min-height:44px;color:var(--w-ink-dark)}
+@media(min-width:700px){body[data-journal-scene] .journal-page .museum-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+body[data-journal-scene] .journal-page .museum-grid:has(>:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}}
+body[data-journal-scene] .journal-page .museum-row>select{flex:1 1 140px;width:auto;min-width:0}
+body[data-journal-scene] .journal-page .museum-row>:is(button,a){white-space:nowrap}
+body[data-journal-scene] .journal-page .museum-row>select+button{flex:0 0 auto}

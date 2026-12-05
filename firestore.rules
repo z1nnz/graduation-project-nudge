@@ -2829,8 +2829,14 @@ service cloud.firestore {
     }
 
     match /room_resonance_preferences/{preferenceId} {
+      // A member listens before the first choice exists, so a missing document
+      // named after them is readable too.
       allow read: if isAuth()
-        && (resource.data.userId == request.auth.uid || isStaff());
+        && (
+          (resource == null && preferenceId.matches('.+--' + request.auth.uid))
+          || resource.data.userId == request.auth.uid
+          || isStaff()
+        );
       allow write: if false;
     }
 

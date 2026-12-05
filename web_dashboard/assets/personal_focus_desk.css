@@ -17,3 +17,18 @@
   .fd-glass { transition: none; }
   .fd-reward { display: none; }
 }
+/* Nobody behind the timer shows through it. */
+.room-stage .room-float--focus { background: var(--w-parchment) !important; opacity: 1; }
+[data-room-key="focus"] main > .hero[hidden] { display: none !important; }
+/* Phone: the whole timer fits under the room, start button included. */
+.room-stage[data-layout="tall"] .room-float--focus { min-height: 0 !important; max-height: 50%; padding: 10px 12px !important; }
+.room-stage[data-layout="tall"] .room-float--focus .focus-timer-container { min-height: 0 !important; padding: 0 !important; }
+.room-stage[data-layout="tall"] .focus-presets { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 6px !important; }
+.room-stage[data-layout="tall"] .focus-presets .button { padding: 8px 6px !important; line-height: 1.4; white-space: normal; }
+.room-stage[data-layout="tall"] .focus-timer-container .timer-display { margin: 0 !important; font-size: 52px !important; line-height: 1.15 !important; }
+.room-stage[data-layout="tall"] .focus-timer-container .timer-status { margin: 0 0 8px !important; }
+body.world-page[data-page="personal"] .room-float .focus-presets .button[data-focus-mins][aria-pressed="true"][type="button"] { background: var(--w-gold) !important; color: var(--w-ink-dark) !important; }
+body.world-page[data-room-key="focus"] main.main { padding-top: 0 !important; }
+body.world-page[data-room-key="focus"] .room-stage { margin-top: 0 !important; }
+.room-stage[data-layout="tall"] .focus-presets .button { display: grid; justify-items: center; align-content: center; min-width: 0; }
+.room-float .focus-presets .button span { color: inherit !important; }

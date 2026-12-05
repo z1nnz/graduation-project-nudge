@@ -9,7 +9,8 @@
 .achievement-trophy[data-rarity="rare"] { border-bottom-color:var(--w-violet); }
 .achievement-trophy[data-rarity="legendary"] { border-bottom-color:var(--w-gold); }
 .achievement-trophy img { width:64px; height:64px; }
-.achievement-trophy.is-locked img { filter:brightness(0); }
+.achievement-trophy.is-locked img { filter:grayscale(1) opacity(.5); }
+#achievementReload { margin-block:0 16px; }
 .achievement-trophy.is-locked { background:var(--w-parchment); color:var(--w-ink-dark); }
 .achievement-condition { font:14px var(--w-text); line-height:1.5; }
 .achievement-date { font:14px var(--w-pixel); }

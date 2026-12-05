@@ -291,7 +291,7 @@
     };
   }
 
-  let labelTop = 64;
+  let labelTop = 64, hudBoxes = [];
   let zoomTouched = false;
   function resize() {
     if (!ctx) return;
@@ -307,7 +307,17 @@
     // Keep building signs below the top bar.
     const bar = doc.querySelector('.town-hud-identity')?.getBoundingClientRect?.();
     labelTop = bar ? Math.max(64, bar.bottom + 30) : 64;
+    measureHud();
   }
+
+  // Signs never slide under the panels on top of the map.
+  function measureHud() {
+    const at = canvas.getBoundingClientRect?.();
+    hudBoxes = !at || !doc.querySelectorAll ? [] : [...doc.querySelectorAll('.town-hud, .town-quest-tracker, .town-crowd, .town-hotbar')]
+      .map(n => n.getBoundingClientRect()).filter(r => r.width && r.height)
+      .map(r => ({ l: r.left - at.left - 4, r: r.right - at.left + 4, t: r.top - at.top - 4, b: r.bottom - at.top + 4 }));
+  }
+  root.setInterval?.(measureHud, 1500);
 
   // ---------- interaction ----------
   function toast(text, ms = 3200) {
@@ -957,18 +967,20 @@
     root.NudgeTownHud?.setPlayer(state.player, now);
     // Signs never pile up: the building nearest the player keeps its sign and
     // any sign that would overlap one already placed is hidden this frame.
-    const placed = [];
+    const placed = hudBoxes.slice();
     const order = BUILDINGS.map(b => ({ b, d: Math.hypot(b.door.x - state.player.x, b.door.y - state.player.y) }))
       .sort((a, c) => (a.b === state.near ? -1 : c.b === state.near ? 1 : a.d - c.d));
     for (const { b } of order) {
       const p = toScreen(b.label);
       const el = labels.get(b.id);
-      const x = p.x, y = Math.max(labelTop, p.y);
+      const lw = el.offsetWidth || 80, lh = el.offsetHeight || 24;
+      // A sign at the edge of the screen slides in whole instead of being cut off.
+      const x = p.x > -40 && p.x < w + 40 ? Math.min(Math.max(p.x, lw / 2 + 8), Math.max(lw / 2 + 8, w - lw / 2 - 8)) : p.x;
+      const y = Math.max(labelTop, p.y);
       el.style.left = `${x}px`;
       el.style.top = `${y}px`;
       el.classList.toggle('is-near', state.near === b);
       el.classList.toggle('is-hovered', state.hovered === b || currentRoute === b);
-      const lw = el.offsetWidth || 80, lh = el.offsetHeight || 24;
       const box = { l: x - lw / 2 - 4, r: x + lw / 2 + 4, t: y - lh - 2, b: y + 2 };
       const off = box.r < 0 || box.l > w || box.b < 0 || box.t > h;
       const clash = placed.some(o => box.l < o.r && box.r > o.l && box.t < o.b && box.b > o.t);

@@ -1,10 +1,9 @@
 (function (root) {
   'use strict';
-  // Dressing room (J2) on profile.html: walk to the rack and pull garments
-  // along it, put one on and turn once in the mirror (the reflection is the
-  // live character), and flip the name card on the wall to edit it.
-  // The look is kept on this device (avatar_layers.js); the name card keeps
-  // every original control and Cloud call (it is the same .profile-container).
+  // Dressing room (J2) on profile.html: walk to the rack, pick one of the
+  // characters you own and it is saved to your account, so the town, the App
+  // and your name card all show the same person. The mirror shows who you are.
+  // The name card keeps every original control and Cloud call.
   const doc = root.document;
   const room = root.NudgePageRoom;
   const A = root.NudgeAvatarLayers;
@@ -15,22 +14,22 @@
     tall: { mirror: [0.64, 0.46, 0.24, 0.22], rack: [0.1, 0.56, 0.42, 0.1], start: [0.5, 0.84], mirrorSpot: [0.6, 0.74], rackSpot: [0.3, 0.74] },
     wide: { mirror: [0.66, 0.42, 0.08, 0.3], rack: [0.2, 0.55, 0.22, 0.15], start: [0.5, 0.86], mirrorSpot: [0.62, 0.78], rackSpot: [0.3, 0.8] },
   };
-  const TABS = [['outfit', '衣服'], ['headwear', '頭飾'], ['accessory', '配件'], ['body', '髮色']];
+  const SERIES = ['星辰旅人', '星詠魔導', '焰心鬥士', '玫瑰學院', '月影忍者', '森語女神'];
+  const PAID_STARTERS = new Set([12, 15]);
+  const STAGES = [['第一階', 0], ['第二階', 10000], ['第三階', 30000]];
+  const ART = index => `assets/avatar/characters/character_${index}.webp`;
   const key = () => room.layout();
   const P = () => PLACES[key()] || PLACES.tall;
 
   const life = root.NudgeWorldLife?.attach(room, {
-    player: 'layered', // the dressing room shows the layered character you dress
     // The mirror and the rack are props over the art: they move themselves.
     pieceNode: id => (id === 'mirror' ? mirrorImg : id === 'rack' ? rackImg : null),
-    playerScale: 1,
-    playerScaleMin: 1,
     layouts: {
-      tall: { rects: { mirror: PLACES.tall.mirror, rack: PLACES.tall.rack, card: [0.43, 0.37, 0.18, 0.1], shelf: [0.12, 0.29, 0.25, 0.2] }, spots: { mirror: PLACES.tall.mirrorSpot, rack: PLACES.tall.rackSpot }, start: PLACES.tall.start, skyRect: [0.3, 0.05, 0.4, 0.19], floor: [0.64, 0.9], near: { fall: 'dust', plants: [{ x: 0.02, y: 0, size: 0.12, kind: 'ivy' }] } },
-      wide: { rects: { mirror: PLACES.wide.mirror, rack: PLACES.wide.rack, card: [0.42, 0.39, 0.17, 0.13], shelf: [0.23, 0.34, 0.14, 0.2] }, spots: { mirror: PLACES.wide.mirrorSpot, rack: PLACES.wide.rackSpot }, start: PLACES.wide.start, skyRect: [0.38, 0.09, 0.26, 0.26], floor: [0.72, 0.94], near: { fall: 'dust', plants: [{ x: 0.01, y: 0, size: 0.14, kind: 'ivy' }] } },
+      tall: { rects: { mirror: PLACES.tall.mirror, rack: PLACES.tall.rack, card: [0.43, 0.37, 0.18, 0.1], shelf: [0.12, 0.29, 0.25, 0.2] }, spots: { mirror: PLACES.tall.mirrorSpot, rack: PLACES.tall.rackSpot }, start: PLACES.tall.start, floor: [0.64, 0.9], near: { fall: 'dust' } },
+      wide: { rects: { mirror: PLACES.wide.mirror, rack: PLACES.wide.rack, card: [0.42, 0.39, 0.17, 0.13], shelf: [0.23, 0.34, 0.14, 0.2] }, spots: { mirror: PLACES.wide.mirrorSpot, rack: PLACES.wide.rackSpot }, start: PLACES.wide.start, floor: [0.72, 0.94], near: { fall: 'dust' } },
     },
     acts: {
-      mirror: { face: 'up', anim: 'look', fx: 'pop', sfx: 'sparkle', after: api => { api.player()?.spin('idle'); reflect.spin('idle'); } },
+      mirror: { face: 'up', anim: 'look', fx: 'pop', sfx: 'sparkle', after: api => { api.player()?.play('happy', { onEnd: () => api.player()?.play('idle') }); reflect?.play('happy'); root.setTimeout(() => reflect?.play('idle'), 900); } },
       rack: { face: 'up', fx: 'shake', sfx: 'open', after: () => openRack() },
       card: { face: 'up', anim: 'think', fx: 'lift', sfx: 'page', after: () => openCard() },
       shelf: { face: 'up', anim: 'read', fx: 'pull', sfx: 'page' },
@@ -46,12 +45,11 @@
   const reflectNode = make('span', 'dr-reflect');
   glass.append(reflectNode);
   const rackImg = make('img', 'dr-prop dr-rack-art');
-  rackImg.src = BASE + 'rack.png';
+  rackImg.src = BASE + 'rack.png?v=2';
   rackImg.alt = '';
-  const hung = make('div', 'dr-hung');
-  hung.setAttribute('aria-hidden', 'true');
-  room.frame.append(rackImg, hung, glass, mirrorImg);
-  let reflect = A.create(reflectNode, { look: A.loadLook(), scale: 1, animation: 'idle' });
+  room.frame.append(rackImg, glass, mirrorImg);
+  const standIn = () => root.NudgeSpritePlayer.characterPlayer(reflectNode, 'companion', { animation: 'idle', size: 128 });
+  let reflect = null;
 
   function place(n, r) {
     Object.assign(n.style, { left: r[0] * 100 + '%', top: r[1] * 100 + '%', width: r[2] * 100 + '%', height: r[3] * 100 + '%' });
@@ -61,111 +59,105 @@
     place(mirrorImg, p.mirror);
     place(glass, [p.mirror[0] + p.mirror[2] * 0.18, p.mirror[1] + p.mirror[3] * 0.09, p.mirror[2] * 0.64, p.mirror[3] * 0.72]);
     place(rackImg, p.rack);
-    place(hung, [p.rack[0] + p.rack[2] * 0.08, p.rack[1] + p.rack[3] * 0.2, p.rack[2] * 0.84, p.rack[3] * 0.75]);
     const g = glass.getBoundingClientRect();
-    // Whole figure in the glass: limited by its height and its width.
-    // The whole figure fits the glass: a 128 px cell scaled to its height.
-    const k = Math.min((g.height || 120) / 124, ((g.width || 60) * 1.9) / 128);
-    reflect.destroy();
-    reflect = A.create(reflectNode, { look: life?.player()?.look || A.loadLook(), scale: 1, animation: 'idle' });
-    // Centre the scaled figure, then mirror it.
-    Object.assign(reflectNode.style, { position: 'absolute', left: '50%', bottom: '0' });
-    reflectNode.style.transform = `translateX(-50%) scale(${k.toFixed(3)}) scaleX(-1)`;
-    reflectNode.style.transformOrigin = '50% 96%';
-    paintHung();
-  }
-  // A few garments always hang on the rack art itself.
-  function paintHung() {
-    hung.textContent = '';
-    const look = A.loadLook();
-    for (const id of A.MANIFEST.layers.outfit.map(x => x.id).slice(0, 4)) {
-      const g = make('span', 'dr-garment');
-      g.style.backgroundImage = `url("${A.BASE}outfit_${id}.webp")`;
-      if (id === look.outfit) g.classList.add('is-worn');
-      hung.append(g);
-    }
+    // The whole figure fits the glass, mirrored.
+    const size = Math.round(Math.min((g.height || 120) * 0.94, (g.width || 60) * 1.6));
+    Object.assign(reflectNode.style, { position: 'absolute', left: '50%', bottom: '2%', width: size + 'px', height: size + 'px' });
+    reflectNode.style.transform = 'translateX(-50%) scaleX(-1)';
+    reflect ||= root.NudgeChosenCharacter ? root.NudgeChosenCharacter.sprite(reflectNode, standIn) : standIn();
   }
 
-  // ---- the rack: drag along, tap to wear ----
+  // ---- the rack: the characters you own ----
   let rackPanel = null;
-  function openRack() {
-    if (rackPanel) { rackPanel.remove(); rackPanel = null; }
-    rackPanel = make('section', 'dr-rack w-parchment');
-    rackPanel.setAttribute('aria-label', '衣架：左右拖曳挑衣服');
-    const tabs = make('div', 'dr-tabs');
-    tabs.setAttribute('role', 'tablist');
+  const account = () => {
+    const user = root.firebase?.apps?.length ? root.firebase.auth().currentUser : null;
+    return user && !user.isAnonymous ? user : null;
+  };
+  /** Same rule as Cloud, which checks again before it saves. */
+  function owned(data, index) {
+    const start = index - (index % 3);
+    const items = Array.isArray(data?.unlockedAvatarItems) ? data.unlockedAvatarItems : [];
+    if (PAID_STARTERS.has(start) && !items.includes(`faceShape:${start}`)) return { ok: false, why: '到雜貨店兌換' };
+    const need = STAGES[index % 3][1];
+    const gained = Object.values(data?.avatarExperienceLedger || {}).reduce((sum, row) => sum + (Number(row?.[SERIES[start / 3]]) || 0), 0);
+    return gained >= need ? { ok: true } : { ok: false, why: `還差 ${need - gained} 經驗值` };
+  }
+  async function openRack() {
+    rackPanel?.remove();
+    const panel = rackPanel = make('section', 'dr-rack w-parchment');
+    panel.setAttribute('aria-label', '衣架：換角色');
+    const note = make('p', 'dr-note');
+    note.setAttribute('role', 'status');
     const rail = make('div', 'dr-rail');
     rail.setAttribute('role', 'listbox');
+    rail.setAttribute('aria-label', '你的角色');
     rail.tabIndex = 0;
     const close = make('button', 'w-btn dr-close');
     close.type = 'button';
     close.textContent = '收起衣架';
-    close.addEventListener('click', () => { rackPanel?.remove(); rackPanel = null; room.object('rack')?.focus(); });
-    let tab = 'outfit';
-    function fill() {
+    close.addEventListener('click', () => { panel.remove(); if (rackPanel === panel) rackPanel = null; room.object('rack')?.focus(); });
+    panel.append(note, rail, close);
+    room.stage.append(panel);
+    close.focus();
+    const user = account();
+    if (!user) { note.textContent = '登入後可以換角色。'; return; }
+    note.textContent = '正在打開衣架…';
+    const ref = root.firebase.firestore().collection('users').doc(user.uid);
+    let data;
+    try { data = (await ref.get()).data(); } catch { note.textContent = '讀不到你的角色，請檢查網路後再試一次。'; return; }
+    if (!panel.isConnected) return;
+    let busy = false;
+    function fill(message) {
+      const worn = Number(data?.avatarProfile?.faceShapeIndex);
+      note.textContent = message || '點一個角色就會換上，小鎮和手機都會一起換。';
       rail.textContent = '';
-      const look = life?.player()?.look || A.loadLook();
-      const items = A.MANIFEST.layers[tab].map(x => ({ ...x }));
-      if (tab === 'headwear' || tab === 'accessory') items.unshift({ id: null, name: '不戴' });
-      for (const it of items) {
+      for (let index = 0; index < 18; index++) {
+        const state = owned(data, index);
         const b = make('button', 'dr-item');
         b.type = 'button';
         b.setAttribute('role', 'option');
-        b.setAttribute('aria-selected', String(look[tab] === it.id));
-        b.dataset.part = `${tab}:${it.id ?? 'none'}`;
-        const pic = make('span', 'dr-item-pic');
-        {
-          const worn = { ...look, [tab]: it.id };
-          const stack = A.MANIFEST.order.filter(k => worn[k]).map(k => `${k}_${worn[k]}`);
-          pic.style.backgroundImage = stack.reverse().map(f => `url("${A.BASE}${f}.webp")`).join(',');
-        }
-        b.append(make('i', 'dr-hook'), pic, Object.assign(make('span', 'dr-item-name'), { textContent: it.name }));
-        b.addEventListener('click', () => {
-          if (moved > 6) return;
-          life?.setLook({ [tab]: it.id }, { spin: true, save: true });
-          reflect.setLook({ [tab]: it.id }, { spin: true });
-          life?.emote('player', 'star');
-          room.announce?.(`換上了${it.name}`);
-          paintHung();
-          fill();
-        });
+        b.setAttribute('aria-selected', String(index === worn));
+        b.dataset.character = String(index);
+        b.disabled = !state.ok;
+        const pic = make('img', 'dr-item-pic');
+        pic.src = ART(index);
+        pic.alt = '';
+        pic.loading = 'lazy';
+        const name = make('span', 'dr-item-name');
+        name.textContent = SERIES[Math.floor(index / 3)];
+        const stage = make('span', 'dr-item-stage');
+        stage.textContent = index === worn ? '穿著中' : state.ok ? STAGES[index % 3][0] : state.why;
+        b.append(make('i', 'dr-hook'), pic, name, stage);
+        b.addEventListener('click', () => wear(index));
         rail.append(b);
       }
+      rail.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' });
     }
-    for (const [id, label] of TABS) {
-      const t = make('button', 'w-btn dr-tab');
-      t.type = 'button';
-      t.setAttribute('role', 'tab');
-      t.textContent = label;
-      t.setAttribute('aria-selected', String(id === tab));
-      t.addEventListener('click', () => {
-        tab = id;
-        [...tabs.children].forEach(c => c.setAttribute('aria-selected', String(c === t)));
-        fill();
-        rail.scrollLeft = 0;
-      });
-      tabs.append(t);
+    async function wear(index) {
+      if (busy || index === Number(data?.avatarProfile?.faceShapeIndex)) return;
+      busy = true;
+      note.textContent = '正在換上…';
+      const keys = ['skinToneIndex', 'hairStyleIndex', 'hairColorIndex', 'eyeStyleIndex', 'eyebrowStyleIndex', 'mouthStyleIndex',
+        'outfitStyleIndex', 'outfitColorIndex', 'accessoryIndex', 'backgroundColorIndex'];
+      const before = data?.avatarProfile || {};
+      const avatarProfile = Object.fromEntries(keys.map(k => [k, Number.isSafeInteger(before[k]) && before[k] >= 0 ? before[k] : 0]));
+      Object.assign(avatarProfile, { faceShapeIndex: index, avatarIconIndex: index, useCustomImage: before.useCustomImage === true, customImagePath: before.customImagePath || null });
+      try {
+        const result = (await root.firebase.app().functions('asia-east1').httpsCallable('equipRewardAvatar')({
+          avatarProfile, backgroundTheme: data?.backgroundTheme || 'softGlow', faceCatalogItemId: null, iconCatalogItemId: null,
+          clientRequestId: `web-equip-${index}-${Date.now()}`, sourceSurface: 'web',
+        })).data;
+        if (result?.avatarProfile?.faceShapeIndex !== index) throw new Error('unconfirmed');
+        data = { ...data, avatarProfile: result.avatarProfile };
+        root.NudgeChosenCharacter?.set(index);
+        life?.emote('player', 'star');
+        room.announce?.(`換上了${SERIES[Math.floor(index / 3)]}`);
+        fill(`換好了：${SERIES[Math.floor(index / 3)]}${STAGES[index % 3][0]}。`);
+      } catch {
+        fill('這次沒有換成功，請再試一次。');
+      } finally { busy = false; }
     }
-    // Drag the rail like sliding hangers along a pole.
-    let down = null, moved = 0;
-    rail.addEventListener('pointerdown', e => { down = { x: e.clientX, left: rail.scrollLeft }; moved = 0; });
-    rail.addEventListener('pointermove', e => {
-      if (!down) return;
-      moved = Math.abs(e.clientX - down.x);
-      rail.scrollLeft = down.left - (e.clientX - down.x);
-      rail.classList.toggle('is-sliding', moved > 6);
-    });
-    const up = () => { down = null; root.setTimeout(() => { moved = 0; rail.classList.remove('is-sliding'); }, 0); };
-    rail.addEventListener('pointerup', up);
-    rail.addEventListener('pointerleave', up);
-    rail.addEventListener('keydown', e => {
-      if (e.key === 'ArrowRight') rail.scrollBy({ left: 120 });
-      if (e.key === 'ArrowLeft') rail.scrollBy({ left: -120 });
-    });
     fill();
-    rackPanel.append(tabs, rail, close);
-    room.stage.append(rackPanel);
-    tabs.firstChild.focus();
   }
 
   function openCard() {

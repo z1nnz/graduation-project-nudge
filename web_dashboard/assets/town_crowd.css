@@ -39,3 +39,5 @@
   .town-crowd:not(.is-open) > :not(.town-crowd-chip) { display: none; }
   .town-crowd.is-open { width: min(320px, calc(100vw - 24px)); padding: 0 10px 8px; }
 }
+/* The owl's first tour owns the bottom of the screen. */
+body:has(#townDialog:not([hidden])) .town-crowd { display: none; }

@@ -27,7 +27,7 @@
         source: 'named',
         count: named.length,
         nodes: named.slice(0, MAX_SHOWN).map(name => ({ name, color: COLORS[name] || PLAIN })),
-        note: named.length ? '' : '還沒有解鎖新的星球。完成任務與專注，星系會慢慢長出來。',
+        note: named.length ? '' : '還沒有解鎖星球，先把今天的委託完成吧。',
       };
     }
     const count = Number(data?.planetCount);
@@ -39,7 +39,7 @@
         note: `舊版紀錄顯示你有 ${count} 顆星球；當時沒有記錄星球類型，所以這裡用同一種外觀顯示。`,
       };
     }
-    return { source: 'none', count: 0, nodes: [], note: '還沒有解鎖新的星球。完成任務與專注，星系會慢慢長出來。' };
+    return { source: 'none', count: 0, nodes: [], note: '還沒有解鎖星球，先把今天的委託完成吧。' };
   }
 
   return Object.freeze({ planets, BASE, COLORS, MAX_SHOWN });

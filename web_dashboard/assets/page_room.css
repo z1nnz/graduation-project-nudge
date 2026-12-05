@@ -23,7 +23,7 @@ body[data-page="privacy"] .main > section[hidden] { display: none !important; }
 /* A page's main control floating over its room. */
 .room-float {
   position: absolute !important;
-  z-index: 6;
+  z-index: 200;
   margin: 0 !important;
   overflow: auto;
   border: 4px solid var(--w-wood-deep) !important;

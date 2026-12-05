@@ -29,7 +29,6 @@ body.w-page:has(.section-page-header, .section-page-directory) > .w-hud > a[data
 
 body.w-page:has(.section-page-header, .section-page-directory) > .w-hud h1 {
   color: #f7e4c6;
-  font-size: clamp(16px, 2.3vw, 23px);
 }
 
 

@@ -269,7 +269,7 @@ test("App surfaces composable relationship tools and separates growth tracks", (
     webApp,
     /updateNavigationRecommendation\(userRole\)/,
   );
-  assert.match(webApp, /團體成員身分/);
+  assert.match(webApp, /你是團體成員/);
   assert.match(
     webApp,
     /function buildRelationshipCapabilityInput\(data = \{\}\)/,

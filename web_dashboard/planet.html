@@ -21,167 +21,24 @@
 <link rel="stylesheet" href="assets/section_pages.css?v=13">
   </head>
   <body class="w-page world-page" data-observatory-scene="planet" data-page="planet">
-    <header class="w-hud"><a data-town-return href="town.html">← 回小鎮</a><h1>星球天文台</h1></header>
+    <header class="w-hud"><a data-town-return href="town.html">← 回小鎮</a><h1>自律星球</h1></header>
     <div class="world-shell">
       <main class="main w-main">
-        <header class="hero split planet-hero cinematic"><div><span class="eyebrow">自律星球</span><h1>自律星球把每天的努力變成可視化成果。</h1><p>任務、健康與專注資料會累積成你的個人星系。</p></div><div class="planet-ledger"><span>已解鎖星球</span><strong id="planetCount">讀取中</strong><p id="planetNote" role="status" aria-live="polite">只顯示你自己帳號的星球成果。</p></div></header>
-        <p class="w-parchment">下面是星球的示意模型；你的實際進度看上面的數字。</p>
-        <section class="planet-stage page-section immersive-stage" data-tilt>
-
-          <!-- Solar System View -->
-          <div class="view-solar-system active">
-            <div class="starfield"></div>
-            <div class="planet-shadow"></div>
-            <div class="planet">
-              </div>
-
-
-            <div class="orbit-line orbit-unlocked" id="unlockedPlanetsOrbit" style="width: 500px; height: 500px; animation-duration: 40s;">
-              <!-- Unlocked planets will be injected here via JS -->
-            </div>
-
-            <div class="orbit-line orbit-one">
-              <div class="mission-satellite s1"></div>
-              <div class="mission-satellite s2"></div>
-              <div class="mission-satellite s3"></div>
-            </div>
-            <div class="orbit-line orbit-two">
-              <div class="mission-satellite s4"></div>
-              <div class="mission-satellite s5"></div>
-              <div class="mission-satellite s6"></div>
-            </div>
-            <div class="orbit-line orbit-three">
-              <div class="mission-satellite s7"></div>
-              <div class="mission-satellite s8"></div>
-              <div class="mission-satellite s9"></div>
-            </div>
-            <div class="orbit-line orbit-four">
-              <div class="mission-satellite s10"></div>
-              <div class="mission-satellite s11"></div>
-              <div class="mission-satellite s12"></div>
-            </div>
-            <div class="orbit-line orbit-five">
-              <div class="asteroid a1"></div>
-              <div class="asteroid a2"></div>
-              <div class="asteroid a3"></div>
-            </div>
-            <!-- Meteor Shower Container -->
-            <div class="meteor-shower-container" id="meteorShower"></div>
-          </div>
-
-          <!-- Galaxy View -->
-          <div class="view-galaxy" style="display: none;">
-            <div class="galaxy-core"></div>
-            <div class="galaxy-orbit-line g-orbit-one">
-              <div class="galaxy-planet g1"></div><div class="galaxy-planet g2"></div><div class="galaxy-planet g3"></div><div class="galaxy-planet g4"></div>
-            </div>
-            <div class="galaxy-orbit-line g-orbit-two">
-              <div class="galaxy-planet g5"></div><div class="galaxy-planet g6"></div><div class="galaxy-planet g7"></div><div class="galaxy-planet g8"></div>
-            </div>
-            <div class="galaxy-orbit-line g-orbit-three">
-              <div class="galaxy-planet g9"></div><div class="galaxy-planet g10"></div><div class="galaxy-planet g11"></div><div class="galaxy-planet g12"></div>
-            </div>
-            <div class="galaxy-orbit-line g-orbit-four">
-              <div class="galaxy-planet g13"></div><div class="galaxy-planet g14"></div><div class="galaxy-planet g15"></div><div class="galaxy-planet g16"></div>
-            </div>
-            <div class="galaxy-orbit-line g-orbit-five">
-              <div class="galaxy-planet g17"></div><div class="galaxy-planet g18"></div><div class="galaxy-planet g19"></div><div class="galaxy-planet g20"></div>
-            </div>
-            <div class="galaxy-orbit-line g-orbit-six">
-              <div class="galaxy-planet g21"></div><div class="galaxy-planet g22"></div><div class="galaxy-planet g23"></div><div class="galaxy-planet g24"></div>
-            </div>
-          </div>
-
-          <!-- Universe View -->
-          <div class="view-universe" style="display: none;">
-            <div class="universe-core"></div>
-            <div class="universe-orbit-line u-orbit-x">
-              <div class="universe-planet u1"></div><div class="universe-planet u2"></div><div class="universe-planet u3"></div>
-            </div>
-            <div class="universe-orbit-line u-orbit-y">
-              <div class="universe-planet u4"></div><div class="universe-planet u5"></div><div class="universe-planet u6"></div>
-            </div>
-            <div class="universe-orbit-line u-orbit-z">
-              <div class="universe-planet u7"></div><div class="universe-planet u8"></div><div class="universe-planet u9"></div>
-            </div>
-            <div class="universe-orbit-line u-orbit-w">
-              <div class="universe-planet u10"></div><div class="universe-planet u11"></div><div class="universe-planet u12"></div>
-            </div>
-            <div class="universe-bg"></div>
-            <div class="universe-web"></div>
-          </div>
-
-          <!-- Explosion Overlay -->
-          <div class="explosion-overlay" id="explosionOverlay">
-            <div class="starry-sky"></div>
-            <div class="supernova-rays"></div>
-            <div class="shockwave-ring"></div>
-            <div class="atomic-flash"></div>
-            <div class="debris-container" id="debrisContainer"></div>
-          </div>
-
-          <!-- Black Hole Suction Overlay -->
-          <div class="blackhole-overlay" id="blackholeOverlay">
-            <div class="blackhole-center"></div>
-          </div>
-
-
-
-          <div class="stage-hud">
-            <small id="hudTitle">星球演進</small>
-            <strong id="planetHud">太陽系</strong>
-            <span id="hudDesc">每週一早上五點結算，任務完成率達 70% 即可解鎖新行星</span>
-            <div class="stage-nav">
-              <button class="cyber-btn micro-split-btn" id="navSolar">太陽系</button>
-              <button class="cyber-btn micro-split-btn" id="navGalaxy">銀河系</button>
-              <button class="cyber-btn micro-split-btn" id="navUniverse">宇宙</button>
-            </div>
-          </div>
-
-          <!-- Mission Orb (Floating Button) -->
-          <button id="missionOrbBtn" class="w-btn" type="button" aria-label="翻開今日委託冊">今日委託冊</button>
-
-          <!-- Mission Log Panel -->
-          <div class="mission-log-panel" id="missionLogPanel">
-	            <div class="mission-log-header" style="display: flex; justify-content: space-between; align-items: center;" id="missionToggleBtn">
-	              <span>今日軌道任務</span>
-	            </div>
-            <ul class="mission-list" id="dynamicMissionList">
-              <!-- Dynamically populated by JS -->
-            </ul>
-
-          </div>
-
-          <!-- Combo Display Container -->
-          <div id="comboContainer" class="combo-container"></div>
+        <div class="planet-page">
+        <section class="planet-card" id="missionLogPanel">
+          <h2>今日委託</h2>
+          <p>完成後打勾，會和手機同步。</p>
+          <ul class="mission-list" id="dynamicMissionList"></ul>
         </section>
-
+        <section class="planet-card">
+          <h2>我的星球</h2>
+          <p>已解鎖 <strong id="planetCount">讀取中</strong> 顆。每週一早上 5 點結算，上週任務完成率到 70% 就多一顆。</p>
+          <p id="planetNote" role="status" aria-live="polite"></p>
+          <ul class="planet-shelf" id="planetShelf" aria-label="星球架"></ul>
+        </section>
+        </div>
       </main>
     </div>
-    <script>
-      // Sync targeted planet & satellite colors from admin dashboard
-      document.addEventListener('DOMContentLoaded', () => {
-        const colors = JSON.parse(localStorage.getItem('nudgeColors') || '{}');
-
-        if (colors['planet']) {
-          const p = document.querySelector('.planet');
-          if (p) {
-            p.style.background = `radial-gradient(circle at 38% 28%, ${colors['planet']}44, transparent 30%), linear-gradient(145deg, #0a0f25, ${colors['planet']})`;
-            p.style.boxShadow = `inset 0 0 40px ${colors['planet']}66, 0 0 20px ${colors['planet']}33`;
-          }
-        }
-
-        ['sat1', 'sat2', 'sat3'].forEach(satId => {
-          if (colors[satId]) {
-            const sat = document.querySelector(`.mission-satellite.${satId.replace('sat', 's')}`);
-            if (sat) {
-              sat.style.background = colors[satId];
-              sat.style.boxShadow = `0 0 15px ${colors[satId]}`;
-            }
-          }
-        });
-      });
-    </script>
     <script src="assets/town_routes.js?v=11"></script>
     <script src="assets/town_return.js?v=3"></script>
     <script src="assets/app.js?v=39"></script>
@@ -207,22 +64,23 @@
 
         function render(data) {
           const result = core.planets(data);
-          show(String(result.count), result.note || '只顯示你自己帳號的星球成果。');
-          const orbit = document.getElementById('unlockedPlanetsOrbit');
-          if (!orbit) return;
-          orbit.textContent = '';
-          orbit.setAttribute('role', 'img');
-          orbit.setAttribute('aria-label', result.count ? `已解鎖 ${result.count} 顆星球` : '還沒有解鎖的星球');
-          const radius = window.innerWidth <= 620 ? 110 : 250;
-          document.documentElement.style.setProperty('--planet-orbit-radius', `${radius}px`);
-          result.nodes.forEach((planet, index) => {
-            const node = document.createElement('div');
-            node.className = 'unlocked-planet-node';
-            node.title = planet.name;
-            node.style.setProperty('--planet-angle', `${(360 / result.nodes.length) * index}deg`);
-            node.style.setProperty('--planet-color', planet.color);
-            orbit.appendChild(node);
-          });
+          show(String(result.count), result.note);
+          const shelf = document.getElementById('planetShelf');
+          const art = { 綠洲星球: 'oasis', 熔岩星球: 'lava', 冰雪星球: 'ice', 沙漠星球: 'desert', 水晶星球: 'crystal', 暗物質星球: 'dark' };
+          const card = (name, count) => {
+            const li = document.createElement('li');
+            const img = document.createElement('img');
+            img.src = `assets/scenes/observatory/planet_${art[name] || 'plain'}.webp`; img.alt = '';
+            const label = document.createElement('span'); label.textContent = art[name] ? name : '星球';
+            const state = document.createElement('small'); state.textContent = count ? (count > 1 ? `有 ${count} 顆` : '已解鎖') : '還沒解鎖';
+            li.className = count ? '' : 'is-locked';
+            li.append(img, label, state);
+            return li;
+          };
+          const owned = new Map();
+          result.nodes.forEach(p => owned.set(p.name, (owned.get(p.name) || 0) + 1));
+          const names = [...owned.keys(), ...Object.keys(art).filter(n => !owned.has(n))];
+          shelf.replaceChildren(...names.map(n => card(n, owned.get(n) || 0)));
         }
 
         function start() {
@@ -233,10 +91,10 @@
             if (unsubscribe) { unsubscribe(); unsubscribe = null; }
             if (!user || user.isAnonymous) {
               render(null);
-              show('—', '登入後才會顯示你的星球；這裡不顯示示範帳號的資料。');
+              show('—', '登入後就能看到你的星球。');
               return;
             }
-            show('讀取中', '只顯示你自己帳號的星球成果。');
+            show('讀取中', '');
             unsubscribe = window.firebase.firestore().collection('users').doc(user.uid).onSnapshot({includeMetadataChanges:true}, snap => {
               if (own !== generation || window.firebase.auth().currentUser?.uid !== user.uid) return;
               if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) {
@@ -254,21 +112,6 @@
         start();
       })();
     </script>
-    <style>
-      .unlocked-planet-node {
-        position: absolute; width: 24px; height: 24px; border-radius: 50%; top: 50%; left: 50%;
-        background: radial-gradient(circle at 30% 30%, #fff, var(--planet-color));
-        box-shadow: 0 0 20px var(--planet-color), 0 0 40px color-mix(in srgb, var(--planet-color) 55%, transparent);
-        transform: translate(-50%, -50%) rotate(var(--planet-angle)) translateX(var(--planet-orbit-radius, 250px)) rotate(calc(-1 * var(--planet-angle)));
-        animation: planet-orbit 40s linear infinite;
-      }
-      @keyframes planet-orbit {
-        from { transform: translate(-50%, -50%) rotate(var(--planet-angle)) translateX(var(--planet-orbit-radius, 250px)) rotate(calc(-1 * var(--planet-angle))); }
-        to { transform: translate(-50%, -50%) rotate(calc(var(--planet-angle) + 360deg)) translateX(var(--planet-orbit-radius, 250px)) rotate(calc(-1 * var(--planet-angle) - 360deg)); }
-      }
-      .orbit-unlocked { border: 1px dashed rgba(255,255,255,0.1); }
-      @media (prefers-reduced-motion: reduce) { .unlocked-planet-node { animation: none; } }
-    </style>
 
 </body>
 </html>

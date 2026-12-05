@@ -23,5 +23,5 @@ test('watering changes no records and motion stops for reduced motion', () => {
   assert.ok(read('web_dashboard/assets/garden_scene_life.css').includes('prefers-reduced-motion'));
   const html = read('web_dashboard/garden.html');
   assert.ok(html.indexOf('garden_scene.js') < html.indexOf('garden_scene_life.js'));
-  assert.ok(read('web_dashboard/assets/garden_scene.js').includes('garden_wide_mid.webp'));
+  assert.ok(read('web_dashboard/assets/garden_scene.js').includes('garden_wide.webp'));
 });

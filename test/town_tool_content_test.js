@@ -1,8 +1,8 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const {scenarioDraft,catalogRows,steps}=require('../web_dashboard/assets/town_tools.js');
-test('scenario exports actual user text with an explicit non-research label',()=>{
+test('scenario exports actual user text as a script draft',()=>{
  const output=scenarioDraft(' My title ',' <script>plain text</script> ');
- assert.match(output,/本人輸入，非正式研究結果/);assert.match(output,/<script>plain text<\/script>/);
+ assert.match(output,/^講稿草稿/);assert.match(output,/<script>plain text<\/script>/);
  for(const args of [['','body'],['t',''],['t','x'.repeat(8001)]])assert.throws(()=>scenarioDraft(...args));
 });
 test('catalog presentation ignores drafts and never presents ownership or reward claims',()=>{

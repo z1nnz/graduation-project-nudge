@@ -10,11 +10,11 @@ test('multiple growth surfaces share one bootstrap; a failed injected script can
  const scripts=[],doc={head:{append(n){scripts.push(n);}},createElement(){return {setAttribute(k,v){this[k]=v;},remove(){scripts.splice(scripts.indexOf(this),1);}};},querySelector(){return scripts.find(s=>s.src.startsWith('assets/app.js'))||null;},addEventListener(){},getElementById(){return null;}};
  const root={document:doc,addEventListener(){}};vm.runInNewContext(fs.readFileSync('web_dashboard/assets/growth_world.js','utf8'),root);root.NudgeGrowthWorld.connect(()=>{});root.NudgeGrowthWorld.connect(()=>{});assert.equal(scripts.length,1);scripts[0].onerror();root.NudgeGrowthWorld.connect(()=>{});assert.equal(scripts.length,1);
 });
-test('sky animation uses a complete reduced first frame and cancels hidden/offscreen frames',()=>{
- const frames=new Map(),events={},media={matches:true,addEventListener(k,fn){events.media=fn;},removeEventListener(){}},context=new Proxy({},{get:()=>()=>{}});let next=0,intersection;
- const stage={children:[],prepend(n){this.children.unshift(n);},append(n){this.children.push(n);},getBoundingClientRect(){return {width:360,height:680};}},doc={hidden:false,documentElement:{},createElement(tag){return {style:{},setAttribute(){},getContext(){return context;},remove(){}};},addEventListener(k,fn){events[k]=fn;},removeEventListener(){}};
- const root={document:doc,matchMedia:()=>media,devicePixelRatio:1,getComputedStyle:()=>({getPropertyValue:()=>''}),requestAnimationFrame(fn){frames.set(++next,fn);return next;},cancelAnimationFrame(id){frames.delete(id);},addEventListener(k,fn){events[k]=fn;},removeEventListener(){},IntersectionObserver:class{constructor(fn){intersection=fn;}observe(){}disconnect(){}}};
- vm.runInNewContext(fs.readFileSync('web_dashboard/assets/observatory_life.js','utf8'),root);const life=root.NudgeObservatoryLife.mount(stage,()=>null);
- function step(t){for(const [id,fn]of [...frames]){frames.delete(id);fn(t);}}
- step(0);assert.equal(frames.size,0);assert.equal(stage.children[1].style.transform,'none');media.matches=false;events.media();step(10);assert.equal(frames.size,1);doc.hidden=true;events.visibilitychange();assert.equal(frames.size,0);doc.hidden=false;events.visibilitychange();assert.equal(frames.size,1);intersection([{isIntersecting:false}]);assert.equal(frames.size,0);life.destroy();
+test('the sky only joins days that have records',()=>{
+ const calls=[];const g=new Proxy({},{get:(_,k)=>(...a)=>{calls.push(k);}});
+ const stage={kids:[],prepend(n){this.kids.unshift(n);},getBoundingClientRect:()=>({width:360,height:680})};let removed=false;
+ const root={document:{documentElement:{},createElement:()=>({setAttribute(){},getContext:()=>g,remove(){removed=true;}})},getComputedStyle:()=>({getPropertyValue:()=>''})};
+ vm.runInNewContext(fs.readFileSync('web_dashboard/assets/observatory_life.js','utf8'),root);
+ let points=[[1,1]];const life=root.NudgeObservatoryLife.mount(stage,()=>points);assert.equal(calls.includes('stroke'),false,'one day has nothing to join');
+ points=[[1,1],[5,5],[9,2]];life.redraw();assert.equal(calls.filter(k=>k==='lineTo').length,2);assert.ok(calls.includes('stroke'));life.destroy();assert.ok(removed);
 });

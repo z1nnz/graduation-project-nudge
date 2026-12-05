@@ -21,7 +21,13 @@
     setTimeout(() => URL.revokeObjectURL(url),0);
   }
   function message(text) { status.textContent = text; }
-  const ui = {node,button,download,message};
+  // 2026-12-05T06:10:00.000Z → 12月5日 14:10 (Taipei); ui.day leaves the time out.
+  function when(value,options={hour:'2-digit',minute:'2-digit',hour12:false}) {
+    const d=new Date(value);if(!Number.isFinite(d.getTime()))return '';
+    const year=d.toLocaleDateString('en-CA',{timeZone:'Asia/Taipei',year:'numeric'}).slice(0,4)===String(new Date().getFullYear())?{}:{year:'numeric'};
+    return new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',...year,month:'long',day:'numeric',...options}).format(d);
+  }
+  const ui = {node,button,download,message,when,day:value=>when(value,{})};
   const route = isDemo ? {...core.routes[1]} : core.routeFor(location.pathname.split('/').pop());
   document.getElementById('museumTitle').textContent = route.label;
   document.getElementById('museumDescription').textContent = route.description;
@@ -39,7 +45,7 @@
     const key = globals[feature];
     if (root[key]) return Promise.resolve(root[key]);
     return new Promise((resolve,reject) => {
-      const script=node('script',null,{src:'assets/growth_'+feature+'.js?v=2'});
+      const script=node('script',null,{src:'assets/growth_'+feature+'.js?v=3'});
       script.onload=() => root[key] ? resolve(root[key]) : reject(new Error('module'));
       script.onerror=() => reject(new Error('module'));
       document.head.append(script);
@@ -51,7 +57,7 @@
       const a=node('a',null,{href:r.file,class:'museum-book'});
       a.append(node('strong',r.label),node('span',r.description));shelf.append(a);
     }
-    host.append(shelf,node('p','這些數字只算你自己完成的活動。家庭、團體成果不換算成個人 XP 或自律幣。'));
+    host.append(shelf,node('p','這些數字只算你自己完成的活動。家庭、團體的成果不會變成個人經驗值或自律幣。'));
   }
   async function show(user) {
     const epoch=++generation;
@@ -59,7 +65,7 @@
     // Never use demo IDs, caches or another viewer's route parameter as identity.
     const uid = !user?.isAnonymous && user?.uid ? user.uid : null;
     const alive=() => epoch===generation && (isDemo || (root.firebase.auth().currentUser?.uid===uid && !root.firebase.auth().currentUser?.isAnonymous));
-    if (route.id==='home') {shelves();message(uid?'已登入；點選一本書開始回顧。':'登入後看看你的成長紀錄。');return;}
+    if (route.id==='home') {shelves();message(uid?'點一本書開始回顧。':'登入後看看你的成長紀錄。');return;}
     if (!uid && !isDemo) {
       host.append(node('h2','登入後可查看紀錄'),node('a','登入',{href:'login.html'}));
       message('尚未登入。');return;

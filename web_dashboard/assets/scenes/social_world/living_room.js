@@ -9,9 +9,8 @@
   //  - the player's companion walks to an object first, acts, and the object
   //    itself changes (door opens, lamp lights, poster flutters) before the
   //    real feature opens in the scene panel;
-  //  - three moving layers: far (drifting clouds / stars over a sky band),
-  //    the room art with its life (effects, walkers), near (swaying
-  //    foreground plants and falling petals, light parallax);
+  //  - the room art with its life (effects, walkers) and a near layer of
+  //    falling petals with light parallax;
   //  - reduced motion: the companion jumps, nothing moves, first frame stays.
   // Feature logic is untouched: object content is the page's existing DOM.
 
@@ -47,10 +46,8 @@
   function actionFor(object) { return ACTIONS[object.action] || 'happy'; }
   function changeFor(object) { return CHANGES.includes(object.change) ? object.change : 'pulse'; }
 
-  /** Drifting far-layer item x position (0..1) for item i at frame f. */
-  function driftX(i, f, speed) { return ((i * 0.37 + f * speed * (1 + (i % 3) * 0.3)) % 1.2) - 0.1; }
 
-  const pure = { ACTIONS, CHANGES, standPoint, walkAnimation, walkDuration, along, actionFor, changeFor, driftX };
+  const pure = { ACTIONS, CHANGES, standPoint, walkAnimation, walkDuration, along, actionFor, changeFor };
   const doc = root.document;
   if (!doc) return Object.freeze({ ...pure, mount: null });
 
@@ -73,8 +70,7 @@
    *   objects[].panelTitle, objects[].variant
    *   companion          character id for the player (default 'companion')
    *   playerAt           start point [x, y] in art fractions (per layout too)
-   *   far                { band: [top, bottom], kind: 'clouds' | 'stars' | 'lanterns' | 'snow' | 'petals' }
-   *   near               { plants: true, petals: 'petal' | 'leaf' | 'snow' | false }
+   *   near               { petals: 'petal' | 'leaf' | 'snow' | false }
    */
   function mount(options) {
     if (!root.NudgeSceneRoom) return null;
@@ -109,7 +105,7 @@
       try {
         const body = el('span', 'living-sprite');
         companion.append(body);
-        sprite = root.NudgeSpritePlayer.characterPlayer(body, companionId, { animation: 'idle', size: 108 });
+        sprite = root.NudgeSpritePlayer.characterPlayer(body, companionId, { animation: 'idle', size: Math.round(companion.clientWidth || 112) });
       } catch { sprite = null; }
     }
     async function showFace() {
@@ -179,22 +175,11 @@
       }
     }
 
-    // ---------- far and near layers ----------
-    const far = el('canvas', 'living-far');
-    far.setAttribute('aria-hidden', 'true');
+    // ---------- near layer ----------
     const near = el('div', 'living-near');
     near.setAttribute('aria-hidden', 'true');
-    room.frame.append(far, near);
-    const farOptions = options.far || { band: [0, 0.18], kind: 'clouds' };
-    const nearOptions = options.near || { plants: true, petals: 'petal' };
-    if (nearOptions.plants !== false) {
-      for (let i = 0; i < 5; i++) {
-        const plant = el('span', `living-plant living-plant--${i % 3}`);
-        plant.style.left = `${[2, 22, 48, 71, 90][i]}%`;
-        plant.style.animationDelay = `${-i * 0.7}s`;
-        near.append(plant);
-      }
-    }
+    room.frame.append(near);
+    const nearOptions = options.near || { petals: 'petal' };
     if (nearOptions.petals) {
       for (let i = 0; i < 9; i++) {
         const petal = el('span', `living-petal living-petal--${nearOptions.petals}`);
@@ -204,49 +189,8 @@
         near.append(petal);
       }
     }
-    const g = far.getContext ? far.getContext('2d') : null;
-    let raf = null, frameNo = 0, lastTick = 0;
-    function paintFar() {
-      if (!g) return;
-      const w = Math.max(1, room.frame.clientWidth), h = Math.max(1, room.frame.clientHeight);
-      if (far.width !== w || far.height !== h) { far.width = w; far.height = h; }
-      g.clearRect(0, 0, w, h);
-      const [top, bottom] = farOptions.band || [0, 0.18];
-      const unit = Math.max(2, Math.round(w / 420));
-      const kind = farOptions.kind || 'clouds';
-      for (let i = 0; i < 7; i++) {
-        const x = driftX(i, frameNo, kind === 'clouds' ? 0.0008 : 0.0003) * w;
-        const y = (top + (bottom - top) * ((i * 0.43) % 1)) * h;
-        if (kind === 'stars') {
-          g.globalAlpha = 0.4 + 0.5 * Math.abs(Math.sin(frameNo / 12 + i));
-          g.fillStyle = '#fff2c4';
-          g.fillRect(x | 0, y | 0, unit, unit);
-        } else if (kind === 'lanterns') {
-          g.globalAlpha = 0.85;
-          g.fillStyle = '#e8613a';
-          g.fillRect(x | 0, (y + Math.sin(frameNo / 10 + i) * unit * 2) | 0, unit * 4, unit * 5);
-          g.fillStyle = '#ffd77a';
-          g.fillRect((x + unit) | 0, (y + unit + Math.sin(frameNo / 10 + i) * unit * 2) | 0, unit * 2, unit * 3);
-        } else {
-          g.globalAlpha = 0.55;
-          g.fillStyle = '#fff3e6';
-          g.fillRect(x | 0, y | 0, unit * 16, unit * 3);
-          g.fillRect((x + unit * 4) | 0, (y - unit * 2) | 0, unit * 8, unit * 2);
-        }
-      }
-      g.globalAlpha = 1;
-    }
-    function loop(now) {
-      raf = null;
-      if (now - lastTick >= 100) { frameNo++; lastTick = now; paintFar(); }
-      if (!still() && !doc.hidden) raf = root.requestAnimationFrame(loop);
-    }
     function sync() {
       room.stage.classList.toggle('living-still', still());
-      if (raf != null) root.cancelAnimationFrame(raf);
-      raf = null;
-      paintFar();
-      if (!still() && !doc.hidden) raf = root.requestAnimationFrame(loop);
     }
     // Light parallax: near moves more than far as the pointer moves.
     room.stage.addEventListener('pointermove', event => {
@@ -254,7 +198,6 @@
       const r = room.stage.getBoundingClientRect();
       const dx = (event.clientX - r.left) / Math.max(1, r.width) - 0.5;
       near.style.transform = `translateX(${Math.round(-dx * 14)}px)`;
-      far.style.transform = `translateX(${Math.round(dx * 6)}px)`;
     });
     doc.addEventListener('visibilitychange', sync);
     media.addEventListener?.('change', sync);

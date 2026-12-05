@@ -125,3 +125,14 @@ body[data-growth-museum="onboarding"] .onboarding-steps { width: fit-content; ma
 #onboardingContent h2:focus { outline: none; }
 
 .growth-status:empty { display: none; }
+@media (max-width: 480px) {
+  .onboarding-steps { flex-wrap: nowrap; font-size: 15px; padding-inline: 0; }
+  .onboarding-steps li { padding: 6px 4px 6px 22px; white-space: nowrap; }
+  .onboarding-steps li::before { left: 2px; }
+  .onboarding-steps li + li { margin-left: 14px; }
+  .onboarding-steps li + li::after { left: -14px; width: 14px; }
+}
+@media (max-width: 480px) {
+  .onboarding-habits { display: grid; grid-template-columns: 1fr 1fr; }
+  .onboarding-habits > legend { grid-column: 1 / -1; }
+}

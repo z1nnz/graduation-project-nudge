@@ -84,31 +84,6 @@
         g.fillRect(x | 0, y | 0, 5, flip | 0);
       }
     },
-    // Night stars twinkling in the upper sky.
-    stars(g, w, h, f, o) {
-      g.fillStyle = '#fff';
-      for (let i = 0; i < (o.count || 26); i++) {
-        const x = ((i * 0.733) % 1) * w, y = ((i * 0.419) % 1) * (o.height ?? 0.25) * h;
-        g.globalAlpha = 0.3 + 0.7 * Math.max(0, Math.sin(f / 6 + i * 1.9));
-        g.fillRect(x | 0, y | 0, 2, 2);
-      }
-    },
-    // Balloons bobbing on their strings at points.
-    balloons(g, w, h, f, o) {
-      const colors = o.colors || ['#ff7a9c', '#ffc54d', '#8b6cf0', '#7fd3ff'];
-      for (const [i, p] of (o.points || []).entries()) {
-        const x = p[0] * w + Math.sin(f / 9 + i * 1.3) * 3;
-        const y = p[1] * h + Math.sin(f / 7 + i) * 4;
-        const r = (o.radius || 0.018) * w;
-        g.globalAlpha = 1;
-        g.fillStyle = '#3a2216';
-        g.fillRect(x | 0, (y + r) | 0, 1, (r * 2.2) | 0);
-        g.fillStyle = colors[i % colors.length];
-        g.fillRect((x - r) | 0, (y - r) | 0, (r * 2) | 0, (r * 2) | 0);
-        g.fillStyle = 'rgba(255,255,255,0.7)';
-        g.fillRect((x - r * 0.5) | 0, (y - r * 0.6) | 0, 2, 2);
-      }
-    },
     // Rising wisps (chimney smoke, steam from tea).
     steam(g, w, h, f, o) {
       for (const [i, p] of (o.points || []).entries()) {
@@ -136,21 +111,6 @@
         g.fillRect((x - 4) | 0, (y - flap) | 0, 4, 2);
         g.fillRect(x | 0, y | 0, 2, 2);
         g.fillRect((x + 2) | 0, (y - flap) | 0, 4, 2);
-      }
-    },
-    // Soft pixel clouds drifting through a sky band.
-    clouds(g, w, h, f, o) {
-      const top = (o.top ?? 0.02) * h, band = (o.band ?? 0.15) * h;
-      for (let i = 0; i < (o.count || 4); i++) {
-        const span = w * 1.4;
-        const x = ((i * 0.37 * span + f * (0.6 + (i % 3) * 0.25)) % span) - w * 0.2;
-        const y = top + ((i * 0.53) % 1) * band;
-        const cw = w * (0.08 + (i % 3) * 0.03), ch = cw * 0.32;
-        g.globalAlpha = o.alpha ?? 0.35;
-        g.fillStyle = o.color || '#f4e6ff';
-        g.fillRect(x | 0, (y + ch * 0.4) | 0, cw | 0, (ch * 0.6) | 0);
-        g.fillRect((x + cw * 0.2) | 0, y | 0, (cw * 0.45) | 0, ch | 0);
-        g.fillRect((x + cw * 0.5) | 0, (y + ch * 0.15) | 0, (cw * 0.35) | 0, (ch * 0.85) | 0);
       }
     },
     // Fountain: droplets arcing out of each jet and ripple rings in the basin.
@@ -188,20 +148,23 @@
     // Lantern and window lights breathing at points.
     flicker(g, w, h, f, o) {
       for (const [i, p] of (o.points || []).entries()) {
-        const a = 0.18 + 0.12 * Math.sin(f / 2.3 + i * 1.7) + 0.06 * Math.sin(f / 0.9 + i);
+        const a = 0.3 + 0.14 * Math.sin(f / 2.3 + i * 1.7) + 0.06 * Math.sin(f / 0.9 + i);
         g.globalAlpha = Math.max(0, a);
-        g.fillStyle = o.color || '#ffcf6a';
-        const r = (o.radius || 0.03) * w;
-        g.fillRect((p[0] * w - r) | 0, (p[1] * h - r) | 0, (r * 2) | 0, (r * 2) | 0);
+        const r = (o.radius || 0.03) * w * 1.4, x = p[0] * w, y = p[1] * h;
+        const grad = g.createRadialGradient(x, y, 0, x, y, r);
+        grad.addColorStop(0, o.color || '#ffcf6a');
+        grad.addColorStop(1, 'rgba(255,207,106,0)');
+        g.fillStyle = grad;
+        g.fillRect(x - r, y - r, r * 2, r * 2);
       }
     },
   };
 
   // Desktop (wide, landscape art) or phone (tall, portrait art).
-  function layoutKey(layouts) {
+  function layoutKey(layouts, width = root.innerWidth, height = root.innerHeight, minWide = 860) {
     if (!layouts.wide) return 'tall';
     if (!layouts.tall) return 'wide';
-    return root.innerWidth >= 860 && root.innerWidth / Math.max(1, root.innerHeight) >= 1.05 ? 'wide' : 'tall';
+    return width >= minWide && width / Math.max(1, height) >= 1.05 ? 'wide' : 'tall';
   }
 
   /** An object's [x, y, w, h] (fractions of the art), moved just enough to stay on
@@ -211,6 +174,33 @@
     const x = Math.min(Math.max(r[0], -frame.left / frame.width), (screen.width - frame.left) / frame.width - w);
     const y = Math.min(Math.max(r[1], -frame.top / frame.height), (screen.height - frame.top) / frame.height - h);
     return [x, y, w, h];
+  }
+
+  /** Cropped art can push two objects onto one spot. Nudge the smaller ones aside until
+   *  every object's middle can be clicked; a fixed spot (the resident) stays put.
+   *  spots: pixel boxes, changed in place. */
+  function separate(spots, view) {
+    const order = [...spots].sort((a, b) => b.w * b.h - a.w * a.h); // small ones lie on top
+    order.forEach((s, i) => { s.z = i + 1; });
+    const inside = (x, y, s) => x > s.x - 4 && x < s.x + s.w + 4 && y > s.y - 4 && y < s.y + s.h + 4;
+    for (let round = 0; round < 8; round++) {
+      let moved = false;
+      for (let i = 0; i < order.length; i++) for (let j = i + 1; j < order.length; j++) {
+        const big = order[i], small = order[j], s = small.fixed ? big : small;
+        const cx = big.x + big.w / 2, cy = big.y + big.h / 2;
+        if (!inside(cx, cy, small)) continue;
+        const side = small.fixed ? -1 : 1;
+        const ways = [[cx + 6 - small.x, 0], [cx - 6 - small.x - small.w, 0], [0, cy + 6 - small.y], [0, cy - 6 - small.y - small.h]]
+          .map(([dx, dy]) => [dx * side, dy * side])
+          .filter(([dx, dy]) => s.x + dx >= view.left && s.x + s.w + dx <= view.right
+            && s.y + dy >= view.top && s.y + s.h + dy <= view.bottom)
+          .sort((a, b) => Math.abs(a[0] + a[1]) - Math.abs(b[0] + b[1]));
+        if (!ways.length) continue;
+        s.x += ways[0][0]; s.y += ways[0][1]; moved = true;
+      }
+      if (!moved) break;
+    }
+    return spots;
   }
 
   function mount(options) {
@@ -282,19 +272,34 @@
     }
 
     // ---- walkers: townsfolk strolling along paths ----
-    let walkers = [];
+    let walkers = [], roomy = null;
     function buildWalkers(list) {
       for (const w of walkers) w.player?.destroy?.();
       crowd.textContent = '';
-      walkers = (list || []).map((w, i) => {
-        const node = el('span', { class: 'room-walker' });
+      // Townsfolk are as big as everyone else, so they only stroll where there is room.
+      // Nobody is in the room twice (scene_room.css hides a second you).
+      roomy = stage.clientWidth >= 900;
+      walkers = (roomy ? list || [] : []).filter(w => w.id !== npc).map((w, i) => {
+        const node = el('span', { class: 'room-walker', 'data-id': w.id });
         crowd.append(node);
         let wp = null;
-        const size = Math.round(64 * peopleScale());
+        const size = Math.round(npcSize * peopleScale());
         const make = () => root.NudgeSpritePlayer.characterPlayer(node, w.id, { animation: 'idle', size });
         try { wp = w.id === 'companion' && root.NudgeChosenCharacter ? root.NudgeChosenCharacter.sprite(node, make) : make(); } catch { wp = null; }
         return { ...w, node, player: wp, seg: 0, t: (i * 0.37) % 1, rest: 0, anim: '' };
       });
+    }
+    // How close the nearest other person is; below 1 they would overlap.
+    function crowding(w, x, y) {
+      const W = frame.clientWidth || 1, H = frame.clientHeight || 1, room = npcSize * peopleScale();
+      let nearest = Infinity;
+      for (const n of frame.querySelectorAll('.room-walker, .wl-player, .room-npc')) {
+        if (n === w.node) continue;
+        const dx = (parseFloat(n.style.left) / 100 - x) * W / (room * 0.8), dy = (parseFloat(n.style.top) / 100 - y) * H / (room * 0.5);
+        const far = Math.hypot(dx, dy);
+        if (far < nearest) nearest = far;
+      }
+      return nearest;
     }
     function placeWalker(w, dtMs) {
       const path = w.path;
@@ -303,6 +308,7 @@
         if (w.rest > 0) w.rest -= dtMs;
         else {
           const a = path[w.seg], b = path[(w.seg + 1) % path.length];
+          const before = crowding(w, a[0] + (b[0] - a[0]) * w.t, a[1] + (b[1] - a[1]) * w.t), was = [w.seg, w.t];
           const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 0.01;
           w.t += (dtMs / 1000) * (w.speed || 0.035) / len;
           if (w.t >= 1) {
@@ -310,6 +316,10 @@
             w.seg = (w.seg + 1) % path.length;
             if (w.pause && Math.random() < 0.5) w.rest = w.pause;
           }
+          // Nobody walks into anyone: wait for them to move on instead.
+          const c = path[w.seg], d = path[(w.seg + 1) % path.length];
+          const after = crowding(w, c[0] + (d[0] - c[0]) * w.t, c[1] + (d[1] - c[1]) * w.t);
+          if (after < 1 && after < before) { [w.seg, w.t] = was; w.rest = 1200; }
         }
       }
       const a = path[w.seg], b = path[(w.seg + 1) % path.length];
@@ -334,8 +344,16 @@
       npcButton.style.setProperty('--npc-size', size + 'px');
       player = root.NudgeSpritePlayer.characterPlayer(npcButton.querySelector('.room-npc-body'), npc, { animation: 'idle', size });
     }
+    // A scene inside a page picks its art from its own box, not from the window.
+    function pickLayout() {
+      const width = stage.clientWidth;
+      if (!width) return current || layoutKey(layouts);
+      if (stage.closest('.section-page-scene')) return layoutKey(layouts, width, stage.clientHeight, 620);
+      if (stage.closest('.facility-inline-scene, [data-chat-scene]')) return layouts.wide && (width >= 620 || !layouts.tall) ? 'wide' : 'tall';
+      return layoutKey(layouts);
+    }
     function applyLayout(force) {
-      const key = layoutKey(layouts);
+      const key = pickLayout();
       if (key === current && !force) return;
       current = key;
       layout = { ...layouts[key], aspect: toAspect(layouts[key].aspect) };
@@ -368,6 +386,11 @@
       const view = stage.closest('.section-page-directory')?.getBoundingClientRect() || whole;
       const bounds = { top: whole.top, bottom: whole.bottom, left: Math.max(whole.left, view.left), right: Math.min(whole.right, view.right) };
       const placed = [];
+      // The player's sprite cell is mostly empty at its sides, so only the figure counts.
+      for (const node of frame.querySelectorAll('.wl-player, .living-companion')) {
+        const r = node.getBoundingClientRect();
+        if (r.width) placed.push({ left: r.left + r.width * 0.2, right: r.right - r.width * 0.2, top: r.top, bottom: r.bottom });
+      }
       for (const node of [npcButton?.querySelector('.room-npc-name'), npcButton?.querySelector('.room-npc-body')]) {
         const r = node?.getBoundingClientRect();
         if (r?.width) placed.push(r);
@@ -379,7 +402,7 @@
       for (const { sign, r } of items) {
         const dx = Math.max(bounds.left + 6 - r.left, 0) || Math.min(bounds.right - 6 - r.right, 0);
         const left = r.left + dx, right = r.right + dx, height = r.height;
-        const free = top => !placed.some(p => left < p.right + 4 && right > p.left - 4 && top < p.bottom + 4 && top + height > p.top - 4);
+        const free = top => !placed.some(p => left < p.right + 8 && right > p.left - 8 && top < p.bottom + 8 && top + height > p.top - 8);
         const low = bounds.top + 6, high = bounds.bottom - height - 6;
         let top = Math.max(low, Math.min(high, r.top));
         for (let step = 0; step < 60 && !free(top); step++) {
@@ -394,45 +417,68 @@
     // Fill the screen below the HUD: cover it, cropping at most ~8% per side (~18% on phones)
     // so objects near the edges stay reachable.
     function fit() {
+      applyLayout(false);
       const top = Math.max(0, stage.getBoundingClientRect().top + root.scrollY);
       const sw = stage.clientWidth || root.innerWidth;
       const inset = stage.closest('.section-page-scene');
-      const sh = inset ? stage.clientHeight : Math.max(360, root.innerHeight - top);
-      if (!sh) return;
-      if (!inset) stage.style.height = sh + 'px';
+      const inline = !inset && stage.closest('.facility-inline-scene, [data-chat-scene]');
+      const full = inset ? stage.clientHeight
+        : inline ? Math.round(Math.max(300, Math.min(sw / layout.aspect, root.innerHeight * 0.76, 680)))
+          : Math.max(360, root.innerHeight - top);
+      if (!full) return;
+      if (!inset) stage.style.height = full + 'px';
+      // On a phone the page's main control lies over the floor: the room gets the rest.
+      const float = current === 'tall' && stage.querySelector(':scope > .room-float');
+      const covered = float ? Math.min(full * 0.5, float.offsetHeight + 20) : 0;
+      const sh = full - covered;
       const a = layout.aspect;
       let w = Math.max(sw, sh * a), h = w / a;
       const maxW = sw * (sh > sw ? 1.36 : 1.16); // phones may crop the sides a little more
       if (w > maxW) { w = maxW; h = w / a; }
-      const maxH = sh * (inset ? 1.5 : 1.22);
+      const maxH = sh * (inset || inline || covered ? (covered ? 2.6 : 1.7) : 1.22);
       if (h > maxH) { h = maxH; w = h * a; }
       frame.style.width = Math.round(w) + 'px';
       frame.style.height = Math.round(h) + 'px';
       frame.style.left = Math.round((sw - w) / 2) + 'px';
       // A short inset scene keeps more of the floor, where people stand, than of the ceiling.
-      const boxTop = Math.round((sh - h) * (inset && h > sh ? 0.66 : 0.5));
+      const boxTop = Math.round((sh - h) * ((inset || inline || covered) && h > sh ? 0.66 : 0.5));
       frame.style.top = boxTop + 'px';
       const box = { left: Math.round((sw - w) / 2), top: boxTop, width: Math.round(w), height: Math.round(h) };
-      frame.roomFloor = Math.min(1, (sh - boxTop - (inset ? 30 : 6)) / h); // lowest art fraction where feet are still visible
+      const footRoom = inset || inline ? Math.max(34, sh * 0.07) : 10;
+      frame.roomFloor = Math.min(1, (sh - boxTop - footRoom) / h); // lowest art fraction where feet are still visible
       frame.dispatchEvent?.(new root.Event('room-fit'));
+      const spots = [];
       for (const [id, b] of buttons) {
         const r = layout.rects?.[id];
         if (!r) continue;
+        if (covered) { // a thing above the visible part has nothing to point at
+          b.hidden = (r[1] + r[3] * 0.7) * h + box.top < 0;
+          if (b.hidden) continue;
+        }
         const [x, y, rw, rh] = reachable(r, box, { width: sw, height: sh });
-        Object.assign(b.style, { left: x * 100 + '%', top: y * 100 + '%', width: rw * 100 + '%', height: rh * 100 + '%' });
+        spots.push({ b, x: x * w, y: y * h, w: Math.max(44, rw * w), h: Math.max(44, rh * h) });
       }
       const next = Math.max(0.6, Math.min(1.4, Math.min(w, h * 1.5) / 1100));
-      if (inset && npcButton) {
+      if (npcButton) {
         const [x, y] = layout.npcAt || [0.12, 0.9];
         const size = npcSize * Math.max(next, 0.9);
         const half = Math.min(sw / 2, size / 2);
         const visibleX = Math.max(half, Math.min(sw - half, box.left + x * w));
-        const visibleY = Math.max(Math.min(sh, size + 18), Math.min(sh - 8, box.top + y * h));
+        const visibleY = Math.max(Math.min(sh, size + 18), Math.min(sh - footRoom, box.top + y * h));
+        npcButton.classList.toggle('is-right', visibleX > sw * 0.6);
         npcButton.style.left = (visibleX - box.left) / w * 100 + '%';
         npcButton.style.top = (visibleY - box.top) / h * 100 + '%';
+        // Only the figure itself counts; its sprite cell is mostly empty.
+        const tall = npcButton.offsetHeight || size;
+        spots.push({ b: npcButton, fixed: true, x: visibleX - box.left - size * 0.3, y: visibleY - box.top - tall, w: size * 0.6, h: tall });
+      }
+      separate(spots, { left: -box.left, right: sw - box.left, top: -box.top, bottom: sh - box.top });
+      for (const s of spots) {
+        s.b.style.setProperty('--room-order', String(s.z));
+        if (!s.fixed) Object.assign(s.b.style, { left: s.x / w * 100 + '%', top: s.y / h * 100 + '%', width: s.w / w * 100 + '%', height: s.h / h * 100 + '%' });
       }
       frame.style.setProperty('--room-scale', String(next));
-      if (!player || Math.abs(next - scale) > 0.04) {
+      if (!player || Math.abs(next - scale) > 0.04 || roomy !== (sw >= 900)) {
         scale = next;
         buildNpc();
         buildWalkers(layout.walkers);
@@ -581,7 +627,7 @@
     let resizeTimer = null;
     const onResize = () => {
       root.clearTimeout(resizeTimer);
-      resizeTimer = root.setTimeout(() => { applyLayout(false); fit(); }, 80);
+      resizeTimer = root.setTimeout(fit, 80);
     };
     root.addEventListener('resize', onResize);
     if (!media.matches) stage.classList.add('is-arriving');
