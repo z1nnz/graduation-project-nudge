@@ -120,6 +120,16 @@ jobs:
       - name: Run Web and shared contract tests
         run: node --test test/*.js
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run Web server tests
+        run: |
+          python -m pip install -r web_dashboard/requirements.txt
+          python -m unittest discover -s web_dashboard/tests -v
+
   cloud-functions:
     name: Cloud Functions tests
     runs-on: ubuntu-latest
