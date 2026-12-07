@@ -3,10 +3,17 @@ from flask import Flask, request, jsonify, send_from_directory
 from flask_cors import CORS
 from werkzeug.utils import secure_filename
 
+import ai_chat
+
 app = Flask(__name__, static_folder='.', static_url_path='')
 
-# 允許跨網域請求（GitHub Pages → Render）
-CORS(app, resources={r"/api/*": {"origins": "*"}})
+# 允許跨網域請求（GitHub Pages → Render）。AI 助手只接受自己的網站，
+# 並另外要求登入；其他舊同步 API 維持原設定。
+CORS(app, resources={
+    r"/api/chat": {"origins": ai_chat.ALLOWED_ORIGINS},
+    r"/api/*": {"origins": "*"},
+})
+app.register_blueprint(ai_chat.blueprint)
 
 # 判斷是否在雲端環境（Render 會設定 RENDER 環境變數）
 IS_CLOUD = os.environ.get('RENDER', False)
@@ -287,40 +294,6 @@ def sync_focus():
 def get_user_api(user_id):
     user = get_user(user_id)
     return jsonify({"success": True, "user": user})
-
-@app.route('/api/chat', methods=['POST'])
-def chat_proxy():
-    import urllib.request
-    import urllib.error
-    import json
-    
-    gemini_key = os.environ.get('GEMINI_API_KEY')
-    if not gemini_key:
-        return jsonify({
-            "error": "伺服器未設定 Gemini API 金鑰。請在環境變數中設定 GEMINI_API_KEY。"
-        }), 500
-        
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={gemini_key}"
-    
-    try:
-        req = urllib.request.Request(
-            url,
-            data=request.data,  # Direct forward of JSON payload from frontend
-            headers={'Content-Type': 'application/json'},
-            method='POST'
-        )
-        with urllib.request.urlopen(req) as response:
-            res_data = response.read().decode('utf-8')
-            return jsonify(json.loads(res_data))
-    except urllib.error.HTTPError as e:
-        err_msg = e.read().decode('utf-8')
-        try:
-            return jsonify(json.loads(err_msg)), e.code
-        except Exception:
-            return jsonify({"error": f"HTTP Error {e.code}: {err_msg}"}), e.code
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-    
 
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5001))

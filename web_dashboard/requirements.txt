@@ -2,3 +2,5 @@ flask==3.0.3
 flask-cors==4.0.1
 werkzeug==3.0.3
 gunicorn==22.0.0
+google-auth==2.40.3
+requests==2.32.5

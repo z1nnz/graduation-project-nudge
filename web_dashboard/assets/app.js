@@ -1218,46 +1218,55 @@ function injectAINavigator() {
 
     const loadingMsg = appendMessage("正在回覆…");
 
-    const tasksContext = (currentUserTasks && currentUserTasks.length > 0)
-      ? `目前使用者的自律任務列表如下：\n` + currentUserTasks.map(t => `- 任務名稱: "${t.title}" (ID: ${t.id}, 狀態: ${t.isDone || t.done ? '已完成' : '未完成'})`).join('\n')
-      : `目前無活躍任務。`;
-
-    const summariesContext = (currentUserDailySummaries && currentUserDailySummaries.length > 0)
-      ? `近期每日自律數據摘要如下：\n` + currentUserDailySummaries.slice(-5).map(s => `- 日期: ${s.date}, 步數: ${s.steps}, 睡眠: ${s.sleepHours}小時, 專注: ${s.focusMinutes}分鐘, 完成任務: ${s.completedTasks}/${s.totalTasks}`).join('\n')
-      : `無近期數據。`;
-
-    const systemText = `你是一個名為 Nudge 的智慧助理，同時也是溫和且專業的「Nudge 自律導師」。你負責協助使用者理解目前頁面、整理自律資料，並提供下一步時間管理與自律任務建議。回答要簡潔、有操作性，不要給出落落長的文章。
-如果使用者想專注或倒數計時，請提醒他在 Nudge App 開始。
-如果使用者要求新增任務，請加上：[ACTION:ADD_TASK:任務名稱]
-如果使用者要求前往某個頁面(例如總覽、家長中心、營運後台等)，請加上：[ACTION:NAVIGATE:該頁面網址.html] (頁面包含: dashboard.html, personal.html, guardian.html, groups.html, operations.html, planet.html, friend.html)。
-如果使用者說他完成了某個任務，或者要求你幫他完成（例如「我完成了準備期中報告的任務」、「我剛剛去跑步了」，或者「幫我完成看書任務」），請在回覆中包含：[ACTION:COMPLETE_TASK:任務ID]。請務必使用對應任務的 ID。
-
-${tasksContext}
-
-${summariesContext}
-
-用繁體中文，說明要去哪一頁、按哪個按鈕。`;
+    // The prompt lives on the server; send only the question and the
+    // signed-in user's own task and summary context.
+    const user = typeof firebase !== "undefined" && firebase.apps && firebase.apps.length
+      ? firebase.auth().currentUser
+      : null;
+    if (!user) {
+      loadingMsg.textContent = "請先登入再使用助手。";
+      return;
+    }
+    const tasks = (currentUserTasks || []).slice(0, 30).map(t => ({
+      id: String(t.id ?? ""),
+      title: String(t.title ?? ""),
+      done: !!(t.isDone || t.done),
+    }));
+    const summaries = (currentUserDailySummaries || []).slice(-5).map(s => ({
+      date: s.date,
+      steps: s.steps,
+      sleepHours: s.sleepHours,
+      focusMinutes: s.focusMinutes,
+      completedTasks: s.completedTasks,
+      totalTasks: s.totalTasks,
+    }));
 
     try {
-      const apiHost = window.location.protocol === 'file:' ? 'http://127.0.0.1:5001' : '';
+      const apiHost = window.location.protocol === "file:"
+        ? "http://127.0.0.1:5001"
+        : window.location.hostname.endsWith("github.io")
+          ? SYNC_SERVER_URL
+          : "";
+      const idToken = await user.getIdToken();
       const response = await fetch(`${apiHost}/api/chat`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [{ text: systemText }]
-          },
-          contents: [{ parts: [{ text: text }] }]
-        })
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({ message: text.slice(0, 300), tasks, summaries }),
       });
 
+      const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        const errData = await response.json().catch(() => ({}));
-        throw new Error(errData.error || "API 請求失敗：" + response.status);
+        loadingMsg.textContent = typeof data.error === "string" && data.error
+          ? data.error
+          : "助手暫時連不上，請稍後再試。";
+        loadingMsg.style.color = "#ff3333";
+        return;
       }
 
-      const data = await response.json();
-      let reply = data.candidates[0].content.parts[0].text;
+      let reply = String(data.reply || "");
 
       const focusMatch = reply.match(/\[ACTION:START_FOCUS:(\d+)\]/);
       if (focusMatch) {
@@ -1280,11 +1289,10 @@ ${summariesContext}
       }
 
       const navMatch = reply.match(/\[ACTION:NAVIGATE:([a-zA-Z0-9_-]+\.html)\]/);
+      let navigateTo = "";
       if (navMatch) {
         reply = reply.replace(navMatch[0], '');
-        setTimeout(() => {
-          window.location.href = navMatch[1];
-        }, 1500);
+        navigateTo = navMatch[1];
       }
 
       loadingMsg.textContent = reply.trim();
@@ -1307,6 +1315,12 @@ ${summariesContext}
       if (completeTask && typeof db !== 'undefined' && db) {
         appendActionConfirm(loadingMsg, `完成任務「${completeTask.title}」`, () => {
           completeFirestoreTask(completeTask.id);
+        });
+      }
+
+      if (navigateTo) {
+        appendActionConfirm(loadingMsg, `前往 ${navigateTo}`, () => {
+          window.location.href = navigateTo;
         });
       }
     } catch (error) {
