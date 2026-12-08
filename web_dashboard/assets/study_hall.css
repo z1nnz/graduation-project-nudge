@@ -12,18 +12,21 @@ body[data-page="rooms"] .room-stage-count { background: var(--w-wood-dark); colo
 .study-room-wall-clock {
   position: absolute;
   z-index: 1;
-  top: 11%;
+  top: 19%;
   left: 50%;
-  transform: translateX(-50%);
-  min-width: 44px;
+  transform: translate(-50%, -50%);
+  width: 15%;
+  height: 24%;
+  display: grid;
+  place-items: end center;
+  padding-bottom: 6%;
   border-radius: 50%;
-  border: 2px solid var(--w-frame);
-  background: var(--w-wood-deep);
-  color: var(--w-gold);
   isolation: isolate;
   font: .875rem var(--w-pixel);
+  text-shadow: 1px 1px 0 var(--w-wood-deep), -1px -1px 0 var(--w-wood-deep), 1px -1px 0 var(--w-wood-deep), -1px 1px 0 var(--w-wood-deep);
   cursor: pointer;
 }
+.study-room-wall-clock:not(:empty) { background: rgba(42, 20, 8, .35); }
 .study-room-wall-clock::before {
   content: "";
   position: absolute;
@@ -32,11 +35,17 @@ body[data-page="rooms"] .room-stage-count { background: var(--w-wood-dark); colo
   height: 37%;
   left: 50%;
   bottom: 50%;
-  background: var(--w-frame);
-  opacity: .5;
+  background: var(--w-gold);
   transform-origin: bottom;
   transform: rotate(var(--w-clock-angle, 0deg));
 }
+.study-room-wall-clock:empty::before { display: none; }
+.study-room-wall-clock:focus-visible { outline: 3px solid var(--w-gold); }
+[data-page="rooms"] .is-study-hall .study-room-wall-clock {
+  min-width: 0; min-height: 0; padding: 0 0 6% !important; border: 0 !important; box-shadow: none !important;
+  background: transparent !important; color: var(--w-gold) !important;
+}
+[data-page="rooms"] .is-study-hall .study-room-wall-clock:not(:empty) { background: rgba(42, 20, 8, .35) !important; }
 .study-room-corner-monster {
   position: absolute;
   z-index: 1;
@@ -47,7 +56,25 @@ body[data-page="rooms"] .room-stage-count { background: var(--w-wood-dark); colo
   pointer-events: none;
   color: var(--w-gold);
 }
-.study-room-corner-monster meter { width: 58px; accent-color: var(--w-red); }
+.study-room-corner-monster meter {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 58px;
+  height: 8px;
+  border: 1px solid var(--w-wood-deep);
+  border-radius: 0;
+  background: var(--w-wood-deep);
+}
+.study-room-corner-monster meter::-webkit-meter-bar { height: 6px; border: 0; border-radius: 0; background: var(--w-wood-deep); }
+.study-room-corner-monster meter::-webkit-meter-optimum-value,
+.study-room-corner-monster meter::-webkit-meter-suboptimum-value,
+.study-room-corner-monster meter::-webkit-meter-even-less-good-value { border-radius: 0; background: var(--w-red); }
+.study-room-corner-monster meter::-moz-meter-bar { background: var(--w-red); }
+.study-room-monster-name {
+  padding: 0 4px;
+  background: var(--w-wood-deep);
+  font: 11px/14px var(--w-pixel);
+}
 .study-room-corner-monster img { image-rendering: pixelated; }
 @media (prefers-reduced-motion: no-preference) {
   .study-room-corner-monster.is-hit img { animation: study-monster-hit 260ms steps(4); }
@@ -114,6 +141,7 @@ body[data-page="rooms"] .room-stage-count { background: var(--w-wood-dark); colo
   padding: 0 3px;
   font-size: 12px;
   line-height: 14px;
+  color: var(--w-parchment-hi);
   z-index: 1;
 }
 .study-hall-viewer strong { background: var(--w-gold); color: var(--w-wood-deep); }
@@ -121,8 +149,8 @@ body[data-page="rooms"] .room-stage-count { background: var(--w-wood-dark); colo
 .study-hall-guide {
   position: absolute;
   z-index: 1;
-  top: 3%;
-  left: 4%;
+  top: 58%;
+  left: 3%;
   padding: 0;
   border: 0;
   background: transparent;
