@@ -37,3 +37,7 @@
 .al-scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
 .al-on .arcade-canvas { box-shadow: 0 0 0 4px #3a2216, 0 0 0 8px #c9934f, 6px 10px 0 8px rgb(20 10 34 / 0.6); }
 .arcade-game.al-on, .al-on .arcade-game-stage, .al-on .arcade-view { background: transparent; border-color: transparent; box-shadow: none; }
+/* On a phone the buddy wrapped onto its own row and the sticky bar covered the game. */
+@media (max-width: 600px) {
+  .arcade-game-bar .as-buddy { display: none; }
+}

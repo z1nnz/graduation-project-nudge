@@ -77,6 +77,18 @@ test("i8-clubs emulator checks access, transactions and stored results", {
     assert.equal((await db.collection("rooms").doc(roomId).get()).data().memberIds.includes(member),false);
     await assert.rejects(invoke(member,"join",{clubId}),{code:"permission-denied"});
     assert.equal((await db.collection("audit_events").where("safetyTargetId","==",member).get()).size,2);
+    // The owner can close the club: it leaves the directory and its room closes.
+    await assert.rejects(invoke(outsider,"close",{clubId}),{code:"permission-denied"});
+    await invoke(owner,"close",{clubId});
+    assert.equal((await db.collection("clubs").doc(clubId).get()).data().status,"closed");
+    assert.equal((await db.collection("club_public").doc(clubId).get()).exists,false);
+    assert.equal((await db.collection("rooms").doc(roomId).get()).data().status,"closed");
+    await assert.rejects(invoke(owner,"view",{clubId}),{code:"permission-denied"});
+    // An owner can also withdraw a pending application, then apply again.
+    const {id:pendingId}=await invoke(owner,"apply",{name:"夜讀社",introduction:"晚上讀書",emblem:"moon"});
+    await invoke(owner,"close",{clubId:pendingId});
+    assert.equal((await db.collection("clubs").doc(pendingId).get()).data().status,"closed");
+    await invoke(owner,"apply",{name:"夜讀社",introduction:"晚上讀書",emblem:"moon"});
   } finally {
     await env.cleanup();
     await deleteApp(server);

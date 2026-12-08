@@ -58,3 +58,6 @@ body[data-journal-scene] .journal-page .museum-grid:has(>:nth-child(3):last-chil
 body[data-journal-scene] .journal-page .museum-row>select{flex:1 1 140px;width:auto;min-width:0}
 body[data-journal-scene] .journal-page .museum-row>:is(button,a){white-space:nowrap}
 body[data-journal-scene] .journal-page .museum-row>select+button{flex:0 0 auto}
+@media (orientation: landscape) and (max-height: 500px) {
+  body[data-journal-scene] .facility-inline-scene .facility-stage { height: calc(100svh - 64px); }
+}

@@ -297,6 +297,12 @@ body[data-page="cabin"] .w-main.cabin { width: 100%; max-width: none; margin: 0;
 @media (min-width: 860px) and (min-aspect-ratio: 21/20) {
   .cabin-side { left: auto; right: 16px; top: 16px; bottom: auto; width: 300px; max-height: calc(100dvh - 120px); }
 }
+/* phone on its side */
+@media (orientation: landscape) and (max-height: 500px) {
+  .cabin-room { min-height: 0; }
+  .cabin-stage[data-layout="wide"] { width: min(100vw, calc((100dvh - 58px) * 1.5)); }
+  .cabin-side { left: auto; right: 8px; top: 8px; bottom: auto; width: 240px; max-height: calc(100dvh - 74px); }
+}
 /* The page assistant's styles live in styles.css, which the cabin does not load. */
 body[data-page="cabin"] .ai-navigator { display: none; }
 /* phones: one slim row of tools so the companion stays in view */

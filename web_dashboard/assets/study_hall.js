@@ -3,8 +3,8 @@
 
   const art = "assets/study_hall/";
   const seats = [
-    [22, 78], [41, 78], [61, 78], [80, 78],
-    [25, 57], [41.5, 57], [58, 57], [74.5, 57],
+    [36, 74], [45, 74], [54.5, 74], [64, 74],
+    [37, 54], [45.5, 54], [54.5, 54], [63, 54],
   ];
   const date = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei", dateStyle: "short" });
   let state;
@@ -64,7 +64,7 @@
   const syncClock = () => {
     if (!clockButton) return;
     const digits = roundTime.hidden ? "" : roundTime.textContent;
-    clockButton.textContent = digits || "◷";
+    clockButton.textContent = digits;
     const seconds = digits ? Number(digits.split(":").at(-1)) : 0;
     clockButton.style.setProperty("--w-clock-angle", (motion.matches ? 0 : 360 - seconds * 6) + "deg");
   };
@@ -100,7 +100,11 @@
     const prefix = "assets/scenes/study_hall/" + name + "_";
     const hit = !defeated && struck && !motion.matches && !document.hidden;
     const visual = image(prefix + (defeated ? "down" : hit ? "hit" : "idle") + ".webp", 64, 64, "");
-    monster.append(meter, visual);
+    const label = document.createElement("span");
+    label.className = "study-room-monster-name";
+    label.textContent = "拖延怪";
+    label.setAttribute("aria-hidden", "true");
+    monster.append(label, meter, visual);
     if (hit) {
       monster.classList.add("is-hit");
       monster.addEventListener("animationend", () => { visual.src = prefix + "idle.webp"; }, { once: true });
@@ -193,7 +197,19 @@
         data.setAttribute("aria-pressed", String(seat.memberId === selectedId));
         data.classList.toggle("study-hall-viewer", seat.isViewer);
         const pose = seat.postureKey === "focusing" ? (room.roomType === "exercise" ? "exercise" : "read") : "sleep";
-        if (occupied || seat.isViewer) {
+        const face = state.faces.get(seat.memberId) ?? 0;
+        const family = Math.floor(face / 3) * 3;
+        if ((occupied || seat.isViewer) && family !== 0) {
+          // Only the first starter has an animated sheet; everyone else gets their own still pose.
+          const still = !occupied ? "cheer" : pose;
+          data.append(image("assets/avatar/poses/pose_" + family + "_" + still + ".png", 32, 50, "study-hall-avatar"));
+          if (occupied && pose === "read") {
+            const book = document.createElement("span");
+            book.className = "study-hall-book";
+            book.setAttribute("aria-hidden", "true");
+            data.append(book);
+          }
+        } else if (occupied || seat.isViewer) {
           if (pose !== "exercise" || !occupied) {
             const animation = !occupied ? "walk_up" : pose === "sleep" ? "sleep" : "think";
             occupiedActors.add(seat.memberId);
@@ -205,8 +221,6 @@
               data.append(book);
             }
           } else {
-            const face = state.faces.get(seat.memberId) ?? 0;
-            const family = Math.floor(face / 3) * 3;
             const sprite = "assets/avatar/poses/pose_" + family + "_exercise.png";
             data.append(image(sprite, 32, 50, "study-hall-avatar"));
           }
@@ -268,8 +282,7 @@
     }
     Object.assign(state, options);
     const active = state;
-    const exerciseSeats = options.room.roomType === "exercise" ? options.scene.seats.slice(0, 8) : [];
-    for (const seat of exerciseSeats) {
+    for (const seat of options.scene.seats.slice(0, 8)) {
       if (active.faces.has(seat.memberId)) continue;
       active.faces.set(seat.memberId, 0);
       options.db.collection("public_profiles").doc(seat.memberId).get().then(snapshot => {

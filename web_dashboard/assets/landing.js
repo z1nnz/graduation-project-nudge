@@ -53,7 +53,7 @@
 
   const media = root.matchMedia?.('(prefers-reduced-motion: reduce)');
   const reduced = () => Boolean(media?.matches);
-  const wideScreen = () => root.innerWidth >= 860 && root.innerWidth / Math.max(1, root.innerHeight) >= 1.05;
+  const wideScreen = () => root.innerWidth > 560 && root.innerWidth / Math.max(1, root.innerHeight) >= 1.05;
   const scenes = [...doc.querySelectorAll('.ls-scene')];
   const bar = doc.querySelector('.ls-progress i');
   const ART_ASPECT = new Map();

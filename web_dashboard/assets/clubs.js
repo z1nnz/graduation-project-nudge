@@ -59,8 +59,11 @@
     apply.querySelector("button").disabled = waiting;
     directory.replaceChildren(...model.clubs.map(item => card(item, [button("查看社團", () => choose(item))])));
     if (!directory.childElementCount) directory.append(node("p", "目前沒有已通過審核的社團。"));
-    get("clubRequests").replaceChildren(...model.requests.map(item => node("li", item.name + " · " +
-      ({pending:"待審核",approved:"已通過",rejected:"未通過"}[item.status] || ""))));
+    get("clubRequests").replaceChildren(...model.requests.map(item => {
+      const row = node("li", item.name + " · " + ({pending:"待審核",approved:"已通過",rejected:"未通過",closed:"已關閉"}[item.status] || ""));
+      if (item.status === "pending") row.append(" ", button("撤回申請", () => run(async () => { await ask("close", { clubId:item.id }); await load(); })));
+      return row;
+    }));
     get("clubReview").hidden = !model.review.length;
     get("clubQueue").replaceChildren(...model.review.map(item => card(item, [
       button("核准", () => run(async () => { await ask("review", { clubId:item.id, status:"approved" }); await load(); })),
@@ -87,7 +90,8 @@
     get("clubRoom").disabled = !model.hasRoom && !model.manager;
     get("clubRoom").textContent = model.hasRoom ? "進入社團自律房" : model.manager ? "開設社團自律房" : "等待管理者開房";
     get("clubVoiceOption").hidden = model.hasRoom || !model.manager;
-    get("clubLeave").hidden = model.manager;
+    state.manager = model.manager;
+    get("clubLeave").textContent = model.manager ? "關閉社團" : "離開社團";
     const published = model.members.filter(member => member.public);
     get("clubMembers").replaceChildren(...published.map(member => node("li", member.name)));
     const management = get("clubManagement");
@@ -155,11 +159,11 @@
   function openDialog(opener, action, target) {
     state.action = { action, target, clubId:state.selected.id };
     moderation.reset();
-    get("clubDialogTitle").textContent = {report:"檢舉貼文",mute:"禁言",remove:"移出社團",deleteMessage:"移除貼文",leave:"離開社團"}[action];
+    get("clubDialogTitle").textContent = {report:"檢舉貼文",mute:"禁言",remove:"移出社團",deleteMessage:"移除貼文",leave:"離開社團",close:"關閉社團（成員都會離開，無法復原）"}[action];
     get("clubReasonLabel").hidden = action !== "report";
     get("clubDurationLabel").hidden = action !== "mute";
-    get("clubDetailsLabel").hidden = action === "leave";
-    moderation.elements.details.required = action !== "report" && action !== "leave";
+    get("clubDetailsLabel").hidden = action === "leave" || action === "close";
+    moderation.elements.details.required = !["report", "leave", "close"].includes(action);
     get("clubDialogStatus").textContent = "";
     dialog.addEventListener("close", () => { if (opener.isConnected) opener.focus(); else get("clubName").focus(); }, {once:true});
     dialog.showModal();
@@ -173,6 +177,7 @@
         await functions.httpsCallable("manageSocialSafety")({ action:"report", type:"clubPost",
           targetId:item.target, reason:moderation.elements.reason.value, details:moderation.elements.details.value });
       } else if (item.action === "leave") await ask("leave", {clubId:item.clubId});
+      else if (item.action === "close") { await ask("close", {clubId:item.clubId}); state.selected = null; get("clubInterior").hidden = true; await load(); return; }
       else await ask("moderate", { clubId:item.clubId, operation:item.action, targetId:item.target,
         minutes:Number(moderation.elements.minutes.value),reason:moderation.elements.details.value });
       await read();
@@ -182,7 +187,7 @@
   get("clubCancel").addEventListener("click", () => dialog.close());
   get("clubCancelReply").addEventListener("click", resetReply);
   get("clubJoin").addEventListener("click", () => change("join"));
-  get("clubLeave").addEventListener("click", event => openDialog(event.currentTarget,"leave"));
+  get("clubLeave").addEventListener("click", event => openDialog(event.currentTarget, state.manager ? "close" : "leave"));
   get("clubVisible").addEventListener("change", event => change("visibility",{enabled:event.currentTarget.checked}));
   get("clubChallengeJoin").addEventListener("click", () => change("challenge"));
   get("clubRoom").addEventListener("click", () => run(async () => {

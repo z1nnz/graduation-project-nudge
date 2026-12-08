@@ -431,3 +431,9 @@ body[data-town-layout="tall"] .town-prompt button { min-height: 52px; font-size:
 }
 
 @media (pointer: coarse) { kbd { display: none; } }
+/* The clock showed through the tour dialog on a phone. */
+.town:has(#townDialog:not([hidden])) .town-hud-clock { visibility: hidden; }
+/* Phone on its side: the hotbar already has 週計畫; keep the map clear. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .town-quest-tracker { display: none; }
+}

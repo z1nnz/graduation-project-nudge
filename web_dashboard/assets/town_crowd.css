@@ -30,7 +30,7 @@
 
 /* Phones: the friends panel folds into a small chip until you open it. */
 .town-crowd-chip { display: none; }
-@media (max-width: 560px) {
+@media (max-width: 560px), (orientation: landscape) and (max-height: 500px) {
   .town-crowd { width: auto; padding: 0; border-width: 2px; background: rgba(251, 239, 217, 0.96); }
   .town-crowd-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px;
     border: 0; background: transparent; color: inherit; font: 700 13px var(--w-pixel, sans-serif); cursor: pointer; }

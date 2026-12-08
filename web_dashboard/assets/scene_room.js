@@ -161,7 +161,7 @@
   };
 
   // Desktop (wide, landscape art) or phone (tall, portrait art).
-  function layoutKey(layouts, width = root.innerWidth, height = root.innerHeight, minWide = 860) {
+  function layoutKey(layouts, width = root.innerWidth, height = root.innerHeight, minWide = 560) {
     if (!layouts.wide) return 'tall';
     if (!layouts.tall) return 'wide';
     return width >= minWide && width / Math.max(1, height) >= 1.05 ? 'wide' : 'tall';
@@ -422,9 +422,11 @@
       const sw = stage.clientWidth || root.innerWidth;
       const inset = stage.closest('.section-page-scene');
       const inline = !inset && stage.closest('.facility-inline-scene, [data-chat-scene]');
+      // A phone on its side has ~330 px under the HUD: show the whole room, no 360 px floor, no crop.
+      const short = root.innerHeight < 500 && current === 'wide';
       const full = inset ? stage.clientHeight
         : inline ? Math.round(Math.max(300, Math.min(sw / layout.aspect, root.innerHeight * 0.76, 680)))
-          : Math.max(360, root.innerHeight - top);
+          : Math.max(short ? 200 : 360, root.innerHeight - top);
       if (!full) return;
       if (!inset) stage.style.height = full + 'px';
       // On a phone the page's main control lies over the floor: the room gets the rest.
@@ -435,7 +437,7 @@
       let w = Math.max(sw, sh * a), h = w / a;
       const maxW = sw * (sh > sw ? 1.36 : 1.16); // phones may crop the sides a little more
       if (w > maxW) { w = maxW; h = w / a; }
-      const maxH = sh * (inset || inline || covered ? (covered ? 2.6 : 1.7) : 1.22);
+      const maxH = sh * (short ? 1.04 : inset || inline || covered ? (covered ? 2.6 : 1.7) : 1.22);
       if (h > maxH) { h = maxH; w = h * a; }
       frame.style.width = Math.round(w) + 'px';
       frame.style.height = Math.round(h) + 'px';

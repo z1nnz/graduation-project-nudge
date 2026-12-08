@@ -109,6 +109,19 @@ export function createClubHandler(db, clock = () => new Date()) {
           action: "club.review", targetId: club.id, createdAt: timestamp, result: { status: data.status } });
         return {};
       }
+      if (data.action === "close") {
+        // The owner closes their club, or withdraws an application still in review.
+        if (uid !== info.ownerId || !["pending", "approved"].includes(info.status)) {
+          fail("permission-denied", "Only the club owner can close it.");
+        }
+        const roomInfo = await tx.get(room);
+        tx.update(club, { status: "closed", closedAt: timestamp });
+        if (info.status === "approved") tx.delete(directory.doc(club.id));
+        if (roomInfo.data()?.status === "active") tx.update(room, { status: "closed", updatedAt: timestamp });
+        tx.create(audit.doc(), { schemaVersion: 1, actorUserId: uid, actorPrincipalId: uid,
+          action: "club.close", targetId: club.id, createdAt: timestamp, result: { status: "closed" } });
+        return {};
+      }
       if (info.status !== "approved" || (await tx.get(fence(info.ownerId))).exists) fail("permission-denied", "Club is unavailable.");
       if (data.action === "join") {
         if (myMembership.exists) return {};
