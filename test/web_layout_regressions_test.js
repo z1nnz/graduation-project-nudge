@@ -152,3 +152,34 @@ test("town keeps the map clear on a phone held sideways", () => {
   assert.match(readAsset("town_crowd.css"), /@media \(max-width: 560px\), \(orientation: landscape\) and \(max-height: 500px\) \{\n  \.town-crowd \{ width: auto;/);
   assert.match(readAsset("town.css"), /@media \(orientation: landscape\) and \(max-height: 500px\) \{\s*\.town-quest-tracker \{ display: none; \}/);
 });
+
+test("a room's owner can find 關閉房間 on every room screen and lands back on the list", () => {
+  const html = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/rooms.html"), "utf8");
+  const hud = html.slice(html.indexOf('<header class="w-hud">'), html.indexOf("</header>"));
+  assert.match(hud, /<button type="button" class="room-hud-leave" data-room-leave hidden>離開房間<\/button>/);
+  assert.equal((html.match(/data-room-leave/g) || []).length, 1);
+  const app = readAsset("app.js");
+  assert.match(app, /leaveButton\.textContent = activeWebRoom\?\.ownerId === firebase\.auth\(\)\.currentUser\?\.uid \? "關閉房間" : "離開房間";/);
+  assert.match(app, /owner_must_transfer: "房內還有其他成員。到「房間成員」移交房主或移除成員後，才能關閉房間。"/);
+  assert.match(app, /toast\(decision\.mode === "close" \? "房間已關閉" : "已離開房間"\);\n  setTimeout\(\(\) => location\.assign\("rooms\.html"\), 900\);/);
+  assert.match(readAsset("room-scene.css"), /body:not\(\[data-room-view="room"\]\) \.room-hud-leave \{ display: none !important; \}/);
+});
+
+test("dissolving or leaving a group uses the signed-in account, not a leftover demo id", () => {
+  const app = readAsset("app.js");
+  for (const id of ["webGroupLeaveBtn", "webGroupLeaveBtnPage"]) {
+    const at = app.indexOf(`getElementById("${id}")?.addEventListener`);
+    const handler = app.slice(at, at + 500);
+    assert.match(handler, /const activeUserId = firebase\.auth\(\)\.currentUser\?\.uid;/, id);
+    assert.match(handler, /toast\(isOwner \? "已解散團體" : "已退出團體"\)/, id);
+  }
+});
+
+test("a club owner can close the club or withdraw a pending application", () => {
+  const js = readAsset("clubs.js");
+  assert.match(js, /get\("clubLeave"\)\.textContent = model\.manager \? "關閉社團" : "離開社團";/);
+  assert.match(js, /openDialog\(event\.currentTarget, state\.manager \? "close" : "leave"\)/);
+  assert.match(js, /else if \(item\.action === "close"\) \{ await ask\("close", \{clubId:item\.clubId\}\); state\.selected = null; get\("clubInterior"\)\.hidden = true; await load\(\); return; \}/);
+  assert.match(js, /button\("撤回申請", \(\) => run\(async \(\) => \{ await ask\("close", \{ clubId:item\.id \}\); await load\(\); \}\)\)/);
+  assert.match(js, /closed:"已關閉"/);
+});

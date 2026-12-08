@@ -171,3 +171,6 @@ body[data-page="rooms"] .room-list-card:hover {
   color: var(--w-gold);
   border-color: var(--w-gold);
 }
+/* Leave or close the room from any room screen (top bar). */
+.room-hud-leave { margin-inline-start: auto; min-height: 40px; padding: 4px 12px; border: 2px solid #e7a0a0; border-radius: 6px; background: rgb(90 30 30 / 0.85); color: #ffe9e4; font: 700 14px var(--w-pixel, sans-serif); cursor: pointer; }
+body:not([data-room-view="room"]) .room-hud-leave { display: none !important; }

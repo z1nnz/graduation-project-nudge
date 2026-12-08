@@ -1406,17 +1406,26 @@ service cloud.firestore {
                 && request.resource.data.completedDays == 0
               )
             );
+          // The member is out of the group after this write, or the owner
+          // dissolved the group in the same write.
+          function memberGoneAfter() {
+            return !existsAfter(
+                /databases/$(database)/documents/groups/$(groupId)
+              )
+              || !groupAfter().memberIds.hasAny([memberId]);
+          }
+
           allow delete: if isAuth() && (
             (
               request.auth.uid == memberId
               && (
-                resource.data.status == 'joined'
-                || !groupAfter().memberIds.hasAny([memberId])
+                memberGoneAfter()
+                || resource.data.status == 'joined'
               )
             )
             || (
               group().ownerId == request.auth.uid
-              && !groupAfter().memberIds.hasAny([memberId])
+              && memberGoneAfter()
             )
           );
         }
@@ -1557,7 +1566,10 @@ service cloud.firestore {
           request.auth.uid == memberId
           || (
             group().ownerId == request.auth.uid
-            && !groupAfter().memberIds.hasAny([memberId])
+            && (
+              !existsAfter(/databases/$(database)/documents/groups/$(groupId))
+              || !groupAfter().memberIds.hasAny([memberId])
+            )
           )
         );
       }

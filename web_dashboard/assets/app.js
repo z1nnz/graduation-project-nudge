@@ -3057,6 +3057,7 @@ function renderWebRoomScene() {
   if (leaveButton) {
     leaveButton.hidden = !activeWebRoom || !activeWebRoomMember;
     leaveButton.disabled = webRoomCommandPending;
+    leaveButton.textContent = activeWebRoom?.ownerId === firebase.auth().currentUser?.uid ? "關閉房間" : "離開房間";
   }
   if (!activeWebRoom) {
     window.NudgeStudyHall?.stop();
@@ -3105,7 +3106,7 @@ async function leaveWebRoom() {
   if (!decision.allowed) {
     throw new Error(({
       session_running: "請先完成或取消自己進行中的活動，再離開房間",
-      owner_must_transfer: "房內還有其他成員，請先移交房主再離開",
+      owner_must_transfer: "房內還有其他成員。到「房間成員」移交房主或移除成員後，才能關閉房間。",
     })[decision.reason] || "目前無法離開這個房間");
   }
   const roomName = activeWebRoom.name || "活動房";
@@ -3137,6 +3138,7 @@ async function leaveWebRoom() {
   // waiting for the room list snapshot to notice the removal.
   resetWebRoomState();
   toast(decision.mode === "close" ? "房間已關閉" : "已離開房間");
+  setTimeout(() => location.assign("rooms.html"), 900);
 }
 
 function resetWebRoomState() {
@@ -7635,10 +7637,10 @@ function renderWebGroupInfo(data) {
 
   document.getElementById("webGroupLeaveBtn")?.addEventListener("click", () => {
     if (confirm(`確定要${isOwner ? '解散' : '退出'}「${groupName}」嗎？`)) {
-      const activeUserId = localStorage.getItem("nudgeActiveDemoUserId") || "an_nudge";
+      const activeUserId = firebase.auth().currentUser?.uid;
       if (activeUserId && typeof db !== "undefined") {
         leaveCanonicalWebGroup(activeUserId, groupId).then(() => {
-          toast("已退出當前團體");
+          toast(isOwner ? "已解散團體" : "已退出團體");
         }).catch(err => {
           console.error("退出團體失敗：", err);
           toast("操作失敗，請稍後再試");
@@ -7763,10 +7765,10 @@ function renderWebGroupCreationPage(data) {
   // Bind Leave / Disband action
   document.getElementById("webGroupLeaveBtnPage")?.addEventListener("click", () => {
     if (confirm(`確定要${isOwner ? '解散' : '退出'}「${groupName}」嗎？`)) {
-      const activeUserId = localStorage.getItem("nudgeActiveDemoUserId") || "an_nudge";
+      const activeUserId = firebase.auth().currentUser?.uid;
       if (activeUserId && typeof db !== "undefined") {
         leaveCanonicalWebGroup(activeUserId, groupId).then(() => {
-          toast("已離開團體");
+          toast(isOwner ? "已解散團體" : "已退出團體");
           window.location.reload();
         }).catch(err => {
           console.error("退出團體失敗：", err);
