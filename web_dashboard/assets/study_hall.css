@@ -200,3 +200,6 @@ html:has(.is-study-hall), body:has(.is-study-hall) { overflow-x: hidden; }
 [data-page="rooms"] .is-study-hall :is(.study-hall-seat, .study-hall-guide) {
   width: auto; min-height: 0; background: none !important; border-color: transparent !important; box-shadow: none !important; padding: 0 !important;
 }
+/* page_flow.css forces `color: inherit !important` on strong inside scene panels. */
+[data-page="rooms"] .is-study-hall .study-hall-seat strong { color: var(--w-parchment-hi) !important; }
+[data-page="rooms"] .is-study-hall .study-hall-viewer strong { color: var(--w-wood-deep) !important; }

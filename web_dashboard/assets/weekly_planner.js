@@ -197,7 +197,10 @@
     const id = root.crypto?.randomUUID?.();
     if (!id) { setStatus('瀏覽器無法建立安全的任務識別碼，請更新瀏覽器。', 'error'); return; }
     draftTasks.push({ id, userId: user.uid, title, _draft: true });
-    input.value = ''; dirty = true; render(); setStatus('已加入，記得儲存。', 'draft');
+    let placed = '';
+    try { slots = core.assign(slots, id, selectedDay, start); placed = labels[days.indexOf(selectedDay)]; } catch { /* day is full: stays unscheduled */ }
+    input.value = ''; dirty = true; render();
+    setStatus(placed ? '已排進' + placed + '，記得儲存。' : '已加入待安排，記得儲存。', 'draft');
   });
   saveButton.addEventListener('click', async () => {
     if (saving || !dirty || !loaded || !user || user.isAnonymous) return;

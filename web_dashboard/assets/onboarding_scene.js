@@ -24,7 +24,31 @@
 
   // Picked starter: a spotlight on its pedestal and its line as a bubble.
   const host = doc.getElementById('onboardingContent');
+  // The running sprite is the first starter only; once the player picks
+  // someone else, that character stands in the scene for the next steps.
+  let chosen = null;
+  function wearChosen() {
+    const picked = host.querySelector('.onboarding-character[aria-pressed="true"]');
+    if (picked) chosen = Number(picked.dataset.characterIndex);
+    if (chosen == null) return;
+    let still = scene.querySelector('.ob-chosen');
+    if (chosen === 0) {
+      still?.remove();
+      runner.hidden = false;
+      return;
+    }
+    if (!still) {
+      still = doc.createElement('img');
+      still.className = 'ob-chosen';
+      still.alt = '';
+      scene.append(still);
+    }
+    const src = 'assets/avatar/poses/pose_' + chosen + '_cheer.png';
+    if (still.getAttribute('src') !== src) still.src = src;
+    runner.hidden = true;
+  }
   function dress() {
+    wearChosen();
     const intro = doc.getElementById('onboardingIntro');
     const chosen = host.querySelector('.onboarding-character[aria-pressed="true"]');
     const line = chosen && intro?.textContent ? intro.textContent : '';

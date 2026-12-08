@@ -59,9 +59,41 @@ test("the study hall wall clock keeps its own look on the rooms page", () => {
 
 test("study hall seat names stay readable", () => {
   assert.match(hallCss, /\.study-hall-seat strong \{[^}]*color: var\(--w-parchment-hi\);/);
+  assert.match(hallCss, /\[data-page="rooms"\] \.is-study-hall \.study-hall-seat strong \{ color: var\(--w-parchment-hi\) !important; \}/);
 });
 
 test("the procrastination monster health bar is styled, not the browser default", () => {
   assert.match(hallCss, /\.study-room-corner-monster meter::-webkit-meter-optimum-value/);
   assert.match(hallCss, /\.study-room-corner-monster meter \{[^}]*appearance: none;/);
+});
+
+// Fresh-account walk on a phone, 12/08.
+const readAsset = name => fs.readFileSync(path.resolve(__dirname, "../web_dashboard/assets/" + name), "utf8");
+
+test("the arcade score bar keeps its wood panel instead of going see-through", () => {
+  assert.match(readAsset("page_flow.css"), /:not\([^)]*\.arcade-game-bar[^)]*\)/);
+});
+
+test("the arcade buddy does not stretch the sticky score bar on a phone", () => {
+  assert.match(readAsset("arcade_stage.css"), /@media \(max-width: 600px\) \{\s*\.arcade-game-bar \.as-buddy \{ display: none; \}/);
+});
+
+test("onboarding shows the companion the player picked, not always the first one", () => {
+  const scene = readAsset("onboarding_scene.js");
+  assert.match(scene, /pose_' \+ chosen \+ '_cheer\.png/);
+  assert.match(readAsset("onboarding.css"), /\.ob-chosen \{/);
+});
+
+test("study hall seats show each member's own character", () => {
+  assert.doesNotMatch(hallJs, /roomType === "exercise" \? options\.scene\.seats\.slice\(0, 8\) : \[\]/);
+  assert.match(hallJs, /"assets\/avatar\/poses\/pose_" \+ family \+ "_" \+ still \+ "\.png"/);
+});
+
+test("a new weekly-planner task lands on the day that is open", () => {
+  const planner = readAsset("weekly_planner.js");
+  assert.match(planner, /draftTasks\.push\([^;]*\);\s*let placed = '';\s*try \{ slots = core\.assign\(slots, id, selectedDay, start\);/);
+});
+
+test("the town clock hides behind the tour dialog", () => {
+  assert.match(readAsset("town.css"), /\.town:has\(#townDialog:not\(\[hidden\]\)\) \.town-hud-clock \{ visibility: hidden; \}/);
 });

@@ -431,3 +431,5 @@ body[data-town-layout="tall"] .town-prompt button { min-height: 52px; font-size:
 }
 
 @media (pointer: coarse) { kbd { display: none; } }
+/* The clock showed through the tour dialog on a phone. */
+.town:has(#townDialog:not([hidden])) .town-hud-clock { visibility: hidden; }
