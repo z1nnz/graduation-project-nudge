@@ -94,7 +94,7 @@
   });
   function isWide() {
     const w = Number(root.innerWidth) || 0, h = Number(root.innerHeight) || 1;
-    return w >= 860 && w / h >= 1.05;
+    return w > 560 && w / h >= 1.05;
   }
   function wideLayout(tall) {
     const layers = {};

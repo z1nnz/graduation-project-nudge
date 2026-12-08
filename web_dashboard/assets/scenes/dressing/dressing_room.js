@@ -15,6 +15,10 @@
     wide: { mirror: [0.66, 0.42, 0.08, 0.3], rack: [0.2, 0.55, 0.22, 0.15], start: [0.5, 0.86], mirrorSpot: [0.62, 0.78], rackSpot: [0.3, 0.8] },
   };
   const SERIES = ['星辰旅人', '星詠魔導', '焰心鬥士', '玫瑰學院', '月影忍者', '森語女神'];
+  // Stage names match onboarding and lib/models/avatar_catalog.dart.
+  const NAMES = ['星辰學徒', '星光魔導士', '星耀守護者', '星詠見習生', '星杖魔導士', '星穹大魔導',
+    '焰心新星', '烈焰拳士', '赤龍焰姬', '玫瑰書生', '薔薇遊俠', '緋玫守護者',
+    '月影見習忍', '月輪影步者', '蒼月隱曜忍', '森芽靈童', '森語祝福者', '森律女神'];
   const PAID_STARTERS = new Set([12, 15]);
   const STAGES = [['第一階', 0], ['第二階', 10000], ['第三階', 30000]];
   const ART = index => `assets/avatar/characters/character_${index}.webp`;
@@ -124,7 +128,7 @@
         pic.alt = '';
         pic.loading = 'lazy';
         const name = make('span', 'dr-item-name');
-        name.textContent = SERIES[Math.floor(index / 3)];
+        name.textContent = NAMES[index];
         const stage = make('span', 'dr-item-stage');
         stage.textContent = index === worn ? '穿著中' : state.ok ? STAGES[index % 3][0] : state.why;
         b.append(make('i', 'dr-hook'), pic, name, stage);
@@ -151,8 +155,8 @@
         data = { ...data, avatarProfile: result.avatarProfile };
         root.NudgeChosenCharacter?.set(index);
         life?.emote('player', 'star');
-        room.announce?.(`換上了${SERIES[Math.floor(index / 3)]}`);
-        fill(`換好了：${SERIES[Math.floor(index / 3)]}${STAGES[index % 3][0]}。`);
+        room.announce?.(`換上了${NAMES[index]}`);
+        fill(`換好了：${NAMES[index]}。`);
       } catch {
         fill('這次沒有換成功，請再試一次。');
       } finally { busy = false; }

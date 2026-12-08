@@ -17,9 +17,12 @@
   const params = new URLSearchParams(root.location.search);
   const category = params.get('view') || root.location.hash.slice(1);
   const itemKey = params.get('item');
+  // Opened from the cabin's 買家具: the way back is the cabin, not the store front.
+  const fromCabin = params.get('from') === 'cabin';
   function shopUrl(category, key) {
     const query = new URLSearchParams({ view: category });
     if (key) query.set('item', key);
+    if (fromCabin) query.set('from', 'cabin');
     return 'operations.html?' + query;
   }
   const EMPTY = {
@@ -215,6 +218,9 @@
     if (itemKey) {
       els('storeBack').href = shopUrl(state.tab);
       els('storeBack').textContent = '← 回' + CATEGORIES.get(state.tab);
+    } else {
+      els('storeBack').href = fromCabin ? 'cabin.html' : 'operations.html';
+      els('storeBack').textContent = fromCabin ? '← 回小屋' : '← 回雜貨店';
     }
   }
 

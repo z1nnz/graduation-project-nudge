@@ -163,3 +163,15 @@ html:has(.facility-stage), body:has(.facility-stage) { overflow-x: hidden; }
 @media (max-width: 480px) { .facility-npc { top: 52%; } }
 
 .facility-npc, .facility-object { box-shadow: none; border-radius: 0; }
+/* A phone on its side: show the whole landscape art (3:2) at the screen height instead of cropping it. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .facility-stage {
+    position: relative;
+    left: 50%;
+    translate: -50% 0;
+    width: min(100vw, calc((100dvh - 56px) * 1.5));
+    height: calc(100dvh - 56px);
+    margin-inline: 0;
+    background-size: 100% 100%;
+  }
+}

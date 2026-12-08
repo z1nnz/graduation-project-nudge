@@ -7,7 +7,7 @@
   const scene = doc?.querySelector('.ob-scene');
   if (!scene) return;
   const reduced = root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const wide = () => root.innerWidth >= 860 && root.innerWidth / Math.max(1, root.innerHeight) >= 1.05;
+  const wide = () => root.innerWidth > 560 && root.innerWidth / Math.max(1, root.innerHeight) >= 1.05;
   function art() {
     scene.querySelector('.ob-art').style.backgroundImage =
       `url("assets/scenes/gate/${wide() ? 'gate_wide' : 'gate'}.webp")`;

@@ -36,3 +36,13 @@ body.world-page[data-room-key="focus"] .room-stage { margin-top: 0 !important; }
 .room-stage[data-layout="tall"] .room-float--focus .timer-controls { display: flex; flex-wrap: nowrap; gap: 8px; margin: 0; }
 .room-stage[data-layout="tall"] .room-float--focus .timer-controls .button { flex: 1 1 0; width: auto; min-width: 0; padding-inline: 8px; }
 .room-stage[data-layout="tall"]:is([data-focus="focus"], [data-focus="paused"], [data-focus="break"]) .room-float--focus { max-height: 50%; padding: 12px !important; }
+
+/* phone on its side */
+@media (orientation: landscape) and (max-height: 500px) {
+  .room-stage[data-layout="wide"] .room-float--focus { top: 8px; right: 8px; width: min(340px, 44vw); max-height: calc(100% - 16px); overflow: auto; padding: 8px !important; }
+  .room-stage[data-layout="wide"] .focus-presets { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 0 0 4px !important; }
+  .room-stage[data-layout="wide"] .focus-presets .button { padding: 4px !important; font-size: 12px; white-space: normal; }
+  .room-stage[data-layout="wide"] .room-float--focus .focus-timer-container { min-height: 0 !important; padding: 0 !important; }
+  .room-stage[data-layout="wide"] .room-float--focus .timer-status { margin: 0 0 4px !important; font-size: 13px; }
+  .focus-timer-container .timer-display { font-size: 40px !important; line-height: 1.1 !important; margin: 0 !important; }
+}

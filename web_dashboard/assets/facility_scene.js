@@ -29,7 +29,7 @@
     });
     // Desktop gets the landscape art when there is one; phones keep portrait.
     const pickArt = () =>
-      WIDE_ART[background] && root.innerWidth >= 860 && root.innerWidth / Math.max(1, root.innerHeight) >= 1.05
+      WIDE_ART[background] && root.innerWidth > 560 && root.innerWidth / Math.max(1, root.innerHeight) >= 1.05
         ? WIDE_ART[background]
         : background;
     const applyArt = () => {
