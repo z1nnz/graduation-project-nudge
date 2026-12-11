@@ -510,3 +510,9 @@ test("turning on the system reduce-motion setting while the town is open updates
   assert.match(js, /const motionQuery = root\.matchMedia\?\.\('\(prefers-reduced-motion: reduce\)'\);\s*let mediaReduced = motionQuery\?\.matches \|\| false;/);
   assert.match(js, /motionQuery\?\.addEventListener\?\.\('change', event => \{ mediaReduced = event\.matches; applyPrefs\(\); \}\);/);
 });
+
+test("town settings fit and scroll on short landscape screens", () => {
+  const css = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/assets/town.css"), "utf8");
+  assert.match(css, /\.town-settings \{[^}]*max-height: calc\(100dvh - 80px - 14px - env\(safe-area-inset-bottom\)\); overflow-y: auto; overscroll-behavior: contain;/);
+  assert.match(css, /@media \(max-height: 420px\) \{ \.town-settings \{ top: max\(8px, env\(safe-area-inset-top\)\); max-height: calc\(100dvh - 16px\); \} \}/);
+});
