@@ -153,14 +153,16 @@ test("town keeps the map clear on a phone held sideways", () => {
   assert.match(readAsset("town.css"), /@media \(orientation: landscape\) and \(max-height: 500px\) \{\s*\.town-quest-tracker \{ display: none; \}/);
 });
 
-test("a room's owner can find 關閉房間 on every room screen and lands back on the list", () => {
+test("a room's owner can find 刪除房間 on every room screen and lands back on the list", () => {
   const html = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/rooms.html"), "utf8");
   const hud = html.slice(html.indexOf('<header class="w-hud">'), html.indexOf("</header>"));
   assert.match(hud, /<button type="button" class="room-hud-leave" data-room-leave hidden>離開房間<\/button>/);
   assert.equal((html.match(/data-room-leave/g) || []).length, 1);
   const app = readAsset("app.js");
-  assert.match(app, /leaveButton\.textContent = activeWebRoom\?\.ownerId === firebase\.auth\(\)\.currentUser\?\.uid \? "關閉房間" : "離開房間";/);
-  assert.match(app, /owner_must_transfer: "房內還有其他成員。到「房間成員」移交房主或移除成員後，才能關閉房間。"/);
+  assert.match(app, /leaveButton\.textContent = activeWebRoom\?\.ownerId === firebase\.auth\(\)\.currentUser\?\.uid \? "刪除房間" : "離開房間";/);
+  // The owner deletes the whole room for everyone through the room service.
+  assert.match(app, /if \(activeWebRoom\.ownerId === userId\) \{\n    if \(!window\.confirm\(`確定刪除「\$\{roomName\}」？房內所有成員、聊天和歷程都會一起刪除，無法復原。`\)\) return;\n    await functions\.httpsCallable\("manageRoomLobby"\)\(\{ action: "delete", roomId: activeWebRoom\.id \}\);/);
+  assert.match(app, /toast\("房間已刪除"\);/);
   assert.match(app, /toast\(decision\.mode === "close" \? "房間已關閉" : "已離開房間"\);\n  setTimeout\(\(\) => location\.assign\("rooms\.html"\), 900\);/);
   assert.match(readAsset("room-scene.css"), /body:not\(\[data-room-view="room"\]\) \.room-hud-leave \{ display: none !important; \}/);
 });
