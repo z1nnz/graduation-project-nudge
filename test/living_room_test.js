@@ -67,3 +67,24 @@ test('the kit never touches feature logic or rewards', () => {
   assert.doesNotMatch(sources, /firestore|httpsCallable|collection\(|addCoins|grantXp/);
   assert.match(sources, /prefers-reduced-motion/);
 });
+
+test("tapping a far object never makes the walk longer than 0.6 s", () => {
+  assert.equal(living.walkDuration({ x: 0, y: 0 }, { x: 1, y: 1 }), 600);
+  assert.ok(living.walkDuration({ x: 0, y: 0 }, { x: 0.3, y: 0 }) <= 400);
+});
+
+test("the action after the walk and the page exit stay short", () => {
+  const js = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/assets/scenes/social_world/living_room.js"), "utf8");
+  const page = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/assets/scenes/social_world/living_page.js"), "utf8");
+  const css = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/assets/scenes/social_world/living_room.css"), "utf8");
+  assert.match(js, /root\.setTimeout\(finish, 350\);/);
+  assert.match(page, /root\.setTimeout\(\(\) => \{ root\.location\.href = href; \}, 220\);/);
+  assert.match(css, /animation: living-push 220ms steps\(4\) forwards;/);
+});
+
+test("objects that open another page skip the action pose", () => {
+  const js = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/assets/scenes/social_world/living_room.js"), "utf8");
+  const page = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/assets/scenes/social_world/living_page.js"), "utf8");
+  assert.match(js, /if \(!object\.goes\) await act\(object\);/);
+  assert.match(page, /goes: Boolean\(o\.href \|\| o\.section\),/);
+});

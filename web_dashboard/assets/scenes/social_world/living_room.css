@@ -40,7 +40,7 @@
 .living-still .living-petal { animation: none !important; }
 
 /* Door / push-in transition between rooms of a facility (0.42s, pixel steps). */
-body.living-leaving .room-stage { animation: living-push 420ms steps(6) forwards; }
+body.living-leaving .room-stage { animation: living-push 220ms steps(4) forwards; }
 @keyframes living-push { to { transform: scale(1.12); filter: brightness(0.2); } }
 @media (prefers-reduced-motion: reduce) { body.living-leaving .room-stage { animation: none; } }
 .living-float { z-index: 150; }

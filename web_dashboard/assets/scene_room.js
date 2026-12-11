@@ -336,7 +336,7 @@
     // ---- layout: art, object spots and life for wide or tall screens ----
     let current = null, layout = null, scale = 1;
     // On a phone the art shrinks a lot; the people in it stay big enough to see.
-    const peopleScale = () => Math.max(scale, 0.9);
+    const peopleScale = () => Math.max(scale, root.innerHeight < 500 && current === 'wide' ? 0.6 : 0.9);
     function buildNpc() {
       if (!npcButton) return;
       player?.destroy?.();

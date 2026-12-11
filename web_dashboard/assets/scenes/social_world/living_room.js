@@ -31,9 +31,9 @@
   }
 
   /** Milliseconds to cross between two art-fraction points (min 250ms). */
-  function walkDuration(from, to, speed = 0.45) {
+  function walkDuration(from, to, speed = 0.9) {
     const d = Math.hypot(to.x - from.x, to.y - from.y);
-    return Math.max(250, Math.round((d / speed) * 1000));
+    return Math.min(600, Math.max(250, Math.round((d / speed) * 1000)));
   }
 
   /** Position along a walk, eased in and out, for progress 0..1. */
@@ -152,7 +152,7 @@
         let done = false;
         const finish = () => { if (!done) { done = true; sprite?.play('idle'); resolve(); } };
         try { sprite.play(anim, { onEnd: finish }); } catch { finish(); }
-        root.setTimeout(finish, 700);
+        root.setTimeout(finish, 350);
       });
     }
     async function use(object, button) {
@@ -160,7 +160,7 @@
       object.busy = true;
       try {
         await walkTo(standPoint(rectOf(object)));
-        await act(object);
+        if (!object.goes) await act(object);
         const change = changeFor(object);
         button?.classList.add('living-changed', `living-change--${change}`);
         room.announce(`${object.label}${object.hint ? '：' + object.hint : ''}`);
