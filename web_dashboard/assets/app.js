@@ -6512,6 +6512,14 @@ function signedInWebUid() {
   return typeof firebase !== "undefined" ? firebase.auth().currentUser?.uid || null : null;
 }
 
+// Tabs of one browser share these locks, so two tabs cannot both pass the duplicate check.
+function withInviteLock(key, work) {
+  if (typeof navigator !== "undefined" && navigator.locks && typeof navigator.locks.request === "function") {
+    return navigator.locks.request(key, work);
+  }
+  return work();
+}
+
 let webGroupInviteSending = false;
 async function sendWebGroupRequest(targetNudgeId, groupId, groupName) {
   const activeUserId = signedInWebUid();
@@ -6539,6 +6547,7 @@ async function sendWebGroupRequest(targetNudgeId, groupId, groupName) {
       return;
     }
     const receiverId = querySnap.docs[0].id;
+    await withInviteLock(`nudge-group-invite:${groupId}:${receiverId}`, async () => {
     // Only a pending invite to this same group counts as a duplicate.
     const outgoingCheck = await db.collection("group_requests")
       .where("senderId", "==", activeUserId)
@@ -6563,6 +6572,7 @@ async function sendWebGroupRequest(targetNudgeId, groupId, groupName) {
     toast(`已成功向 ${targetNudgeIdUpper} 送出邀請！`);
     const input = document.getElementById("webGroupInviteInput");
     if (input) input.value = "";
+    });
   } catch (err) {
     console.error(err);
     toast("發送邀請失敗，請再試一次");
@@ -6796,7 +6806,7 @@ function sendWebGuardianRequest(targetNudgeId) {
         return;
       }
 
-      return db.collection("guardian_requests")
+      return withInviteLock(`nudge-family-invite:${activeUserId}:${receiverId}`, () => db.collection("guardian_requests")
         .where("senderId", "==", activeUserId)
         .where("receiverId", "==", receiverId)
         .where("status", "==", "pending")
@@ -6834,7 +6844,7 @@ function sendWebGuardianRequest(targetNudgeId) {
 
               });
             });
-        });
+        }));
     });
   });
 }
@@ -6852,6 +6862,13 @@ function approveWebGuardianRequest(requestId) {
       throw new Error("只有邀請接收者可以同意連結");
     }
     const now = new Date().toISOString();
+    // A second invite between the same two people must not create a second family link.
+    const alreadyLinked = activeFamilyLinks.some(link =>
+      Array.isArray(link.participantIds) && link.participantIds.includes(request.senderId));
+    if (alreadyLinked) {
+      transaction.update(requestRef, { status: "declined", updatedAt: now });
+      return "alreadyLinked";
+    }
     const link = window.NudgeFamilyLinkContract.buildFamilyLinkPayload({
       senderId: request.senderId,
       senderRole: request.senderRole,
@@ -6883,8 +6900,8 @@ function approveWebGuardianRequest(requestId) {
         membership,
       );
     });
-  }).then(() => {
-    toast("已和家人連結");
+  }).then(result => {
+    toast(result === "alreadyLinked" ? "你們已經有有效的家庭連結，這份重複的邀請已略過" : "已和家人連結");
   }).catch(err => {
     console.error(err);
     toast("同意失敗");

@@ -181,7 +181,7 @@ test("a club owner can close the club or withdraw a pending application", () => 
   const js = readAsset("clubs.js");
   assert.match(js, /get\("clubLeave"\)\.textContent = model\.manager \? "關閉社團" : "離開社團";/);
   assert.match(js, /openDialog\(event\.currentTarget, state\.manager \? "close" : "leave"\)/);
-  assert.match(js, /else if \(item\.action === "close"\) \{ await ask\("close", \{clubId:item\.clubId\}\); state\.selected = null; get\("clubInterior"\)\.hidden = true; await load\(\); return; \}/);
+  assert.match(js, /else if \(item\.action === "close"\) \{ await ask\("close", \{clubId:item\.clubId\}\); state\.selected = state\.shown = null; get\("clubInterior"\)\.hidden = true; await load\(\); return; \}/);
   assert.match(js, /button\("撤回申請", \(\) => run\(async \(\) => \{ await ask\("close", \{ clubId:item\.id \}\); await load\(\); \}\)\)/);
   assert.match(js, /closed:"已關閉"/);
 });
@@ -455,4 +455,12 @@ test("the focus page says up front that an offline start earns no reward, and sh
   assert.match(html, /if \(!navigator\.onLine && !isResume\) \{\s*status\.textContent = '目前離線：這一輪會記錄下來，但要連線時開始的專注才會發獎勵。';/);
   assert.match(html, /const rewarded = snapshot\.docs\.some\(doc => doc\.data\(\)\.rewardIssued === true\);/);
   assert.match(html, /rewarded \? '✓ 這次專注已記錄，獎勵已發放。' : '✓ 這次專注已記錄。這一輪沒有獎勵（離線開始或今日獎勵已滿）。'/);
+});
+
+test("two tabs cannot send the same family or group invite twice, and a second family link is refused", () => {
+  const app = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/assets/app.js"), "utf8");
+  assert.match(app, /function withInviteLock\(key, work\) \{[\s\S]*?navigator\.locks\.request\(key, work\)/);
+  assert.match(app, /return withInviteLock\(`nudge-family-invite:\$\{activeUserId\}:\$\{receiverId\}`, \(\) => db\.collection\("guardian_requests"\)/);
+  assert.match(app, /await withInviteLock\(`nudge-group-invite:\$\{groupId\}:\$\{receiverId\}`, async \(\) => \{/);
+  assert.match(app, /function approveWebGuardianRequest\(requestId\) \{[\s\S]*?alreadyLinked[\s\S]*?status: "declined"[\s\S]*?你們已經有有效的家庭連結/);
 });
