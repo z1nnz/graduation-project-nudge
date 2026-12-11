@@ -4,9 +4,9 @@
   const blockForm = get("[data-safety-block-form]");
   const status = get("[data-safety-status]");
   const settings = NudgeSafety.invoke;
-  const reportStates = { pending: "待審核", reviewed: "已處理", dismissed: "未採納" };
+  const reportStates = { pending: "待審核", reviewed: "已處理", dismissed: "未採納", removed: "已刪除內容" };
   const reportTypes = { clubPost: "社團貼文", roomMessage: "房間訊息", guestbook: "小屋留言", roomName: "房名", nickname: "暱稱" };
-  const actionName = { "safety.mute": "禁言", "safety.remove": "移出", "safety.deleteMessage": "內容已移除" };
+  const actionName = { "safety.mute": "禁言", "safety.remove": "移出", "safety.deleteMessage": "內容已移除", "safety.report.takedown": "違規內容已移除" };
   const lists = ["[data-safety-blocked]", "[data-safety-reports]", "[data-safety-actions]", "[data-safety-queue]"];
   let version = 0;
   let uid;
@@ -52,9 +52,11 @@
         if (version !== current) return;
         get(lists[3]).replaceChildren(...queue.reports.map(report =>
           item(reportTypes[report.type] + " · " + report.evidence + " · " + report.details, [
+            ["刪除違規內容", () => window.confirm("刪除這則被檢舉的內容？暱稱與房名會改成中性名稱，訊息會顯示「訊息已移除」。") && settings("takedown", { reportId: report.id })],
             ["標為已處理", () => settings("review", { reportId: report.id, status: "reviewed" })],
             ["不採納", () => settings("review", { reportId: report.id, status: "dismissed" })],
           ])));
+        if (!queue.reports.length) get(lists[3]).append(item("目前沒有待審核的檢舉。"));
         get("[data-safety-staff]").hidden = false;
       }
       status.textContent = "";

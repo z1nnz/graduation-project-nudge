@@ -121,3 +121,7 @@ body[data-growth-museum="home"] .facility-status {
 }
 /* The low banner has no room for a name tag; the button keeps its label. */
 #libraryDirectory .facility-npc .facility-name { display: none; }
+
+.library-more > summary { display: list-item; min-height: 44px; padding-top: 10px; cursor: pointer; }
+#libraryDirectory .facility-npc { top: auto; bottom: 0; min-width: 0; min-height: 0; height: 100%; align-content: end; }
+#libraryDirectory .facility-npc .w-sprite { scale: 0.8; }

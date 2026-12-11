@@ -185,3 +185,30 @@ test("a club owner can close the club or withdraw a pending application", () => 
   assert.match(js, /button\("撤回申請", \(\) => run\(async \(\) => \{ await ask\("close", \{ clubId:item\.id \}\); await load\(\); \}\)\)/);
   assert.match(js, /closed:"已關閉"/);
 });
+
+test("staff can remove reported content from the 檢舉審核 queue", () => {
+  const js = readAsset("safety_center.js");
+  assert.match(js, /removed: "已刪除內容"/);
+  assert.match(js, /\["刪除違規內容", \(\) => window\.confirm\("刪除這則被檢舉的內容？暱稱與房名會改成中性名稱，訊息會顯示「訊息已移除」。"\) && settings\("takedown", \{ reportId: report\.id \}\)\]/);
+  assert.match(js, /"safety\.report\.takedown": "違規內容已移除"/);
+  assert.match(js, /if \(!queue\.reports\.length\) get\(lists\[3\]\)\.append\(item\("目前沒有待審核的檢舉。"\)\);/);
+});
+
+test("the 更多紀錄工具 toggle is a full-size tap target", () => {
+  assert.match(readAsset("library_scene.css"), /\.library-more > summary \{ display: list-item; min-height: 44px; padding-top: 10px; cursor: pointer; \}/);
+});
+
+test("墨墨 stands inside the low 紀錄館 banner instead of being cut in half", () => {
+  const css = readAsset("library_scene.css");
+  assert.match(css, /#libraryDirectory \.facility-npc \{ top: auto; bottom: 0; min-width: 0; min-height: 0; height: 100%; align-content: end; \}/);
+  assert.match(css, /#libraryDirectory \.facility-npc \.w-sprite \{ scale: 0\.8; \}/);
+});
+
+test("the 今日的一步 slip keeps its parchment over the scene art", () => {
+  assert.match(readAsset("page_flow.css"), /:not\(\.dr-rack, \.cabin-toolbar, \.cabin-tray, \.ss-cabin, \.ss-fitting, \.arcade-game-bar, \.qbl-slip\)/);
+});
+
+test("the admin workbench links straight to 檢舉審核", () => {
+  const html = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/admin_dashboard.html"), "utf8");
+  assert.match(html, /<a href="safety-center\.html#safetyReviewTitle">\s*<svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets\/town_icons\.svg\?v=3#[a-z-]+"><\/use><\/svg>\s*<strong>檢舉審核<\/strong>/);
+});
