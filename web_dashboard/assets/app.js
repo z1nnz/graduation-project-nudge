@@ -4604,9 +4604,10 @@ function renderGroupRelationshipOutcome() {
   )?.role === "manager";
   const role = document.querySelector("[data-group-role]");
   if (role) {
+    role.hidden = !activeWebGroup;
     role.textContent = activeWebGroup
-      ? `${isManager ? "管理者" : "成員"}介面 · ${activeWebGroup.name || "目前團體"}`
-      : "等待正式團體";
+      ? `${isManager ? "管理者" : "成員"} · ${activeWebGroup.name || "目前團體"}`
+      : "";
   }
   document.querySelectorAll("[data-group-manager-tools]").forEach(node => {
     node.hidden = !isManager;
@@ -8133,9 +8134,24 @@ function calculateWeeklyPlanetSettlement(data, now = new Date()) {
   // Taipei's calendar is UTC+8 and Nudge rolls over at 05:00.
   const target = monday(dayKey(now.getTime() + 3 * 3600000)) - weekMillis;
   const summaries = new Map((data.dailySummaries || []).map(summary => [summary.date, summary]));
+  const reached = start => {
+    let completed = 0, total = 0;
+    for (let i = 0; i < 7; i++) {
+      const summary = summaries.get(dayKey(start + i * dayMillis));
+      completed += Number(summary?.completedTasks) || 0;
+      total += Number(summary?.totalTasks) || 0;
+    }
+    return total > 0 && completed / total >= 0.7;
+  };
   const first = [...summaries.keys()].filter(key => typeof key === "string").sort()[0];
   const last = Date.parse((data.lastSettledWeekMonday || "") + "T00:00:00Z");
   let earned = data.weeklyPlanetEarned === true;
+  // Weeks already paid. Accounts from before this list existed start catching up from now on,
+  // so a week paid the old way can never be paid again.
+  const hasLedger = Array.isArray(data.planetAwardedWeeks);
+  const awarded = new Set(hasLedger ? data.planetAwardedWeeks : []);
+  if (!hasLedger && earned && data.lastSettledWeekMonday) awarded.add(data.lastSettledWeekMonday);
+  const catchUpFrom = typeof data.planetCatchUpFrom === "string" ? data.planetCatchUpFrom : dayKey(target);
   const revisit = last === target && !earned;
   let week = Number.isFinite(last)
     ? (revisit ? last : last + weekMillis)
@@ -8144,28 +8160,36 @@ function calculateWeeklyPlanetSettlement(data, now = new Date()) {
   const unlocked = Array.isArray(data.unlockedPlanets) && data.unlockedPlanets.length
     ? [...data.unlockedPlanets]
     : ["新手星球", ...pool.slice(0, Math.max(0, Number(data.planetCount) || 0))];
+  const award = key => {
+    awarded.add(key);
+    const next = pool.find(planet => !unlocked.includes(planet));
+    if (next) unlocked.push(next);
+  };
   let settled;
   for (; week <= target; week += weekMillis) {
-    let completed = 0, total = 0;
-    for (let i = 0; i < 7; i++) {
-      const summary = summaries.get(dayKey(week + i * dayMillis));
-      completed += Number(summary?.completedTasks) || 0;
-      total += Number(summary?.totalTasks) || 0;
-    }
-    earned = total > 0 && completed / total >= 0.7;
-    if (revisit && !earned) return null;
-    if (earned) {
-      const next = pool.find(planet => !unlocked.includes(planet));
-      if (next) unlocked.push(next);
-    }
+    earned = reached(week);
+    if (revisit && !earned) break;
+    if (earned && !awarded.has(dayKey(week))) award(dayKey(week));
     settled = dayKey(week);
   }
-  if (!settled) return null;
+  // Late catch-up: a recent, already-settled week that now reaches 70% still earns its planet.
+  const settledUpTo = settled || data.lastSettledWeekMonday || "";
+  let caughtUp = false;
+  for (let start = target - 3 * weekMillis; start <= target; start += weekMillis) {
+    const key = dayKey(start);
+    if (key < catchUpFrom || !settledUpTo || key > settledUpTo || awarded.has(key) || !reached(start)) continue;
+    award(key);
+    caughtUp = true;
+    if (key === settledUpTo) earned = true;
+  }
+  if (!settled && !caughtUp) return null;
   return {
     planetCount: Math.max(0, unlocked.length - 1),
     unlockedPlanets: unlocked,
     weeklyPlanetEarned: earned,
-    lastSettledWeekMonday: settled,
+    lastSettledWeekMonday: settled || data.lastSettledWeekMonday,
+    planetAwardedWeeks: [...awarded].sort().slice(-12),
+    planetCatchUpFrom: catchUpFrom,
   };
 }
 

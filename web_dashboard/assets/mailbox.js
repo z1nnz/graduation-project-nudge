@@ -144,6 +144,9 @@
         document.title = title + "｜Nudge";
       }
       detail.innerHTML = letter ? present(letter) : '<p>' + esc(state.error || (state.ready ? '找不到這封信。' : '正在打開信件…')) + '</p>';
+    } else {
+      // Signed in with no letter open: drop the signed-out placeholder.
+      detail.innerHTML = '<p>從信件櫃挑一封信來讀。</p>';
     }
   }
 

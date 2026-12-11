@@ -192,7 +192,11 @@
     event.preventDefault();
     const input = byId('plannerTaskTitle');
     const title = input.value.trim();
-    if (saving || !loaded || !user || user.isAnonymous || !title || title.length > 80) return;
+    if (saving) return;
+    if (!user || user.isAnonymous) { setStatus('請先登入再新增任務。', 'error'); return; }
+    if (!loaded) { setStatus('週計畫還在讀取，請稍等一下。', 'error'); return; }
+    if (!title) { setStatus('請先輸入任務名稱。', 'error'); input.focus(); return; }
+    if (title.length > 80) { setStatus('任務名稱最多 80 個字。', 'error'); return; }
     if (draftTasks.length >= 12) { setStatus('一次最多新增 12 件任務，請先儲存。', 'error'); return; }
     const id = root.crypto?.randomUUID?.();
     if (!id) { setStatus('瀏覽器無法建立安全的任務識別碼，請更新瀏覽器。', 'error'); return; }

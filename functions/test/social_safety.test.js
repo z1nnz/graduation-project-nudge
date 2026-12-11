@@ -162,3 +162,32 @@ test("someone removed from the group can no longer read its study room chat", {
     await assert.rejects(read(gone), { code: "permission-denied" });
   } finally { await deleteApp(app); }
 });
+
+test("a hurtful group name can be reported by a member and renamed by staff", {
+  skip: !process.env.FIRESTORE_EMULATOR_HOST,
+}, async () => {
+  const suffix = randomUUID();
+  const app = initializeApp({ projectId: "nudge-discipline-app" }, suffix);
+  try {
+    const db = getFirestore(app);
+    const call = createSocialSafetyHandler(db);
+    const [owner, member, outsider, staff] = ["owner", "member", "outsider", "staff"].map(role => role + suffix);
+    const invoke = (uid, action, data = {}) => call({ auth: { uid }, data: { ...data, action } });
+    const group = db.collection("groups").doc("gn-" + suffix);
+    const tag = suffix.slice(0, 8);
+    const batch = db.batch();
+    batch.set(db.collection("users").doc(staff), { staffRole: "admin" });
+    batch.set(group, { status: "active", ownerId: owner, memberIds: [owner, member], name: "歧視團名" + tag });
+    for (const uid of [owner, member]) {
+      batch.set(db.collection("relationship_memberships").doc(`group--${group.id}--${uid}`), { scopeName: "歧視團名" + tag, status: "active" });
+    }
+    await batch.commit();
+    await assert.rejects(invoke(outsider, "report", { type: "groupName", targetId: group.id, reason: "harassment" }), { code: "permission-denied" });
+    await invoke(member, "report", { type: "groupName", targetId: group.id, reason: "harassment" });
+    const report = (await invoke(staff, "staffReports")).reports.find(item => item.type === "groupName" && item.evidence === "歧視團名" + tag);
+    assert.ok(report);
+    await invoke(staff, "takedown", { reportId: report.id });
+    assert.equal((await group.get()).data().name, "團體");
+    assert.equal((await db.collection("relationship_memberships").doc(`group--${group.id}--${member}`).get()).data().scopeName, "團體");
+  } finally { await deleteApp(app); }
+});

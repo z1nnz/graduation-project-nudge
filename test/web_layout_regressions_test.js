@@ -337,3 +337,48 @@ test("parents see their scheduled letters with a cancel button", () => {
   assert.match(js, /cancel\.textContent = "取消這封";/);
   assert.match(js, /update\("cancelLetter", \{ letterId: item\.id \}, "已取消這封信，不會寄出。"\)/);
 });
+
+test("the weekly planner explains why a task was not added", () => {
+  const js = readAsset("weekly_planner.js");
+  assert.match(js, /if \(!title\) \{ setStatus\('請先輸入任務名稱。', 'error'\); input\.focus\(\); return; \}/);
+  assert.match(js, /if \(!user \|\| user\.isAnonymous\) \{ setStatus\('請先登入再新增任務。', 'error'\); return; \}/);
+});
+
+test("the group role line only shows when there is a group", () => {
+  const js = readAsset("app.js");
+  assert.match(js, /role\.hidden = !activeWebGroup;/);
+  assert.doesNotMatch(js, /"等待正式團體"/);
+});
+
+test("the home page offers 進入小鎮 instead of 登入 to someone already signed in", () => {
+  const js = readAsset("landing.js");
+  assert.match(js, /if \(root\.localStorage\?\.getItem\("nudgeActiveDemoUserId"\)\) \{\s*go\.textContent = "進入小鎮";\s*go\.href = "town\.html";/);
+});
+
+test("the focus desk starts a web focus round; the App link is only a secondary option", () => {
+  const html = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/focus-desk.html"), "utf8");
+  assert.match(html, /<a class="desk-action" href="personal-focus\.html">在網頁開始專注<\/a>/);
+  assert.match(html, /<a class="desk-hint-link" href="nudge:\/\/open\/focus">在 App 開啟<\/a>/);
+});
+
+test("the mailbox drops the signed-out placeholder once signed in", () => {
+  assert.match(readAsset("mailbox.js"), /\} else \{\s*\/\/ Signed in with no letter open[^\n]*\n\s*detail\.innerHTML = '<p>從信件櫃挑一封信來讀。<\/p>';/);
+});
+
+test("members can report a group name from the group hall", () => {
+  const html = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/group-hall.html"), "utf8");
+  assert.match(html, /<button type="button" class="w-btn" data-safety-group-name hidden>檢舉團體名稱<\/button>/);
+  const js = readAsset("safety_ui.js");
+  assert.match(js, /if \(control\.hasAttribute\("data-safety-group-name"\)\) report\(control, "groupName", groupId\);/);
+  assert.match(js, /const nameControl = document\.querySelector\("\[data-safety-group-name\]"\);\s*if \(nameControl\) nameControl\.hidden = !id;/);
+  assert.match(readAsset("safety_center.js"), /groupName: "團體名稱"/);
+});
+
+test("arcade games use half-step scaling on phones so they are not stuck at native size", () => {
+  const js = readAsset("arcade.js");
+  const body = js.slice(js.indexOf("function fitScale"), js.indexOf("function applyHallScale"));
+  const fitScale = new Function(body + "; return fitScale;")();
+  assert.equal(fitScale(180, 320, 340, 600), 1.5);
+  assert.equal(fitScale(320, 180, 700, 500), 2);
+  assert.equal(fitScale(320, 180, 300, 500), 1);
+});

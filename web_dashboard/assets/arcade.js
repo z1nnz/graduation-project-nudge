@@ -78,9 +78,12 @@
   }
 
   // ---------- integer pixel scale ----------
-  // Pixel art is only ever drawn at whole multiples of its native size.
+  // Pixel art is drawn at whole multiples of its native size (half steps on small screens).
+  // Below 2x (phones) half steps are allowed, so a game is not stuck at its tiny native size.
   function fitScale(nativeW, nativeH, availW, availH) {
-    return Math.max(1, Math.min(Math.floor(availW / nativeW), Math.floor(availH / nativeH)));
+    const fit = Math.min(availW / nativeW, availH / nativeH);
+    if (fit >= 2) return Math.floor(fit);
+    return Math.max(1, Math.floor(fit * 2) / 2);
   }
   function applyHallScale() {
     const stage = els('arcadeStage');

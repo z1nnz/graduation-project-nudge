@@ -3,7 +3,7 @@ import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { HttpsError } from "firebase-functions/v2/https";
 
 const reasons = new Set(["harassment", "hate", "spam", "privacy", "other"]);
-const types = new Set(["roomMessage", "guestbook", "roomName", "nickname", "clubPost"]);
+const types = new Set(["roomMessage", "guestbook", "roomName", "nickname", "clubPost", "groupName"]);
 const muteMinutes = new Set([10, 60, 1440]);
 const staffRoles = new Set(["developer", "operator", "admin"]);
 const hash = (...parts) => createHash("sha256").update(JSON.stringify(parts)).digest("hex");
@@ -61,6 +61,11 @@ async function moderationSnapshot(db, tx, uid, input) {
       senderId: entry.senderId, evidence: entry.text, messageType: entry.type,
       legacy: message.collection("chat_reports").doc(uid),
     };
+  }
+  if (input.type === "groupName") {
+    const group = (await tx.get(db.collection("groups").doc(target))).data();
+    if (!group || group.status !== "active" || !(group.memberIds || []).includes(uid)) fail("permission-denied", "Group is unavailable.");
+    return { senderId: group.ownerId, evidence: String(group.name || "") };
   }
   if (input.type === "clubPost") {
     const post = (await tx.get(db.collection("club_posts").doc(target))).data();
@@ -225,6 +230,17 @@ export function createSocialSafetyHandler(db, clock = () => new Date()) {
           const [profileDoc, userDoc] = await tx.getAll(db.collection("public_profiles").doc(target), users.doc(target));
           if (profileDoc.exists) updates.push(() => tx.update(profileDoc.ref, { nickname: neutral, updatedAt: now }));
           if (userDoc.exists) updates.push(() => tx.update(userDoc.ref, { nickname: neutral, displayName: neutral }));
+        } else if (type === "groupName") {
+          // Rename the group and the name copied onto each member's membership.
+          const groupRef = db.collection("groups").doc(identifier(report.targetId));
+          const group = (await tx.get(groupRef)).data();
+          if (group) {
+            const memberRefs = (group.memberIds || []).map(member =>
+              db.collection("relationship_memberships").doc(`group--${groupRef.id}--${member}`));
+            const memberships = memberRefs.length ? await tx.getAll(...memberRefs) : [];
+            updates.push(() => tx.update(groupRef, { name: "團體", updatedAt: now }));
+            memberships.filter(doc => doc.exists).forEach(doc => updates.push(() => tx.update(doc.ref, { scopeName: "團體" })));
+          }
         } else if (type === "clubPost") {
           const post = db.collection("club_posts").doc(identifier(report.targetId));
           if ((await tx.get(post)).exists) updates.push(() => tx.delete(post));
