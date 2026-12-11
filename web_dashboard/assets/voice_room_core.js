@@ -13,7 +13,13 @@
     return !Number.isFinite(ms) || now - ms >= heartbeatTimeoutMs;
   }
 
-  const api = Object.freeze({ maxParticipants, heartbeatTimeoutMs, shouldOffer, heartbeatExpired });
+  // Your own seat is yours to take back if this page already left it or it stopped beating.
+  function ownSeatReclaimable(seat, leftJoins = [], now = Date.now()) {
+    if (!seat) return true;
+    return leftJoins.includes(seat.joinedAt) || heartbeatExpired(seat.updatedAt, now);
+  }
+
+  const api = Object.freeze({ maxParticipants, heartbeatTimeoutMs, shouldOffer, heartbeatExpired, ownSeatReclaimable });
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.NudgeVoiceRoomCore = api;
 })(globalThis);
