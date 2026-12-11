@@ -382,3 +382,15 @@ test("arcade games use half-step scaling on phones so they are not stuck at nati
   assert.equal(fitScale(320, 180, 700, 500), 2);
   assert.equal(fitScale(320, 180, 300, 500), 1);
 });
+
+test("toasts never show raw English server errors", () => {
+  const js = readAsset("app.js");
+  const body = js.slice(js.indexOf("function readableToastText"), js.indexOf("function toast(message)"));
+  const readable = new Function(body + "; return readableToastText;")();
+  assert.equal(readable("Room is unavailable."), "操作沒有完成，請稍後再試。");
+  assert.equal(readable("Firebase: Missing or insufficient permissions. (permission-denied)"), "操作沒有完成，請稍後再試。");
+  assert.equal(readable("INTERNAL"), "操作沒有完成，請稍後再試。");
+  assert.equal(readable("房主移交失敗"), "房主移交失敗");
+  assert.equal(readable("今天已經打過卡了 (1/1)"), "今天已經打過卡了 (1/1)");
+  assert.equal(readable(""), "");
+});

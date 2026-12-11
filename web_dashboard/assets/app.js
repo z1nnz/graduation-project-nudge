@@ -523,7 +523,15 @@ function drawDonut(canvas, values, colors) {
 
 const FIREBASE_UNAVAILABLE_MESSAGE = "連線服務暫時無法載入，帳號資料不會更新。請檢查網路後重新整理頁面。";
 
+// Server and Firebase errors arrive in English; anything without Chinese becomes a plain retry note.
+function readableToastText(message) {
+  const text = String(message ?? "");
+  if (!text.trim()) return text;
+  return /[\u3400-\u9fff]/.test(text) ? text : "操作沒有完成，請稍後再試。";
+}
+
 function toast(message) {
+  message = readableToastText(message);
   let node = $(".toast");
   if (!node) {
     node = document.createElement("div");
