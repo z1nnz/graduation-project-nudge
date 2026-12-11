@@ -504,3 +504,9 @@ test("Tab and Shift+Tab stay inside an open town building panel", () => {
   assert.match(js, /if \(state\.panel\) \{\s*if \(key === 'escape'\) \{ event\.preventDefault\(\); closePanel\(\); \}\s*else if \(key === 'tab'\) trapPanelFocus\(event\);\s*return;\s*\}/);
   assert.match(js, /function trapPanelFocus\(event\) \{[\s\S]*?event\.shiftKey[\s\S]*?last\.focus\(\{ preventScroll: true \}\)[\s\S]*?first\.focus\(\{ preventScroll: true \}\)/);
 });
+
+test("turning on the system reduce-motion setting while the town is open updates the town", () => {
+  const js = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/assets/town_hud.js"), "utf8");
+  assert.match(js, /const motionQuery = root\.matchMedia\?\.\('\(prefers-reduced-motion: reduce\)'\);\s*let mediaReduced = motionQuery\?\.matches \|\| false;/);
+  assert.match(js, /motionQuery\?\.addEventListener\?\.\('change', event => \{ mediaReduced = event\.matches; applyPrefs\(\); \}\);/);
+});
