@@ -58,7 +58,7 @@ function loadDisciplineIdentityContract() {
 function loadFamilyLinkContract() {
   return loadWindowModule(
     "NudgeFamilyLinkContract",
-    "assets/family_link_contract.js?v=1",
+    "assets/family_link_contract.js?v=2",
     "家庭連結契約模組載入失敗",
   );
 }
