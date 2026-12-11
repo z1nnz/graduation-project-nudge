@@ -3057,7 +3057,7 @@ function renderWebRoomScene() {
   if (leaveButton) {
     leaveButton.hidden = !activeWebRoom || !activeWebRoomMember;
     leaveButton.disabled = webRoomCommandPending;
-    leaveButton.textContent = activeWebRoom?.ownerId === firebase.auth().currentUser?.uid ? "關閉房間" : "離開房間";
+    leaveButton.textContent = activeWebRoom?.ownerId === firebase.auth().currentUser?.uid ? "刪除房間" : "離開房間";
   }
   if (!activeWebRoom) {
     window.NudgeStudyHall?.stop();
@@ -3098,6 +3098,15 @@ async function publishOwnWebRoomPresenceBestEffort(nextStatus) {
 async function leaveWebRoom() {
   const userId = firebase.auth().currentUser?.uid;
   if (!db || !userId || !activeWebRoom) throw new Error("尚未選擇活動房");
+  const roomName = activeWebRoom.name || "活動房";
+  if (activeWebRoom.ownerId === userId) {
+    if (!window.confirm(`確定刪除「${roomName}」？房內所有成員、聊天和歷程都會一起刪除，無法復原。`)) return;
+    await functions.httpsCallable("manageRoomLobby")({ action: "delete", roomId: activeWebRoom.id });
+    resetWebRoomState();
+    toast("房間已刪除");
+    setTimeout(() => location.assign("rooms.html"), 900);
+    return;
+  }
   const decision = window.NudgeRoomScene.leaveDecision({
     room: activeWebRoom,
     viewerId: userId,
@@ -3109,7 +3118,6 @@ async function leaveWebRoom() {
       owner_must_transfer: "房內還有其他成員。到「房間成員」移交房主或移除成員後，才能關閉房間。",
     })[decision.reason] || "目前無法離開這個房間");
   }
-  const roomName = activeWebRoom.name || "活動房";
   const confirmText = decision.mode === "close"
     ? `你是最後一位成員，離開會關閉「${roomName}」，歷程會保留。確定嗎？`
     : `確定離開「${roomName}」嗎？離開後將無法再讀取房內訊息。`;

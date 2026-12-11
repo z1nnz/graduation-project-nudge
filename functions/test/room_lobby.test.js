@@ -55,3 +55,29 @@ test("invitations enforce expiry, revocation, approval, answers and concurrent c
     assert.equal((await db.collection("rooms").doc(roomId).collection("events").get()).size, 1);
   } finally { await deleteApp(app); }
 });
+
+test("the owner can delete the whole room even with members inside; members cannot", {
+  skip: !process.env.FIRESTORE_EMULATOR_HOST,
+}, async () => {
+  const unique = randomUUID();
+  const app = initializeApp({ projectId: "nudge-discipline-app" }, unique);
+  try {
+    const db = getFirestore(app);
+    const handle = createRoomLobbyHandler(db, () => new Date("2026-12-11T00:00:00Z"));
+    const owner = "owner-" + unique;
+    const guest = "guest-" + unique;
+    const invoke = (uid, action, data = {}) => handle({ auth: { uid }, data: { action, ...data } });
+    const { roomId } = await invoke(owner, "create", { ...settings, visibility: "public", approval: false, question: "" });
+    await invoke(guest, "join", { roomId });
+    const { code } = await invoke(owner, "invite", { roomId });
+    await assert.rejects(invoke(guest, "delete", { roomId }), { code: "permission-denied" });
+    await invoke(owner, "delete", { roomId });
+    const room = db.collection("rooms").doc(roomId);
+    assert.equal((await room.get()).exists, false);
+    assert.equal((await room.collection("members").get()).size, 0);
+    assert.equal((await room.collection("events").get()).size, 0);
+    assert.equal((await db.collection("room_lobby_active_codes").doc(roomId).get()).exists, false);
+    await assert.rejects(invoke(guest, "preview", { token: code }), { code: "not-found" });
+    assert.equal((await invoke(guest, "list")).rooms.some(item => item.id === roomId), false);
+  } finally { await deleteApp(app); }
+});

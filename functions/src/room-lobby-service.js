@@ -110,6 +110,19 @@ export function createRoomLobbyHandler(db, clock = () => new Date()) {
       await batch.commit();
       return { roomId: ref.id };
     }
+    if (data.action === "delete") {
+      // The owner removes the whole room for everyone: members, chat, history and invitations.
+      const ref = rooms.doc(id(data.roomId));
+      const room = (await ref.get()).data();
+      if (!room) throw new HttpsError("not-found", "Room is unavailable.");
+      if (room.ownerId !== uid) throw new HttpsError("permission-denied", "Only the room owner can delete it.");
+      const current = currentInvites.doc(ref.id);
+      const prior = (await current.get()).data();
+      if (prior) await invites.doc(prior.codeId).delete();
+      await current.delete();
+      await db.recursiveDelete(ref);
+      return { deleted: true };
+    }
     const token = data.token;
     if (token !== undefined && (typeof token !== "string" || !tokenPattern.test(token))) invalid("Invalid invitation.");
     const inviteRef = token === undefined ? null : invites.doc(digest(token));
