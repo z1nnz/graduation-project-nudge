@@ -66,23 +66,30 @@
     return `${basePath}${BASE}${species}_${MANIFEST.stageNames.includes(stage) ? stage : 'baby'}.webp?v=2`;
   }
 
+  // Each signed-in account keeps its own pet on a shared browser.
+  function keyFor(base, storage) {
+    let owner = '';
+    try { owner = storage?.getItem('nudgeActiveDemoUserId') || ''; } catch { /* private mode */ }
+    return owner ? `${base}:${owner}` : base;
+  }
+
   function loadChoice(storage = root.localStorage) {
     try {
-      const v = JSON.parse(storage?.getItem(CHOICE_KEY) || 'null');
+      const v = JSON.parse(storage?.getItem(keyFor(CHOICE_KEY, storage)) || 'null');
       return v && speciesInfo(v.species) ? { species: v.species } : null;
     } catch { return null; }
   }
   function saveChoice(species, storage = root.localStorage) {
     if (!speciesInfo(species)) return null;
-    try { storage?.setItem(CHOICE_KEY, JSON.stringify({ species })); } catch { /* private mode */ }
+    try { storage?.setItem(keyFor(CHOICE_KEY, storage), JSON.stringify({ species })); } catch { /* private mode */ }
     return { species };
   }
   /** Last stage worked out from the Cloud, so the pet shows before the read finishes. */
   function cachedStage(storage = root.localStorage) {
-    try { const s = storage?.getItem(STAGE_KEY); return MANIFEST.stageNames.includes(s) ? s : 'baby'; } catch { return 'baby'; }
+    try { const s = storage?.getItem(keyFor(STAGE_KEY, storage)); return MANIFEST.stageNames.includes(s) ? s : 'baby'; } catch { return 'baby'; }
   }
   function cacheStage(stage, storage = root.localStorage) {
-    try { storage?.setItem(STAGE_KEY, stage); } catch { /* private mode */ }
+    try { storage?.setItem(keyFor(STAGE_KEY, storage), stage); } catch { /* private mode */ }
   }
 
   /** Focus minutes from activity session documents that the Cloud completed. */

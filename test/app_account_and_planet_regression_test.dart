@@ -45,6 +45,49 @@ void main() {
   });
 
   test(
+    'a late catch-up that lifts a settled week to 70% still earns it once',
+    () async {
+      final now = DateTime.now().toUtc();
+      final future = DateTime.utc(now.year + 1, 1, 1);
+      final monday = future.add(Duration(days: (8 - future.weekday) % 7));
+      final day = monday.toIso8601String().substring(0, 10);
+      DailySummary summary(int done) => DailySummary(
+        date: day,
+        completedTasks: done,
+        totalTasks: 10,
+        focusMinutes: 0,
+        sleepHours: 0,
+        steps: 0,
+        exerciseMinutes: 0,
+        disciplineScore: 0,
+      );
+      SharedPreferences.setMockInitialValues({
+        'dailySummaries': jsonEncode([summary(5).toJson()]),
+      });
+      final app = AppState();
+      addTearDown(app.dispose);
+      await app.loadAllLocalData();
+      final cutoff = monday
+          .add(const Duration(days: 7))
+          .subtract(const Duration(hours: 3));
+      await app.checkWeeklyPlanetSettlement(now: cutoff);
+      await app.checkWeeklyPlanetSettlement(
+        now: cutoff.add(const Duration(days: 7)),
+      );
+      expect(app.planetCount, 0);
+      app.debugReplaceDailySummariesForTest([summary(8)]);
+      await app.checkWeeklyPlanetSettlement(
+        now: cutoff.add(const Duration(days: 8)),
+      );
+      expect(app.planetCount, 1);
+      await app.checkWeeklyPlanetSettlement(
+        now: cutoff.add(const Duration(days: 9)),
+      );
+      expect(app.planetCount, 1);
+    },
+  );
+
+  test(
     'sign out clears profile and activity before another account loads',
     () async {
       final time = DateTime.now();

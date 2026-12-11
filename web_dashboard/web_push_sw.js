@@ -1,5 +1,25 @@
 "use strict";
 
+// Offline fallback for the installed app: pages always come from the network first;
+// only when that fails is the small offline page shown. Nothing else is cached.
+const OFFLINE_CACHE = "nudge-offline-v1";
+const OFFLINE_PAGE = "./offline.html";
+self.addEventListener("install", event => {
+  // A failed fetch must not stop the worker (and push) from installing.
+  event.waitUntil(caches.open(OFFLINE_CACHE).then(cache => cache.add(OFFLINE_PAGE)).catch(() => {}));
+  self.skipWaiting();
+});
+self.addEventListener("activate", event => {
+  event.waitUntil(caches.keys()
+    .then(keys => Promise.all(keys.filter(key => key.startsWith("nudge-offline-") && key !== OFFLINE_CACHE).map(key => caches.delete(key))))
+    .then(() => self.clients.claim()));
+});
+self.addEventListener("fetch", event => {
+  if (event.request.mode !== "navigate") return;
+  event.respondWith(fetch(event.request).catch(async () =>
+    (await caches.match(OFFLINE_PAGE, { ignoreSearch: true })) || Response.error()));
+});
+
 self.addEventListener("notificationclick", event => {
   if (!event.notification.data?.page) return;
   event.stopImmediatePropagation();

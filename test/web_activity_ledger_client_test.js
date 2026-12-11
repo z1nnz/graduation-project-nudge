@@ -324,3 +324,26 @@ test("a Web account switch after success removes the submitted actor event", asy
   assert.equal(report.succeeded, 1);
   assert.equal(outbox.pendingCount(), 0);
 });
+
+test("an account's local activity can be forgotten, and stale entries expire after 30 days", () => {
+  const now = new Date("2026-12-11T00:00:00Z");
+  const old = new Date("2026-11-01T00:00:00Z").toISOString();
+  const fresh = new Date("2026-12-10T00:00:00Z").toISOString();
+  const storage = memoryStorage({
+    nudge_web_activity_ledger_outbox_v1: JSON.stringify([
+      { actorUserId: "a", evidence: { eventId: "a1" }, queuedAt: fresh },
+      { actorUserId: "b", evidence: { eventId: "b1" }, queuedAt: fresh },
+      { actorUserId: "b", evidence: { eventId: "b-old" }, queuedAt: old },
+    ]),
+    nudge_web_activity_ledger_dead_letters_v1: JSON.stringify([
+      { actorUserId: "a", evidence: { eventId: "a0" }, failedAt: fresh },
+      { actorUserId: "b", evidence: { eventId: "b0" }, failedAt: old },
+    ]),
+  });
+  const outbox = createActivityLedgerOutbox({ storage, call: async () => {}, getActorId: () => "b", clock: () => now });
+  assert.equal(outbox.pendingCount(), 2);
+  assert.equal(outbox.deadLetterCount(), 1);
+  outbox.forgetActor("a");
+  assert.deepEqual(JSON.parse(storage.getItem("nudge_web_activity_ledger_outbox_v1")).map(e => e.evidence.eventId), ["b1"]);
+  assert.equal(outbox.deadLetterCount(), 0);
+});

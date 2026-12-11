@@ -596,6 +596,7 @@ class AppState extends ChangeNotifier {
               _lastSettledWeekMonday =
                   data['lastSettledWeekMonday'] as String? ??
                   _lastSettledWeekMonday;
+              _readPlanetCatchUp(data);
               if (data['rewardedTaskKeys'] != null) {
                 _rewardedTaskKeys = Set<String>.from(
                   List<String>.from(data['rewardedTaskKeys']),
@@ -2182,6 +2183,9 @@ class AppState extends ChangeNotifier {
         'unlockedPlanets': _unlockedPlanets,
         'weeklyPlanetEarned': _weeklyPlanetEarned,
         'lastSettledWeekMonday': _lastSettledWeekMonday,
+        if (_planetAwardedWeeks != null)
+          'planetAwardedWeeks': _planetAwardedWeeks,
+        if (_planetCatchUpFrom != null) 'planetCatchUpFrom': _planetCatchUpFrom,
         'focusSeconds':
             _focusSeconds, // ← synced for web dashboard real-time stats
         'focusDate': _todayKey(),
@@ -2227,6 +2231,7 @@ class AppState extends ChangeNotifier {
             data['weeklyPlanetEarned'] as bool? ?? _weeklyPlanetEarned;
         _lastSettledWeekMonday =
             data['lastSettledWeekMonday'] as String? ?? _lastSettledWeekMonday;
+        _readPlanetCatchUp(data);
         if (data['rewardedTaskKeys'] != null) {
           _rewardedTaskKeys = Set<String>.from(
             List<String>.from(data['rewardedTaskKeys']),
@@ -2373,6 +2378,8 @@ class AppState extends ChangeNotifier {
   static const String _planetCountKey = 'planet_count_setting';
   static const String _unlockedPlanetsKey = 'unlocked_planets_setting';
   static const String _weeklyPlanetEarnedKey = 'weekly_planet_earned_setting';
+  static const String _planetAwardedWeeksKey = 'planet_awarded_weeks_setting';
+  static const String _planetCatchUpFromKey = 'planet_catch_up_from_setting';
   static const String _lastSettledWeekMondayKey =
       'last_settled_week_monday_setting';
   static const String _rewardedTaskKeysKey = 'rewarded_task_keys_setting';
@@ -2421,6 +2428,15 @@ class AppState extends ChangeNotifier {
   List<String> _unlockedPlanets = ['新手星球'];
   List<String> get unlockedPlanets => _unlockedPlanets;
   String? _lastSettledWeekMonday;
+  // Weeks already paid a planet (null on accounts from before late catch-up).
+  List<String>? _planetAwardedWeeks;
+  String? _planetCatchUpFrom;
+
+  @visibleForTesting
+  void debugReplaceDailySummariesForTest(List<DailySummary> summaries) {
+    _dailySummaries = List<DailySummary>.from(summaries);
+  }
+
   String? _lastResetDateInMemory;
   Set<String> _rewardedTaskKeys = <String>{};
   Map<String, int> _dailyCoinEarned = <String, int>{};
@@ -4631,6 +4647,11 @@ class AppState extends ChangeNotifier {
     _planetCount = _unlockedPlanets.length - 1;
     _weeklyPlanetEarned = prefs.getBool(_weeklyPlanetEarnedKey) ?? false;
     _lastSettledWeekMonday = prefs.getString(_lastSettledWeekMondayKey);
+    _planetAwardedWeeks = prefs.getStringList(_planetAwardedWeeksKey);
+    final catchUpFrom = prefs.getString(_planetCatchUpFromKey);
+    _planetCatchUpFrom = catchUpFrom == null || catchUpFrom.isEmpty
+        ? null
+        : catchUpFrom;
     _rewardedTaskKeys =
         (prefs.getStringList(_rewardedTaskKeysKey) ?? const <String>[]).toSet();
     final dailyEarnedRaw = prefs.getString(_dailyCoinEarnedKey);
@@ -4666,6 +4687,12 @@ class AppState extends ChangeNotifier {
       _lastSettledWeekMondayKey,
       _lastSettledWeekMonday ?? '',
     );
+    if (_planetAwardedWeeks != null) {
+      await prefs.setStringList(_planetAwardedWeeksKey, _planetAwardedWeeks!);
+    }
+    if (_planetCatchUpFrom != null) {
+      await prefs.setString(_planetCatchUpFromKey, _planetCatchUpFrom!);
+    }
     await prefs.setStringList(_rewardedTaskKeysKey, _rewardedTaskKeys.toList());
     await prefs.setString(_dailyCoinEarnedKey, jsonEncode(_dailyCoinEarned));
     await prefs.setString(
@@ -5669,6 +5696,14 @@ class AppState extends ChangeNotifier {
     return list;
   }
 
+  void _readPlanetCatchUp(Map<String, dynamic> data) {
+    final weeks = data['planetAwardedWeeks'];
+    if (weeks is List) _planetAwardedWeeks = weeks.whereType<String>().toList();
+    final from = data['planetCatchUpFrom'];
+    if (from is String && from.isNotEmpty) _planetCatchUpFrom = from;
+  }
+
+  /// Same rules as calculateWeeklyPlanetSettlement on the web.
   Future<void> checkWeeklyPlanetSettlement({DateTime? now}) async {
     const week = Duration(days: 7);
     DateTime? parseDay(String? key) => key == null || key.isEmpty
@@ -5684,39 +5719,73 @@ class AppState extends ChangeNotifier {
     final summaryDays = _dailySummaries.map((summary) => summary.date).toList()
       ..sort();
     final firstDay = summaryDays.isEmpty ? null : parseDay(summaryDays.first);
+    bool reached(DateTime start) =>
+        calculateWeeklyTaskCompletionRate(start) >= 70.0;
+    // Weeks already paid. Accounts from before this list existed start
+    // catching up from now on, so an old week is never paid twice.
+    final hasLedger = _planetAwardedWeeks != null;
+    final awarded = <String>{...?_planetAwardedWeeks};
+    if (!hasLedger && _weeklyPlanetEarned && _lastSettledWeekMonday != null) {
+      awarded.add(_lastSettledWeekMonday!);
+    }
+    final catchUpFrom =
+        _planetCatchUpFrom ?? _formatDate(targetSettlementMonday);
+    void award(String key) {
+      awarded.add(key);
+      const planetsPool = ["綠洲星球", "熔岩星球", "冰雪星球", "沙漠星球", "水晶星球", "暗物質星球"];
+      final available = planetsPool
+          .where((p) => !_unlockedPlanets.contains(p))
+          .toList();
+      if (available.isNotEmpty) _unlockedPlanets.add(available.first);
+      _planetCount = _unlockedPlanets.length - 1;
+    }
+
     // Older clients could mark the open week without awarding it. Recheck it
     // after the cutoff while preserving any planet that was already awarded.
+    final revisit =
+        lastSettled == targetSettlementMonday && !_weeklyPlanetEarned;
     var nextWeekStartMonday = lastSettled == null
         ? (firstDay == null ? targetSettlementMonday : monday(firstDay))
-        : lastSettled == targetSettlementMonday && !_weeklyPlanetEarned
+        : revisit
         ? lastSettled
         : lastSettled.add(week);
 
     bool changed = false;
-    while (nextWeekStartMonday.isBefore(targetSettlementMonday) ||
-        nextWeekStartMonday.isAtSameMomentAs(targetSettlementMonday)) {
-      final rate = calculateWeeklyTaskCompletionRate(nextWeekStartMonday);
-      if (nextWeekStartMonday == lastSettled && rate < 70.0) break;
-      if (rate >= 70.0) {
-        final planetsPool = ["綠洲星球", "熔岩星球", "冰雪星球", "沙漠星球", "水晶星球", "暗物質星球"];
-        final available = planetsPool
-            .where((p) => !_unlockedPlanets.contains(p))
-            .toList();
-        if (available.isNotEmpty) {
-          _unlockedPlanets.add(available.first);
-        }
-        _planetCount = _unlockedPlanets.length - 1;
-        _weeklyPlanetEarned = true;
-      } else {
-        _weeklyPlanetEarned = false;
-      }
-      _lastSettledWeekMonday = _formatDate(nextWeekStartMonday);
+    while (!nextWeekStartMonday.isAfter(targetSettlementMonday)) {
+      final earned = reached(nextWeekStartMonday);
+      if (revisit && !earned) break;
+      final key = _formatDate(nextWeekStartMonday);
+      if (earned && !awarded.contains(key)) award(key);
+      _weeklyPlanetEarned = earned;
+      _lastSettledWeekMonday = key;
       changed = true;
-
       nextWeekStartMonday = nextWeekStartMonday.add(week);
     }
 
+    // Late catch-up: a recent, settled week that now reaches 70% still earns
+    // its planet.
+    final settledUpTo = _lastSettledWeekMonday ?? '';
+    for (var offset = 3; offset >= 0; offset--) {
+      final start = targetSettlementMonday.subtract(week * offset);
+      final key = _formatDate(start);
+      if (key.compareTo(catchUpFrom) < 0 ||
+          settledUpTo.isEmpty ||
+          key.compareTo(settledUpTo) > 0 ||
+          awarded.contains(key) ||
+          !reached(start)) {
+        continue;
+      }
+      award(key);
+      if (key == settledUpTo) _weeklyPlanetEarned = true;
+      changed = true;
+    }
+
     if (changed) {
+      final sorted = awarded.toList()..sort();
+      _planetAwardedWeeks = sorted.length > 12
+          ? sorted.sublist(sorted.length - 12)
+          : sorted;
+      _planetCatchUpFrom = catchUpFrom;
       await _saveRewardState();
     }
   }
@@ -6456,6 +6525,8 @@ class AppState extends ChangeNotifier {
     _unlockedPlanets = ['新手星球'];
     _weeklyPlanetEarned = false;
     _lastSettledWeekMonday = null;
+    _planetAwardedWeeks = null;
+    _planetCatchUpFrom = null;
     _rewardedTaskKeys.clear();
     _dailyCoinEarned.clear();
     _monthlyDeadlineCoinEarned.clear();
@@ -6522,6 +6593,8 @@ class AppState extends ChangeNotifier {
         _unlockedPlanetsKey,
         _weeklyPlanetEarnedKey,
         _lastSettledWeekMondayKey,
+        _planetAwardedWeeksKey,
+        _planetCatchUpFromKey,
         _rewardedTaskKeysKey,
         _dailyCoinEarnedKey,
         _monthlyDeadlineCoinEarnedKey,

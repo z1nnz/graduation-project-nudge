@@ -141,6 +141,7 @@
       start(key) { if (busy.has(key)) return false; busy.add(key); return true; },
       finish(key) { busy.delete(key); },
       has(key) { return busy.has(key); },
+      clear() { busy.clear(); },
     };
   }
 

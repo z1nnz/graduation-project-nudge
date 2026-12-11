@@ -23,3 +23,4 @@ a:focus-visible { outline: 2px solid #ffe5a9; outline-offset: 4px; }
   .desk { grid-template-columns: minmax(0, 1fr); margin-top: .65rem; gap: 1.4rem; }
   .desk-action { width: 100%; }
 }
+.desk-copy .desk-hint-link { color: #f2c66d; text-decoration: underline; }

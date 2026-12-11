@@ -337,3 +337,107 @@ test("parents see their scheduled letters with a cancel button", () => {
   assert.match(js, /cancel\.textContent = "取消這封";/);
   assert.match(js, /update\("cancelLetter", \{ letterId: item\.id \}, "已取消這封信，不會寄出。"\)/);
 });
+
+test("the weekly planner explains why a task was not added", () => {
+  const js = readAsset("weekly_planner.js");
+  assert.match(js, /if \(!title\) \{ setStatus\('請先輸入任務名稱。', 'error'\); input\.focus\(\); return; \}/);
+  assert.match(js, /if \(!user \|\| user\.isAnonymous\) \{ setStatus\('請先登入再新增任務。', 'error'\); return; \}/);
+});
+
+test("the group role line only shows when there is a group", () => {
+  const js = readAsset("app.js");
+  assert.match(js, /role\.hidden = !activeWebGroup;/);
+  assert.doesNotMatch(js, /"等待正式團體"/);
+});
+
+test("the home page offers 進入小鎮 instead of 登入 to someone already signed in", () => {
+  const js = readAsset("landing.js");
+  assert.match(js, /if \(root\.localStorage\?\.getItem\("nudgeActiveDemoUserId"\)\) \{\s*go\.textContent = "進入小鎮";\s*go\.href = "town\.html";/);
+});
+
+test("the focus desk starts a web focus round; the App link is only a secondary option", () => {
+  const html = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/focus-desk.html"), "utf8");
+  assert.match(html, /<a class="desk-action" href="personal-focus\.html">在網頁開始專注<\/a>/);
+  assert.match(html, /<a class="desk-hint-link" href="nudge:\/\/open\/focus">在 App 開啟<\/a>/);
+});
+
+test("the mailbox drops the signed-out placeholder once signed in", () => {
+  assert.match(readAsset("mailbox.js"), /\} else \{\s*\/\/ Signed in with no letter open[^\n]*\n\s*detail\.innerHTML = '<p>從信件櫃挑一封信來讀。<\/p>';/);
+});
+
+test("members can report a group name from the group hall", () => {
+  const html = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/group-hall.html"), "utf8");
+  assert.match(html, /<button type="button" class="w-btn" data-safety-group-name hidden>檢舉團體名稱<\/button>/);
+  const js = readAsset("safety_ui.js");
+  assert.match(js, /if \(control\.hasAttribute\("data-safety-group-name"\)\) report\(control, "groupName", groupId\);/);
+  assert.match(js, /const nameControl = document\.querySelector\("\[data-safety-group-name\]"\);\s*if \(nameControl\) nameControl\.hidden = !id;/);
+  assert.match(readAsset("safety_center.js"), /groupName: "團體名稱"/);
+});
+
+test("arcade games use half-step scaling on phones so they are not stuck at native size", () => {
+  const js = readAsset("arcade.js");
+  const body = js.slice(js.indexOf("function fitScale"), js.indexOf("function applyHallScale"));
+  const fitScale = new Function(body + "; return fitScale;")();
+  assert.equal(fitScale(180, 320, 340, 600), 1.5);
+  assert.equal(fitScale(320, 180, 700, 500), 2);
+  assert.equal(fitScale(320, 180, 300, 500), 1);
+});
+
+test("toasts never show raw English server errors", () => {
+  const js = readAsset("app.js");
+  const body = js.slice(js.indexOf("function readableToastText"), js.indexOf("function toast(message)"));
+  const readable = new Function(body + "; return readableToastText;")();
+  assert.equal(readable("Room is unavailable."), "操作沒有完成，請稍後再試。");
+  assert.equal(readable("Firebase: Missing or insufficient permissions. (permission-denied)"), "操作沒有完成，請稍後再試。");
+  assert.equal(readable("INTERNAL"), "操作沒有完成，請稍後再試。");
+  assert.equal(readable("房主移交失敗"), "房主移交失敗");
+  assert.equal(readable("今天已經打過卡了 (1/1)"), "今天已經打過卡了 (1/1)");
+  assert.equal(readable(""), "");
+});
+
+test("the friend page drops everything from the previous account when the account changes", () => {
+  const html = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/friend.html"), "utf8");
+  assert.match(html, /const authUser = [^\n]+\n\s*\/\/ A different account[^\n]*\n\s*if \(friendSystemInitializedFor && friendSystemInitializedFor !== authUser\?\.uid\) \{\s*clearFriendSystemListeners\(\);\s*location\.reload\(\);\s*return;\s*\}/);
+});
+
+test("every sign-out path revokes this browser's push for the old account first", () => {
+  const js = readAsset("app.js");
+  assert.match(js, /window\.NudgeSignOut = async function signOutWithPush\(\) \{/);
+  assert.match(js, /revokeWebPush\.then\(\(\) => auth\.signOut\(\)\)|await window\.NudgeSignOut\(\)/);
+  assert.match(readAsset("town_gate_auth.js"), /await \(root\.NudgeSignOut \? root\.NudgeSignOut\(\) : auth\.signOut\(\)\);/);
+});
+
+test("queued activity resends when the connection returns, and is cleared when deletion is requested", () => {
+  const js = readAsset("app.js");
+  assert.match(js, /window\.addEventListener\("online", resendQueuedActivity\);/);
+  assert.match(js, /document\.addEventListener\("visibilitychange", \(\) => \{ if \(!document\.hidden\) resendQueuedActivity\(\); \}\);/);
+  assert.match(js, /"request_account_deletion",[\s\S]{0,200}\(await ensureWebActivityLedgerOutbox\(\)\)\.forgetActor\(deletingUid\);/);
+});
+
+test("a shop purchase answer that arrives after switching accounts is ignored", () => {
+  const js = readAsset("reward_shop.js");
+  assert.match(js, /const own = generation;\s*const stillMine = \(\) => own === generation;/);
+  assert.match(js, /if \(!stillMine\(\)\) return;\s*if \(!core\.validPurchaseResult/);
+  assert.match(js, /state\.notes\.clear\(\);\s*state\.inFlight\.clear\(\);/);
+  const core = require("../web_dashboard/assets/reward_shop_core.js");
+  const flight = core.createInFlight();
+  flight.start("a"); flight.clear();
+  assert.equal(flight.has("a"), false);
+});
+
+test("arcade tickets are read from the ticket window, not just the latest 10 receipts", () => {
+  assert.match(readAsset("arcade.js"), /\.where\('verifiedAt', '>=', new Date\(Date\.now\(\) - core\.TICKET_WINDOW_MS\)\.toISOString\(\)\)\s*\.orderBy\('verifiedAt', 'desc'\)\.limit\(50\)/);
+});
+
+test("hitting the daily report limit explains itself", () => {
+  assert.match(readAsset("safety_ui.js"), /endsWith\("resource-exhausted"\)\s*\? "今天的檢舉次數已達上限/);
+});
+
+test("the installed app shows its own offline page, network first, nothing else cached", () => {
+  const sw = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/web_push_sw.js"), "utf8");
+  assert.match(sw, /if \(event\.request\.mode !== "navigate"\) return;/);
+  assert.match(sw, /event\.respondWith\(fetch\(event\.request\)\.catch\(/);
+  assert.match(sw, /cache\.add\(OFFLINE_PAGE\)\)\.catch\(\(\) => \{\}\)/);
+  assert.ok(fs.existsSync(path.resolve(__dirname, "../web_dashboard/offline.html")));
+  assert.match(readAsset("app.js"), /navigator\.serviceWorker\.register\("\.\/web_push_sw\.js"\)/);
+});

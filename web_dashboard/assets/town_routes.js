@@ -99,6 +99,7 @@
     d('seasonal-event', 'seasonal-event.html', 'plaza', '季節活動', 'player', 'login', null, 'cloud', 'core'),
     // ----- tools: labelled entries only, not world buildings -----
     d('landing', 'index.html', null, '產品介紹首頁', 'tool', 'public', null, 'static', 'core'),
+    d('offline', 'offline.html', null, '離線提示頁', 'tool', 'public', null, 'static', 'core'),
     d('operations-economy', 'operations-economy.html', null, '自律幣經濟檢查', 'tool', 'login', 'staff', 'static', 'core'),
     d('operations-room-review', 'operations-room-review.html', null, '自律房審核', 'tool', 'login', 'staff', 'static', 'core'),
     d('operations-shop-campaign', 'operations-shop-campaign.html', null, '商城活動配置', 'tool', 'login', 'staff', 'cloud', 'core'),

@@ -12,6 +12,22 @@
 
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
+  // Someone already signed in goes straight to the town rather than the sign-in page.
+  function markSignedIn() {
+    const go = root.document?.querySelector(".ls-nav-go");
+    if (!go) return;
+    try {
+      if (root.localStorage?.getItem("nudgeActiveDemoUserId")) {
+        go.textContent = "進入小鎮";
+        go.href = "town.html";
+      }
+    } catch { /* storage may be blocked; keep 登入 */ }
+  }
+  if (root.document) {
+    if (root.document.readyState === "loading") root.document.addEventListener("DOMContentLoaded", markSignedIn);
+    else markSignedIn();
+  }
+
   /** How far (0..1) the page has scrolled through a pinned section. */
   function progress(top, height, viewport) {
     const run = Math.max(1, height - viewport);

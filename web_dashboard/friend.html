@@ -145,6 +145,12 @@
 
       function initFirestoreFriendSystem() {
         const authUser = (typeof firebase !== 'undefined' && firebase.auth) ? firebase.auth().currentUser : null;
+        // A different account (or none) on a page already showing someone's friends: start clean.
+        if (friendSystemInitializedFor && friendSystemInitializedFor !== authUser?.uid) {
+          clearFriendSystemListeners();
+          location.reload();
+          return;
+        }
         if (!db || !authUser || authUser.isAnonymous) {
           console.warn("Database or authenticated user not found for friend system.");
           renderFriendLoginRequired();
@@ -744,7 +750,7 @@
     <script src="assets/town_routes.js?v=11"></script>
     <script src="assets/town_return.js?v=3"></script>
     <script src="assets/social_scene.js?v=1"></script>
-    <script src="assets/app.js?v=48"></script>
+    <script src="assets/app.js?v=51"></script>
     <script src="assets/sprite_player.js?v=1"></script>
     <script src="assets/npc_dialog.js?v=1"></script>
     <script src="assets/scene_room.js?v=11&amp;inline=1&amp;framing=4"></script>

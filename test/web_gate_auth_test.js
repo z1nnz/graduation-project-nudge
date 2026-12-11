@@ -20,3 +20,26 @@ test('only missing characters open onboarding in the town window',()=>{
  assert.equal(destinationForProfile({avatarProfile:{faceShapeIndex:15}}),'town.html');
  assert.equal(destinationForProfile({avatarProfile:{faceShapeIndex:'0'}}),'onboarding.html');
 });
+test('sign-in errors are shown in plain Chinese, never raw Firebase text',()=>{
+ const {authErrorText}=require('../web_dashboard/assets/town_gate_auth.js');
+ assert.equal(authErrorText({code:'auth/wrong-password',message:'Firebase: The password is invalid'}),'信箱或密碼不正確。');
+ assert.equal(authErrorText({code:'auth/invalid-credential'}),'信箱或密碼不正確。');
+ assert.equal(authErrorText({code:'auth/user-not-found'}),'信箱或密碼不正確。');
+ assert.equal(authErrorText({code:'auth/invalid-email'}),'信箱格式不正確。');
+ assert.equal(authErrorText({code:'auth/email-already-in-use'}),'這個信箱已經註冊過了，請直接登入。');
+ assert.equal(authErrorText({code:'auth/weak-password'}),'密碼至少要 6 個字元。');
+ assert.equal(authErrorText({code:'auth/too-many-requests'}),'嘗試次數太多，請稍後再試。');
+ assert.equal(authErrorText({code:'auth/network-request-failed'}),'網路連線中斷，請確認網路後再試。');
+ assert.equal(authErrorText({code:'auth/popup-closed-by-user'}),'登入視窗已關閉。');
+ assert.equal(authErrorText({code:'auth/some-new-code',message:'Firebase: weird'}),'登入失敗，請重試。');
+ assert.equal(authErrorText(new Error('請用自己的帳號登入。')),'請用自己的帳號登入。');
+});
+test('after login, people return to the page they opened, including a simple #section',()=>{
+ const {safeReturn}=require('../web_dashboard/assets/town_gate_auth.js');
+ assert.equal(safeReturn('cabin.html#collection'),'cabin.html#collection');
+ assert.equal(safeReturn('rooms.html?room=abc#chat'),'rooms.html?room=abc#chat');
+ assert.equal(safeReturn('cabin.html#<script>'),null);
+ assert.equal(safeReturn('https://evil.test/x.html'),null);
+ assert.equal(safeReturn('login.html'),null);
+ assert.equal(safeReturn('town.html#x'),null);
+});

@@ -98,8 +98,10 @@
         } else {
           error.textContent = "操作已確認。";
         }
-      } catch {
-        error.textContent = "操作未確認，請檢查權限或內容後重試。";
+      } catch (failure) {
+        error.textContent = String(failure?.code || "").endsWith("resource-exhausted")
+          ? "今天的檢舉次數已達上限，明天再試，或到安全中心聯絡管理員。"
+          : "操作未確認，請檢查權限或內容後重試。";
       } finally {
         send.disabled = false;
       }
@@ -216,6 +218,8 @@
     groupId = id;
     const control = document.querySelector("[data-safety-group-manage]");
     if (control) control.hidden = !id || !isManager;
+    const nameControl = document.querySelector("[data-safety-group-name]");
+    if (nameControl) nameControl.hidden = !id;
   }
   async function setFamily(id) {
     const panel = document.querySelector("[data-safety-family]");
@@ -256,12 +260,13 @@
     } catch { status.textContent = "設定未確認。只有孩子本人可以送出。"; }
   });
   document.addEventListener("click", event => {
-    const control = event.target.closest("[data-safety-room-manage],[data-safety-group-manage],[data-safety-room-name],[data-safety-report-visit],[data-safety-block],[data-safety-report-profile]");
+    const control = event.target.closest("[data-safety-room-manage],[data-safety-group-manage],[data-safety-group-name],[data-safety-room-name],[data-safety-report-visit],[data-safety-block],[data-safety-report-profile]");
     if (!control) return;
     const roomId = typeof activeWebRoom !== "undefined" ? activeWebRoom?.id : null;
     if (control.hasAttribute("data-safety-room-manage") && control.tagName !== "A") void manage(control, "room", roomId);
     if (control.hasAttribute("data-safety-group-manage")) void manage(control, "group", groupId);
     if (control.hasAttribute("data-safety-room-name")) report(control, "roomName", roomId);
+    if (control.hasAttribute("data-safety-group-name")) report(control, "groupName", groupId);
     if (control.hasAttribute("data-safety-report-visit")) report(control, "guestbook", control.dataset.safetyReportVisit);
     if (control.hasAttribute("data-safety-block")) block(control, control.dataset.safetyBlock);
     if (control.hasAttribute("data-safety-report-profile")) report(control, "nickname", control.dataset.safetyReportProfile);

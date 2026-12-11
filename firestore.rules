@@ -124,6 +124,10 @@ service cloud.firestore {
     match /safety_reports/{reportId} {
       allow read, write: if false;
     }
+
+    match /safety_report_quota/{uid} {
+      allow read, write: if false;
+    }
     function areMutualFriends(userA, userB) {
       return isAuth() && !hidesPeer(userA, userB) && friendDocumentsExist(userA, userB);
     }
@@ -561,6 +565,7 @@ service cloud.firestore {
         && request.resource.data.senderId == request.auth.uid
         && isAccountReferenceableAfter(request.resource.data.senderId)
         && isAccountReferenceableAfter(request.resource.data.receiverId)
+        && !blockedEitherWay(request.resource.data.receiverId)
         && request.resource.data.status == 'pending'
         && request.resource.data.keys().hasAll([
           'senderId', 'senderNudgeId', 'senderName',
@@ -1624,6 +1629,7 @@ service cloud.firestore {
         && request.resource.data.senderId == request.auth.uid
         && isAccountReferenceableAfter(request.resource.data.senderId)
         && isAccountReferenceableAfter(request.resource.data.receiverId)
+        && !blockedEitherWay(request.resource.data.receiverId)
         && request.resource.data.status == 'pending'
         && exists(
           /databases/$(database)/documents/groups/$(request.resource.data.groupId)

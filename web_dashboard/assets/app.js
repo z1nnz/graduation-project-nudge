@@ -82,7 +82,7 @@ function loadRoomActivitySessionContract() {
 function loadActivityLedgerClient() {
   return loadWindowModule(
     "NudgeActivityLedgerClient",
-    "assets/activity_ledger_client.js?v=1",
+    "assets/activity_ledger_client.js?v=3",
     "活動紀錄載入失敗，請重新整理",
   );
 }
@@ -248,7 +248,7 @@ const modules = [
 const pathName = window.location.pathname;
 const isPublicPage = pathName.endsWith("/") || pathName.endsWith("index.html") || pathName.endsWith("dashboard.html") || pathName.endsWith("town.html") || pathName.endsWith("weekly-planner.html") || pathName.endsWith("login.html") || pathName.includes("admin_dashboard.html");
 if (!isPublicPage && localStorage.getItem("nudgeWebLoggedIn") !== "true") {
-  localStorage.setItem("nudgePostLoginRedirect", (pathName.split("/").pop() || "dashboard.html") + window.location.search);
+  localStorage.setItem("nudgePostLoginRedirect", (pathName.split("/").pop() || "dashboard.html") + window.location.search + window.location.hash);
 }
 
 
@@ -521,9 +521,35 @@ function drawDonut(canvas, values, colors) {
   ctx.fillText("總樣本", cx, cy + 20);
 }
 
+// The installed app gets its own offline page. Same worker file as web push, so they never replace each other.
+if ("serviceWorker" in navigator && window.isSecureContext) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./web_push_sw.js").catch(() => {});
+  }, { once: true });
+}
+
+// One sign-out for every button: stop this browser's push for the old account, then sign out.
+window.NudgeSignOut = async function signOutWithPush() {
+  const auth = firebase.auth();
+  const user = auth.currentUser;
+  if (user && localStorage.getItem("nudgeWebPushOwner") === user.uid) {
+    await loadWindowModule("NudgeWebPush", "assets/web_push.js?v=1", "Push module unavailable")
+      .then(push => push.revoke(user, functions)).catch(() => {});
+  }
+  await auth.signOut();
+};
+
 const FIREBASE_UNAVAILABLE_MESSAGE = "連線服務暫時無法載入，帳號資料不會更新。請檢查網路後重新整理頁面。";
 
+// Server and Firebase errors arrive in English; anything without Chinese becomes a plain retry note.
+function readableToastText(message) {
+  const text = String(message ?? "");
+  if (!text.trim()) return text;
+  return /[\u3400-\u9fff]/.test(text) ? text : "操作沒有完成，請稍後再試。";
+}
+
 function toast(message) {
+  message = readableToastText(message);
   let node = $(".toast");
   if (!node) {
     node = document.createElement("div");
@@ -2669,6 +2695,14 @@ function initializeFirebaseAppCheck() {
   }
 }
 
+// Offline activity goes out as soon as the connection returns or the page comes back into view.
+function resendQueuedActivity() {
+  if (!webActivityLedgerOutbox || !navigator.onLine) return;
+  webActivityLedgerOutbox.flush().catch(error => console.warn("Activity Ledger resend failed:", error));
+}
+window.addEventListener("online", resendQueuedActivity);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) resendQueuedActivity(); });
+
 async function ensureWebActivityLedgerOutbox() {
   if (webActivityLedgerOutbox) return webActivityLedgerOutbox;
   const ledger = await loadActivityLedgerClient();
@@ -4604,9 +4638,10 @@ function renderGroupRelationshipOutcome() {
   )?.role === "manager";
   const role = document.querySelector("[data-group-role]");
   if (role) {
+    role.hidden = !activeWebGroup;
     role.textContent = activeWebGroup
-      ? `${isManager ? "管理者" : "成員"}介面 · ${activeWebGroup.name || "目前團體"}`
-      : "等待正式團體";
+      ? `${isManager ? "管理者" : "成員"} · ${activeWebGroup.name || "目前團體"}`
+      : "";
   }
   document.querySelectorAll("[data-group-manager-tools]").forEach(node => {
     node.hidden = !isManager;
@@ -4940,7 +4975,7 @@ function initializeFirebaseWeb() {
           };
           const redirectToLogin = () => {
             const currentPath = window.location.pathname;
-            localStorage.setItem("nudgePostLoginRedirect", (currentPath.split("/").pop() || "dashboard.html") + window.location.search);
+            localStorage.setItem("nudgePostLoginRedirect", (currentPath.split("/").pop() || "dashboard.html") + window.location.search + window.location.hash);
             window.location.href = "login.html";
           };
           const handleUser = (user) => {
@@ -5615,10 +5650,13 @@ document.querySelector("[data-privacy-request-deletion]")?.addEventListener(
     const reason = window.prompt("刪除原因（選填，最多 1000 字）", "");
     if (reason === null) return;
     withWebPrivacyDataBusy(async () => {
+      const deletingUid = firebase.auth().currentUser?.uid;
       const result = await requestWebPrivacyDataAction(
         "request_account_deletion",
         reason.slice(0, 1000),
       );
+      // The account is going away: drop what this browser still holds for it.
+      if (deletingUid) (await ensureWebActivityLedgerOutbox()).forgetActor(deletingUid);
       toast(`刪除申請已受理`);
     });
   },
@@ -8133,9 +8171,24 @@ function calculateWeeklyPlanetSettlement(data, now = new Date()) {
   // Taipei's calendar is UTC+8 and Nudge rolls over at 05:00.
   const target = monday(dayKey(now.getTime() + 3 * 3600000)) - weekMillis;
   const summaries = new Map((data.dailySummaries || []).map(summary => [summary.date, summary]));
+  const reached = start => {
+    let completed = 0, total = 0;
+    for (let i = 0; i < 7; i++) {
+      const summary = summaries.get(dayKey(start + i * dayMillis));
+      completed += Number(summary?.completedTasks) || 0;
+      total += Number(summary?.totalTasks) || 0;
+    }
+    return total > 0 && completed / total >= 0.7;
+  };
   const first = [...summaries.keys()].filter(key => typeof key === "string").sort()[0];
   const last = Date.parse((data.lastSettledWeekMonday || "") + "T00:00:00Z");
   let earned = data.weeklyPlanetEarned === true;
+  // Weeks already paid. Accounts from before this list existed start catching up from now on,
+  // so a week paid the old way can never be paid again.
+  const hasLedger = Array.isArray(data.planetAwardedWeeks);
+  const awarded = new Set(hasLedger ? data.planetAwardedWeeks : []);
+  if (!hasLedger && earned && data.lastSettledWeekMonday) awarded.add(data.lastSettledWeekMonday);
+  const catchUpFrom = typeof data.planetCatchUpFrom === "string" ? data.planetCatchUpFrom : dayKey(target);
   const revisit = last === target && !earned;
   let week = Number.isFinite(last)
     ? (revisit ? last : last + weekMillis)
@@ -8144,28 +8197,36 @@ function calculateWeeklyPlanetSettlement(data, now = new Date()) {
   const unlocked = Array.isArray(data.unlockedPlanets) && data.unlockedPlanets.length
     ? [...data.unlockedPlanets]
     : ["新手星球", ...pool.slice(0, Math.max(0, Number(data.planetCount) || 0))];
+  const award = key => {
+    awarded.add(key);
+    const next = pool.find(planet => !unlocked.includes(planet));
+    if (next) unlocked.push(next);
+  };
   let settled;
   for (; week <= target; week += weekMillis) {
-    let completed = 0, total = 0;
-    for (let i = 0; i < 7; i++) {
-      const summary = summaries.get(dayKey(week + i * dayMillis));
-      completed += Number(summary?.completedTasks) || 0;
-      total += Number(summary?.totalTasks) || 0;
-    }
-    earned = total > 0 && completed / total >= 0.7;
-    if (revisit && !earned) return null;
-    if (earned) {
-      const next = pool.find(planet => !unlocked.includes(planet));
-      if (next) unlocked.push(next);
-    }
+    earned = reached(week);
+    if (revisit && !earned) break;
+    if (earned && !awarded.has(dayKey(week))) award(dayKey(week));
     settled = dayKey(week);
   }
-  if (!settled) return null;
+  // Late catch-up: a recent, already-settled week that now reaches 70% still earns its planet.
+  const settledUpTo = settled || data.lastSettledWeekMonday || "";
+  let caughtUp = false;
+  for (let start = target - 3 * weekMillis; start <= target; start += weekMillis) {
+    const key = dayKey(start);
+    if (key < catchUpFrom || !settledUpTo || key > settledUpTo || awarded.has(key) || !reached(start)) continue;
+    award(key);
+    caughtUp = true;
+    if (key === settledUpTo) earned = true;
+  }
+  if (!settled && !caughtUp) return null;
   return {
     planetCount: Math.max(0, unlocked.length - 1),
     unlockedPlanets: unlocked,
     weeklyPlanetEarned: earned,
-    lastSettledWeekMonday: settled,
+    lastSettledWeekMonday: settled || data.lastSettledWeekMonday,
+    planetAwardedWeeks: [...awarded].sort().slice(-12),
+    planetCatchUpFrom: catchUpFrom,
   };
 }
 

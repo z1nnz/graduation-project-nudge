@@ -207,6 +207,20 @@
       throw new Error("Activity Ledger outbox requires an actor identity.");
     }
     let activeFlush = null;
+    // Nothing waits on this device for more than 30 days.
+    const retentionMs = 30 * 24 * 60 * 60 * 1000;
+    function fresh(list, field) {
+      const cutoff = clock().getTime() - retentionMs;
+      return list.filter(entry => {
+        const at = Date.parse(entry?.[field] || "");
+        return !Number.isFinite(at) || at >= cutoff;
+      });
+    }
+    for (const [key, field] of [[pendingKey, "queuedAt"], [deadLetterKey, "failedAt"]]) {
+      const list = parseList(storage, key);
+      const kept = fresh(list, field);
+      if (kept.length !== list.length) writeList(storage, key, kept);
+    }
 
     function pendingEntries() {
       return parseList(storage, pendingKey);
@@ -214,6 +228,12 @@
 
     function deadLetters() {
       return parseList(storage, deadLetterKey);
+    }
+
+    /** Remove everything this device still holds for one account (used when it is being deleted). */
+    function forgetActor(actorUserId) {
+      writeList(storage, pendingKey, pendingEntries().filter(entry => entry.actorUserId !== actorUserId));
+      writeList(storage, deadLetterKey, deadLetters().filter(entry => entry.actorUserId !== actorUserId));
     }
 
     async function enqueue(evidence) {
@@ -340,6 +360,7 @@
     return {
       enqueue,
       flush,
+      forgetActor,
       pendingCount: () => pendingEntries().length,
       deadLetterCount: () => deadLetters().length,
     };

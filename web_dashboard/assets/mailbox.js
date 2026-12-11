@@ -26,6 +26,22 @@
     return letters.filter(letter => letter.status === "unread").length;
   }
 
+  // Recent letters plus every unread one (even old ones), each letter once.
+  function mergeLetters(recent, unread) {
+    const byId = new Map();
+    for (const letter of [...(recent || []), ...(unread || [])]) byId.set(letter.id, { ...byId.get(letter.id), ...letter });
+    return [...byId.values()];
+  }
+
+  // Unread drawer holds every unread letter; read drawer the newest 50 read or handled ones.
+  function drawers(letters) {
+    const newest = (a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || ""));
+    return {
+      unread: letters.filter(letter => letter.status === "unread").sort(newest),
+      read: letters.filter(letter => letter.status === "read" || letter.status === "resolved").sort(newest).slice(0, 50),
+    };
+  }
+
   // Whitelisted presentation. route only resolves to fixed local pages, so a
   // notification can never inject an external link.
   function presentLetter(letter, requestStatus) {
@@ -61,7 +77,7 @@
     return null;
   }
 
-  return Object.freeze({ routes, requestStatusLabels, unreadCount, presentLetter, requestCollection });
+  return Object.freeze({ routes, requestStatusLabels, unreadCount, mergeLetters, drawers, presentLetter, requestCollection });
 });
 
 (function () {
@@ -130,10 +146,10 @@
       const href = "mailbox.html?" + new URLSearchParams({ view: "letter", letter: letter.id, from: view });
       return '<li class="mailbox-letter"><a href="' + esc(href) + '">' + esc(letter.title) + '</a></li>';
     }
-    const letters = state.letters.slice(0, 50);
-    list.innerHTML = letters.filter(letter => letter.status === "unread").map(letter => row(letter, "counter")).join("") ||
+    const sorted = api.drawers(state.letters);
+    list.innerHTML = sorted.unread.map(letter => row(letter, "counter")).join("") ||
       '<li class="visit-empty">沒有未讀信件。</li>';
-    drawer.innerHTML = letters.filter(letter => letter.status === "read").map(letter => row(letter, "cubbies")).join("") ||
+    drawer.innerHTML = sorted.read.map(letter => row(letter, "cubbies")).join("") ||
       '<li class="visit-empty">還沒有已讀信件。</li>';
     if (currentLetter) {
       const raw = state.letters.find(letter => letter.id === currentLetter);
@@ -144,6 +160,9 @@
         document.title = title + "｜Nudge";
       }
       detail.innerHTML = letter ? present(letter) : '<p>' + esc(state.error || (state.ready ? '找不到這封信。' : '正在打開信件…')) + '</p>';
+    } else {
+      // Signed in with no letter open: drop the signed-out placeholder.
+      detail.innerHTML = '<p>從信件櫃挑一封信來讀。</p>';
     }
   }
 
@@ -179,21 +198,32 @@
   function start(uid) {
     if (typeof db === "undefined" || !db || state.userId) return;
     state.userId = uid;
-    subs.push(db.collection("user_notifications")
-      .where("recipientUserId", "==", uid)
-      .orderBy("createdAt", "desc")
-      .limit(100)
-      .onSnapshot(snapshot => {
-        state.error = "";
-        state.ready = true;
-        state.letters = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id }));
-        state.letters.forEach(watchRequest);
-        render();
-      }, error => {
-        console.warn("Mailbox sync failed:", error);
-        state.error = "信箱暫時無法同步，請稍後重試。";
-        render();
-      }));
+    let recent = [], unread = [], loaded = 0;
+    const apply = () => {
+      state.letters = api.mergeLetters(recent, unread);
+      state.letters.forEach(watchRequest);
+      state.ready = loaded >= 2;
+      render();
+    };
+    const failed = error => {
+      console.warn("Mailbox sync failed:", error);
+      state.error = "信箱暫時無法同步，請稍後重試。";
+      render();
+    };
+    const mine = db.collection("user_notifications").where("recipientUserId", "==", uid);
+    let firstRecent = true, firstUnread = true;
+    subs.push(mine.orderBy("createdAt", "desc").limit(100).onSnapshot(snapshot => {
+      state.error = "";
+      recent = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id }));
+      if (firstRecent) { firstRecent = false; loaded += 1; }
+      apply();
+    }, failed));
+    // Old unread letters live past the newest 100; fetch them on their own.
+    subs.push(mine.where("status", "==", "unread").orderBy("createdAt", "desc").limit(200).onSnapshot(snapshot => {
+      unread = snapshot.docs.map(doc => ({ ...doc.data(), id: doc.id }));
+      if (firstUnread) { firstUnread = false; loaded += 1; }
+      apply();
+    }, failed));
     render();
   }
 

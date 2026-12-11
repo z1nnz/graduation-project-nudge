@@ -132,7 +132,7 @@
       doc.dispatchEvent(new CustomEvent('nudge-town-building-content',{detail:{clear:true}}));
       if (!user) return;
       state.unreadUnsub = firebase.firestore().collection('user_notifications')
-        .where('recipientUserId', '==', user.uid).orderBy('createdAt', 'desc').limit(100)
+        .where('recipientUserId', '==', user.uid).where('status', '==', 'unread').orderBy('createdAt', 'desc').limit(100)
         .onSnapshot({ includeMetadataChanges: true }, snap => {
           if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) { doc.dispatchEvent(new CustomEvent('nudge-town-building-content',{detail:{building:'plaza',confirmed:false}})); return; }
           const amount = core.unread(snap.docs.map(d => d.data()));
