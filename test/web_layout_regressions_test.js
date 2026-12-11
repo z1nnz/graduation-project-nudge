@@ -535,3 +535,10 @@ test("the town map does not start family, group, privacy-request or notification
   assert.match(app, /const townMap = document\.body\.dataset\.page === "town";\s*if \(!townMap\) \{\s*listenToWebRelationshipMemberships\(userId\);\s*listenToFamilyLink\(userId\);\s*\}\s*listenToWebDisciplineIdentity\(userId\);/);
   assert.match(app, /listenToWebPrivacyConsent\(loggedInUid\);\s*if \(document\.body\.dataset\.page !== "town"\) \{\s*listenToWebPrivacyDataRequests\(loggedInUid\);\s*listenToWebNotificationPreferences\(loggedInUid\);\s*\}/);
 });
+
+test("on phones, typing boxes are at least 16px so iPhone Safari does not zoom in", () => {
+  for (const file of ["world_ui.css", "styles.css"]) {
+    const css = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/assets/" + file), "utf8");
+    assert.match(css, /@media \(max-width: 760px\) \{\s*input:not\(\[type="checkbox"\]\):not\(\[type="radio"\]\):not\(\[type="range"\]\), select, textarea \{ font-size: max\(16px, 1em\); \}\s*\}/, file);
+  }
+});
