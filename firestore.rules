@@ -232,7 +232,17 @@ service cloud.firestore {
         )
         && get(
           /databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid)
-        ).data.approvalStatus == 'approved';
+        ).data.approvalStatus == 'approved'
+        && guildRoomStillOpenFor(get(/databases/$(database)/documents/rooms/$(roomId)).data);
+    }
+
+    // A group study room counts only for current members of that group, until it closes.
+    function guildRoomStillOpenFor(room) {
+      return !('guildGroupId' in room) || (
+        request.time < room.guildClosesAt
+        && get(/databases/$(database)/documents/groups/$(room.guildGroupId)).data.status == 'active'
+        && request.auth.uid in get(/databases/$(database)/documents/groups/$(room.guildGroupId)).data.memberIds
+      );
     }
 
     function hasProtectedStaffFields() {
@@ -728,6 +738,15 @@ service cloud.firestore {
     }
 
     // ─── /friend_messages/{messageId} ────────────────────────────────
+    // True when either person has blocked the other (kept on the sender's own safety record).
+    function blockedEitherWay(peerId) {
+      let safety = /databases/$(database)/documents/social_safety/$(request.auth.uid);
+      return exists(safety) && (
+        peerId in get(safety).data.get('blocked', [])
+        || peerId in get(safety).data.get('blockedBy', [])
+      );
+    }
+
     match /friend_messages/{messageId} {
       allow read: if isAuth() && (
         resource.data.senderId == request.auth.uid
@@ -747,6 +766,7 @@ service cloud.firestore {
           request.auth.uid,
           request.resource.data.receiverId
         )
+        && !blockedEitherWay(request.resource.data.receiverId)
         && request.resource.data.keys().hasOnly([
           'receiverId', 'senderId', 'senderName', 'senderAvatar',
           'content', 'type', 'createdAt'
@@ -1252,7 +1272,10 @@ service cloud.firestore {
           );
       }
 
-      allow read: if isAuth();
+      // Anyone signed in may open one group by its ID (needed to accept an invite),
+      // but only members can list groups, so nobody can browse who belongs where.
+      allow get: if isAuth();
+      allow list: if isAuth() && request.auth.uid in resource.data.memberIds;
       allow create: if isAuth()
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.memberIds.hasOnly([request.auth.uid])
@@ -1378,8 +1401,23 @@ service cloud.firestore {
               && request.resource.data.keys().hasOnly([
                 'schemaVersion', 'groupId', 'challengeId', 'memberId',
                 'status', 'completedDays', 'totalDays', 'joinedAt',
-                'updatedAt', 'completedAt'
+                'updatedAt', 'completedAt', 'lastCheckInDay'
               ]);
+          }
+
+          // The web page records which Taiwan day was last checked in (one per day);
+          // the App counts finished daily challenge tasks instead, so only sanity-check the day here.
+          function checkInOncePerDay() {
+            let today = math.floor((request.time.toMillis() + 28800000) / 86400000);
+            return !('lastCheckInDay' in request.resource.data)
+              || (
+                request.resource.data.lastCheckInDay is int
+                && request.resource.data.lastCheckInDay <= today
+                && (
+                  !('lastCheckInDay' in resource.data)
+                  || resource.data.lastCheckInDay <= request.resource.data.lastCheckInDay
+                )
+              );
           }
 
           allow read: if isActiveGroupMember();
@@ -1394,6 +1432,7 @@ service cloud.firestore {
               (
                 request.resource.data.challengeId == resource.data.challengeId
                 && request.resource.data.joinedAt == resource.data.joinedAt
+                && checkInOncePerDay()
                 && !(
                   resource.data.status == 'completed'
                   && request.resource.data.status != 'completed'
@@ -1995,7 +2034,8 @@ service cloud.firestore {
             );
         }
 
-        allow read: if isRoomParticipant();
+        allow read: if isRoomParticipant()
+          && (memberId == request.auth.uid || isApprovedRoomParticipant());
         allow create: if isAuth()
           && roomDocumentAfter().data.status == 'active'
           && request.auth.uid == memberId
@@ -2370,8 +2410,8 @@ service cloud.firestore {
 
       // ─── /rooms/{roomId}/calls/{callUserId} ───────────────────────
       match /calls/{callUserId} {
-        allow read: if isRoomParticipant();
-        allow write: if isRoomParticipant()
+        allow read: if isApprovedRoomParticipant();
+        allow write: if isApprovedRoomParticipant()
           && roomDocument().data.status == 'active'
           && isOwner(callUserId);
         allow delete: if isRoomParticipant()

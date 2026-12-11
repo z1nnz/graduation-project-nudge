@@ -138,3 +138,27 @@ test("staff remove reported content: a message, a room name and a nickname", {
     assert.equal((await db.collection("audit_events").where("actorUserId", "==", staff).where("action", "==", "safety.report.takedown").get()).size, 3);
   } finally { await deleteApp(app); }
 });
+
+test("someone removed from the group can no longer read its study room chat", {
+  skip: !process.env.FIRESTORE_EMULATOR_HOST,
+}, async () => {
+  const suffix = randomUUID();
+  const app = initializeApp({ projectId: "nudge-discipline-app" }, suffix);
+  try {
+    const db = getFirestore(app);
+    const call = createSocialSafetyHandler(db);
+    const [owner, kept, gone] = ["owner", "kept", "gone"].map(role => role + suffix);
+    const group = db.collection("groups").doc("g-" + suffix);
+    const room = db.collection("rooms").doc("gr-" + suffix);
+    const batch = db.batch();
+    batch.set(group, { status: "active", ownerId: owner, memberIds: [owner, kept] });
+    batch.set(room, { status: "active", ownerId: owner, memberIds: [owner, kept, gone], guildGroupId: group.id,
+      guildClosesAt: new Date(Date.now() + 3600_000) });
+    for (const uid of [owner, kept, gone]) batch.set(room.collection("members").doc(uid), { memberId: uid, approvalStatus: "approved" });
+    batch.set(room.collection("messages").doc("m1"), { senderId: owner, type: "text", text: "hi", createdAt: new Date().toISOString() });
+    await batch.commit();
+    const read = uid => call({ auth: { uid }, data: { action: "roomMessages", roomId: room.id } });
+    assert.equal((await read(kept)).messages.length, 1);
+    await assert.rejects(read(gone), { code: "permission-denied" });
+  } finally { await deleteApp(app); }
+});

@@ -87,8 +87,11 @@ export function createGuildCalendarHandler(db, clock = () => new Date()) {
       const manager = group.ownerId === uid;
       if (data.action === "list") {
         const cutoff = new Date(Date.parse(now) - 93 * day).toISOString();
-        const [upcoming, pinned, mine, seen] = await Promise.all([
-          tx.get(events.where("groupId", "==", groupId).where("startsAt", ">=", cutoff).orderBy("startsAt").limit(150)),
+        // Past and future are fetched separately, so a busy history never hides what is coming up.
+        const [past, future, pinned, mine, seen] = await Promise.all([
+          tx.get(events.where("groupId", "==", groupId).where("startsAt", ">=", cutoff).where("startsAt", "<", now)
+            .orderBy("startsAt").limit(150)),
+          tx.get(events.where("groupId", "==", groupId).where("startsAt", ">=", now).orderBy("startsAt").limit(150)),
           tx.get(notices.where("groupId", "==", groupId)),
           tx.get(attendance.where("userId", "==", uid).where("groupId", "==", groupId)),
           tx.get(reads.where("userId", "==", uid).where("groupId", "==", groupId)),
@@ -106,7 +109,7 @@ export function createGuildCalendarHandler(db, clock = () => new Date()) {
         }));
         return {
           now, manager, notices: pinnedViews,
-          events: upcoming.docs.map(doc => {
+          events: [...past.docs, ...future.docs].map(doc => {
             const event = doc.data();
             return { id: doc.id, title: event.title, kind: event.kind, startsAt: event.startsAt,
               endsAt: event.endsAt, status: rsvp.get(doc.id) || null,
@@ -160,13 +163,15 @@ export function createGuildCalendarHandler(db, clock = () => new Date()) {
       if (roomDoc.exists && !roomDoc.data().memberIds.includes(uid)) {
         assertRoomRejoinAllowed(await tx.get(room.collection("removed").doc(uid)), new Date(now));
       }
-      const fence = await tx.get(db.collection("account_deletion_fences").doc(group.ownerId));
+      // The room keeps the owner it was opened with, even if the group changes hands mid-event.
+      const roomOwnerId = roomDoc.exists ? roomDoc.data().ownerId : group.ownerId;
+      const fence = await tx.get(db.collection("account_deletion_fences").doc(roomOwnerId));
       if (fence.exists) fail("failed-precondition", "The event room is unavailable.");
-      const [owner, user] = uid === group.ownerId
+      const [owner, user] = uid === roomOwnerId
         ? await tx.getAll(users.doc(uid)).then(([doc]) => [doc, doc])
-        : await tx.getAll(users.doc(group.ownerId), users.doc(uid));
+        : await tx.getAll(users.doc(roomOwnerId), users.doc(uid));
       const metadata = roomDoc.data() || roomSettings(eventId, event, group, displayName(owner), now);
-      if (metadata.status !== "active" || metadata.ownerId !== group.ownerId ||
+      if (metadata.status !== "active" ||
           !metadata.memberIds.includes(uid) && metadata.memberIds.length >= metadata.memberLimit) {
         fail("failed-precondition", "The event room is unavailable.");
       }
@@ -177,7 +182,7 @@ export function createGuildCalendarHandler(db, clock = () => new Date()) {
       } else if (!metadata.memberIds.includes(uid)) {
         tx.update(room, { memberIds: [...metadata.memberIds, uid], updatedAt: now });
       }
-      if (uid !== group.ownerId && !metadata.memberIds.includes(uid)) {
+      if (uid !== metadata.ownerId && !metadata.memberIds.includes(uid)) {
         tx.set(room.collection("members").doc(uid), memberSettings(room.id, uid, displayName(user), "member", now));
       }
       return { roomId: room.id };

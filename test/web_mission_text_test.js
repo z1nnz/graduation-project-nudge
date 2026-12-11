@@ -126,9 +126,9 @@ test("micro split keeps the title as text inside a strong element", () => {
   assert.equal(target.style.display, "none");
 });
 
-test("at most 36 missions are rendered", () => {
+test("every mission is listed, even past the 36 planet slots", () => {
   const many = Array.from({ length: 40 }, (_, i) => `任務 ${i}`);
   const { spans } = runBindMissions(many);
-  assert.equal(spans.length, 36);
-  assert.equal(spans[35].textContent, "任務 35");
+  assert.equal(spans.length, 40);
+  assert.equal(spans[39].textContent, "任務 39");
 });

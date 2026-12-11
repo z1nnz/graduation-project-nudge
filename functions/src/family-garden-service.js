@@ -91,7 +91,15 @@ export function createFamilyGardenHandler(db, clock = () => new Date()) {
         const goals = uid === link.guardianId
           ? await tx.get(linkRef.collection("goals").where("status", "==", "accepted").limit(50))
           : null;
+        // The parent can see (and cancel) letters still waiting to be sent.
+        const scheduled = uid === link.guardianId
+          ? await tx.get(db.collection("family_scheduled_letters").where("linkId", "==", linkId)
+            .where("guardianId", "==", uid).where("status", "==", "pending").limit(20))
+          : null;
         return {
+          ...(scheduled ? { scheduled: scheduled.docs.map(doc => ({
+            id: doc.id, body: doc.data().body, dueAt: doc.data().dueAt || null, goal: Boolean(doc.data().goalPath),
+          })) } : {}),
           reviewDate, snippets, stages, own: view(own), other: view(other),
           isChild: uid === link.childId, optedOut: settings.data()?.optedOut === true,
           goals: goals?.docs.map(doc => ({ id: doc.id, title: String(doc.data().title || "家庭共同目標") })) || [],
@@ -111,6 +119,16 @@ export function createFamilyGardenHandler(db, clock = () => new Date()) {
       }
       if (data.action === "setOptOut" && uid === link.childId && typeof data.optedOut === "boolean") {
         tx.set(preference, { userId: uid, optedOut: data.optedOut });
+        return {};
+      }
+      if (data.action === "cancelLetter") {
+        const ref = db.collection("family_scheduled_letters").doc(identity(data.letterId));
+        const letter = (await tx.get(ref)).data();
+        if (uid !== link.guardianId || letter?.linkId !== linkId || letter.guardianId !== uid) {
+          throw new HttpsError("permission-denied", "That letter is unavailable.");
+        }
+        if (letter.status !== "pending") throw new HttpsError("failed-precondition", "This letter was already sent.");
+        tx.update(ref, { status: "cancelled", cancelledAt: now.toISOString() });
         return {};
       }
       if (data.action === "schedule" && uid === link.guardianId) {

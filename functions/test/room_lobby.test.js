@@ -81,3 +81,30 @@ test("the owner can delete the whole room even with members inside; members cann
     assert.equal((await invoke(guest, "list")).rooms.some(item => item.id === roomId), false);
   } finally { await deleteApp(app); }
 });
+
+test("the owner can approve or turn down a join request", {
+  skip: !process.env.FIRESTORE_EMULATOR_HOST,
+}, async () => {
+  const unique = randomUUID();
+  const app = initializeApp({ projectId: "nudge-discipline-app" }, unique);
+  try {
+    const db = getFirestore(app);
+    const handle = createRoomLobbyHandler(db);
+    const owner = "owner-" + unique, yes = "yes-" + unique, no = "no-" + unique;
+    const invoke = (uid, action, data = {}) => handle({ auth: { uid }, data: { action, ...data } });
+    const { roomId } = await invoke(owner, "create", { ...settings, memberLimit: 4 });
+    const { code } = await invoke(owner, "invite", { roomId });
+    await invoke(yes, "join", { token: code, answer: "晚上" });
+    await invoke(no, "join", { token: code, answer: "早上" });
+    const list = (await invoke(owner, "applications", { roomId })).answers;
+    assert.deepEqual(list.map(item => item.memberId).sort(), [no, yes].sort());
+    await assert.rejects(invoke(yes, "decide", { roomId, memberId: no, approve: true }), { code: "permission-denied" });
+    await invoke(owner, "decide", { roomId, memberId: yes, approve: true });
+    await invoke(owner, "decide", { roomId, memberId: no, approve: false });
+    const room = db.collection("rooms").doc(roomId);
+    assert.equal((await room.collection("members").doc(yes).get()).data().approvalStatus, "approved");
+    assert.equal((await room.collection("members").doc(no).get()).exists, false);
+    assert.deepEqual((await room.get()).data().memberIds.sort(), [owner, yes].sort());
+    assert.deepEqual((await invoke(owner, "applications", { roomId })).answers, []);
+  } finally { await deleteApp(app); }
+});

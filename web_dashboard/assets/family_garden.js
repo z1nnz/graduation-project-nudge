@@ -52,6 +52,24 @@
     letter.elements.goalId.replaceChildren(...data.goals.map(goal => new Option(goal.title, goal.id)));
     if (data.goals.some(goal => goal.id === previous)) letter.elements.goalId.value = previous;
     letter.querySelector("button").disabled = data.optedOut;
+    const scheduled = query("[data-garden-scheduled]");
+    scheduled.replaceChildren(...(data.scheduled || []).map(item => {
+      const row = document.createElement("li");
+      const text = document.createElement("span");
+      const when = item.dueAt ? new Date(item.dueAt).toLocaleDateString("zh-TW") + " 寄出" : "共同目標完成後寄出";
+      text.textContent = when + "：" + item.body;
+      const cancel = document.createElement("button");
+      cancel.type = "button";
+      cancel.className = "w-btn";
+      cancel.textContent = "取消這封";
+      cancel.addEventListener("click", () => {
+        if (!window.confirm("取消後這封信不會寄出，確定嗎？")) return;
+        void update("cancelLetter", { letterId: item.id }, "已取消這封信，不會寄出。");
+      });
+      row.append(text, " ", cancel);
+      return row;
+    }));
+    query("[data-garden-scheduled-title]").hidden = !(data.scheduled || []).length;
     root.querySelectorAll("fieldset").forEach(fieldset => { fieldset.disabled = false; });
   }
 
@@ -130,7 +148,10 @@
       achievement: review.elements.achievement.value, gratitude: review.elements.gratitude.value,
     }, "已更新你的回顧。");
   });
-  remove.addEventListener("click", () => update("deleteReview", {}, "已刪除你的回顧。"));
+  remove.addEventListener("click", () => {
+    if (!window.confirm("確定要刪除這週的回顧嗎？刪除後無法復原。")) return;
+    void update("deleteReview", {}, "已刪除你的回顧。");
+  });
   optOut.addEventListener("change", event => update("setOptOut", {
     optedOut: event.target.checked,
   }, "已更新接收設定。"));

@@ -81,10 +81,12 @@
     if (busy) return;
     const ticket = {};
     busy = ticket;
+    // Lock the picker so the title, page and send target always belong to one journal.
+    books.disabled = true;
     status.textContent = "正在同步日記…";
     try { await operation(); if (busy === ticket) status.textContent = ""; }
     catch { if (busy === ticket) status.textContent = "尚未確認。請稍後再試。"; }
-    finally { if (busy === ticket) busy = null; }
+    finally { if (busy === ticket) { busy = null; books.disabled = false; } }
   }
   books.addEventListener("change", () => run(() => read(books.value)));
   get("journalRefresh").addEventListener("click", () => {
