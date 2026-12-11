@@ -8,7 +8,7 @@
     <link rel="icon" type="image/png" href="assets/landing/nudge_icon_192.png" />
     <link rel="stylesheet" href="assets/world_ui.css?v=gameui-r3&amp;flow=7" />
     <link rel="preload" href="assets/town/town_map.webp" as="image" type="image/webp" />
-    <link rel="stylesheet" href="assets/town.css?v=22" />
+    <link rel="stylesheet" href="assets/town.css?v=23" />
     <link rel="stylesheet" href="assets/scene_room.css?v=7" />
     <link rel="stylesheet" href="assets/game_panel_content.css?v=2" />
     <link rel="stylesheet" href="assets/town_halls.css?v=4" />
@@ -24,11 +24,14 @@
       <div id="townActors" class="town-actors" role="group" aria-label="小鎮居民"></div>
 
       <header class="town-hud town-hud-identity">
-        <span id="townXpRing" class="town-xp-ring"><img id="townAvatar" class="town-avatar" alt="" hidden /></span>
-        <div class="town-identity-copy">
-          <strong id="townName">自律夥伴</strong>
-          <span id="townLevel" role="status">正在確認登入狀態…</span>
-        </div>
+        <button id="townAccountToggle" class="town-account-toggle" type="button" aria-controls="townAccount" aria-expanded="false" aria-label="打開我的帳號：名片、自我介紹與登出">
+          <span id="townXpRing" class="town-xp-ring"><img id="townAvatar" class="town-avatar" alt="" hidden /></span>
+          <span class="town-identity-copy">
+            <strong id="townName">自律夥伴</strong>
+            <span id="townLevel" role="status">正在確認登入狀態…</span>
+          </span>
+          <span class="town-account-caret" aria-hidden="true">▾</span>
+        </button>
         <div class="town-identity-stats" aria-label="你的進度">
           <span title="自律幣"><svg class="town-icon" aria-hidden="true" focusable="false"><use href="assets/town_icons.svg?v=2#coins"></use></svg><b id="townCoins">—</b></span>
           <span title="活動確認連續日"><svg class="town-icon" aria-hidden="true" focusable="false"><use href="assets/town_icons.svg?v=2#flame"></use></svg><b id="townStreak">—</b></span>
@@ -53,6 +56,24 @@
       <section id="townMinimap" class="town-minimap" aria-label="小地圖：選建築會走向門口" hidden>
         <div id="townMiniMapArt" class="town-minimap-art"><span id="townMiniPlayer" class="town-mini-player" aria-label="我的位置"></span></div>
         <p>選建築，角色會走過去</p>
+      </section>
+
+      <section id="townAccount" class="town-account" role="dialog" aria-labelledby="townAccountTitle" hidden>
+        <div class="town-panel-head"><h2 id="townAccountTitle">我的帳號</h2><button id="townAccountClose" class="town-ghost" type="button">關閉</button></div>
+        <div class="town-account-card">
+          <strong id="townAccountName">訪客</strong>
+          <span id="townAccountMeta">尚未登入</span>
+          <p id="townAccountBio" class="town-account-bio">登入後可以寫自我介紹，讓朋友認識你。</p>
+        </div>
+        <div class="town-account-links">
+          <a id="townAccountProfile" href="profile.html" data-account-signed-in>編輯名片與自我介紹</a>
+          <a href="profile.html?view=posts" data-account-signed-in>我的貼文</a>
+          <a href="privacy.html" data-account-signed-in>隱私與帳號資料</a>
+          <a href="safety-center.html" data-account-signed-in>安全中心與檢舉紀錄</a>
+          <a id="townAccountSignIn" class="town-account-primary" href="login.html?next=town.html" hidden>登入或註冊</a>
+          <button id="townAccountSignOut" class="town-account-signout" type="button" data-account-signed-in>登出</button>
+        </div>
+        <p id="townAccountStatus" class="town-account-status" role="status"></p>
       </section>
 
       <section id="townSettings" class="town-settings" role="dialog" aria-label="小鎮設定" hidden>
@@ -158,7 +179,7 @@
     <script defer src="assets/town_weather.js?v=1"></script>
     <script defer src="assets/town_atmosphere.js?v=10"></script>
     <script defer src="assets/town_hud_core.js?v=1"></script>
-    <script defer src="assets/town_hud.js?v=9"></script>
+    <script defer src="assets/town_hud.js?v=10"></script>
     <script defer src="assets/town_game_core.js?v=1"></script>
     <script defer src="assets/town_routes.js?v=11"></script>
     <script defer src="assets/daily_next_action.js?v=3"></script>
@@ -174,7 +195,7 @@
     <script defer src="assets/town_crowd.js?v=6"></script>
     <script defer src="assets/scenes/social_world/festival_core.js?v=1"></script>
     <script defer src="assets/town_festival.js?v=1"></script>
-    <script defer src="assets/town.js?v=19"></script>
+    <script defer src="assets/town.js?v=20"></script>
     <script defer src="assets/town_window.js?v=3"></script>
     <script defer src="assets/scenes/social_world/quest_core.js?v=3"></script>
     <script defer src="assets/town_quests.js?v=1"></script>

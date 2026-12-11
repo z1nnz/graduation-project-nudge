@@ -15,7 +15,8 @@
   const reduced = () => mediaReduced || preferences.reducedMotion === true;
   const save = () => store.set(prefKey, JSON.stringify(preferences));
   const state = { uid: null, buildings: [], previous: new Map(), previousLevel: null, unreadUnsub: null,
-    authUnsub: null, lastPositionUpdate: 0, settingsReturn: null, emoteReturn: null };
+    authUnsub: null, lastPositionUpdate: 0, settingsReturn: null, emoteReturn: null, accountReturn: null,
+    account: { signedIn: false, data: null } };
 
   function count(id, value) {
     const target = el(id), next = String(value);
@@ -29,8 +30,53 @@
     state.previous.set(id, next);
   }
 
+  // The top-left card: who you are, your self-introduction, and the way out.
+  function renderAccount() {
+    const { signedIn, data } = state.account;
+    el('townAccountName').textContent = signedIn ? (data?.nickname || '自律夥伴') : '訪客';
+    const level = Number(data?.avatarLevel);
+    el('townAccountMeta').textContent = !signedIn ? '尚未登入，正在自由探索'
+      : data ? `Lv ${Number.isFinite(level) && level >= 1 ? level : 1}` : '正在讀取帳號資料…';
+    const bio = String(data?.signature || '').trim();
+    el('townAccountBio').textContent = !signedIn ? '登入後可以寫自我介紹，讓朋友認識你。'
+      : bio || '還沒寫自我介紹。點「編輯名片與自我介紹」寫幾句話吧。';
+    el('townAccountBio').classList.toggle('is-empty', !signedIn || !bio);
+    for (const item of doc.querySelectorAll('[data-account-signed-in]')) item.hidden = !signedIn;
+    el('townAccountSignIn').hidden = signedIn;
+  }
+
+  function toggleAccount(open = el('townAccount').hidden) {
+    if (open) {
+      if (!el('townSettings').hidden) toggleSettings(false);
+      state.accountReturn = doc.activeElement;
+      el('townAccountStatus').textContent = '';
+      renderAccount();
+    }
+    el('townAccount').hidden = !open;
+    el('townAccountToggle').setAttribute('aria-expanded', String(open));
+    if (open) el('townAccountClose').focus({ preventScroll: true });
+    else (state.accountReturn || el('townAccountToggle')).focus?.({ preventScroll: true });
+  }
+
+  async function signOut() {
+    if (!root.confirm('確定要登出嗎？登出後要重新輸入信箱和密碼才能回來。')) return;
+    const button = el('townAccountSignOut');
+    button.disabled = true;
+    el('townAccountStatus').textContent = '正在登出…';
+    try {
+      if (root.NudgeSignOut) await root.NudgeSignOut();
+      else await root.firebase.auth().signOut();
+      root.location.replace('login.html');
+    } catch {
+      button.disabled = false;
+      el('townAccountStatus').textContent = '登出失敗，請檢查網路後再試一次。';
+    }
+  }
+
   function updateUser(user, data, confirmed) {
     const uid = user?.uid || null;
+    state.account = { signedIn: Boolean(uid), data: uid ? (data || null) : null };
+    if (!el('townAccount').hidden) renderAccount();
     if (state.uid !== uid) {
       state.uid = uid;
       state.previous.clear();
@@ -112,6 +158,7 @@
   motionQuery?.addEventListener?.('change', event => { mediaReduced = event.matches; applyPrefs(); });
 
   function toggleSettings(open = el('townSettings').hidden) {
+    if (open && !el('townAccount').hidden) toggleAccount(false);
     if (open) state.settingsReturn = doc.activeElement;
     el('townSettings').hidden = !open;
     el('townSettingsToggle').setAttribute('aria-expanded', String(open));
@@ -156,6 +203,13 @@
   el('townMapToggle').addEventListener('click', () => toggleMap());
   el('townSettingsToggle').addEventListener('click', () => toggleSettings());
   el('townSettingsClose').addEventListener('click', () => toggleSettings(false));
+  el('townAccountToggle').addEventListener('click', () => toggleAccount());
+  el('townAccountClose').addEventListener('click', () => toggleAccount(false));
+  el('townAccountSignOut').addEventListener('click', signOut);
+  for (const link of el('townAccount').querySelectorAll('a[href]')) link.addEventListener('click', event => {
+    if (link.id === 'townAccountSignIn') return;
+    event.preventDefault(); toggleAccount(false); openPage(link.getAttribute('href'));
+  });
   el('townReduceMotion').addEventListener('change', event => {
     preferences.reducedMotion = event.target.checked; save(); applyPrefs();
   });
@@ -173,6 +227,7 @@
   doc.addEventListener('keydown', event => {
     if (event.key === 'Escape') {
       if (!el('townEmoteWheel').hidden) { event.preventDefault(); toggleEmote(false); }
+      else if (!el('townAccount').hidden) { event.preventDefault(); toggleAccount(false); }
       else if (!el('townSettings').hidden) { event.preventDefault(); toggleSettings(false); }
       else if (!el('townMinimap').hidden) { event.preventDefault(); toggleMap(false); }
     }
