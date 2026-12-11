@@ -2430,14 +2430,15 @@ async function markWebRoomMessagesRead() {
   const marker = contract?.nextMarker({
     roomId: activeWebRoom.id,
     userId,
-    newestMessage: activeWebRoomMessages[0],
+    messages: activeWebRoomMessages,
     current: activeWebRoomReadMarker,
   });
   if (!marker) return;
   try {
-    await db.collection("room_read_markers")
-      .doc(contract.markerId(activeWebRoom.id, userId))
-      .set(marker);
+    const ref = db.collection("room_read_markers").doc(contract.markerId(activeWebRoom.id, userId));
+    const { reset, ...data } = marker;
+    if (reset) await ref.delete();
+    await ref.set(data);
   } catch (error) {
     console.warn("Room read marker was not saved:", error);
   }

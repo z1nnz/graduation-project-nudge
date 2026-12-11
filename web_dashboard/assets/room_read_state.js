@@ -19,10 +19,20 @@
   // Messages are ordered newest first. Own messages never count as unread.
   // With no marker yet, nothing is unread: a member joining a room does not
   // inherit its whole history as notifications.
-  function unreadCount(messages, marker, userId) {
+  // Times come from the sender's device. One running far ahead must not hide
+  // the messages after it, so anything stamped beyond now + a minute is set aside.
+  const CLOCK_SLACK_MS = 60_000;
+  function plausible(createdAt, now) {
+    const ms = Date.parse(createdAt || "");
+    return !Number.isFinite(ms) || ms <= now.getTime() + CLOCK_SLACK_MS;
+  }
+
+  function unreadCount(messages, marker, userId, now = new Date()) {
     if (!marker || !marker.lastReadCreatedAt) return 0;
+    if (!plausible(marker.lastReadCreatedAt, now)) return 0;
     let count = 0;
     for (const message of messages) {
+      if (!plausible(message.createdAt, now)) continue;
       if (String(message.createdAt || "") <= marker.lastReadCreatedAt) break;
       if (message.senderId !== userId) count += 1;
     }
@@ -36,12 +46,16 @@
 
   // Returns the marker document to write, or null when it would not move the
   // marker forward (prevents redundant writes and backwards moves).
-  function nextMarker({ roomId, userId, newestMessage, current, now = new Date() }) {
+  function nextMarker({ roomId, userId, newestMessage, messages, current, now = new Date() }) {
+    if (messages) newestMessage = messages.find(message => plausible(message.createdAt, now));
     if (!roomId || !userId || !newestMessage?.id || !newestMessage.createdAt) return null;
-    if (current?.lastReadCreatedAt && current.lastReadCreatedAt >= newestMessage.createdAt) {
+    // A marker left on a message from the future can only move forward, so it is replaced.
+    const reset = Boolean(current?.lastReadCreatedAt) && !plausible(current.lastReadCreatedAt, now);
+    if (!reset && current?.lastReadCreatedAt && current.lastReadCreatedAt >= newestMessage.createdAt) {
       return null;
     }
     return {
+      ...(reset ? { reset: true } : {}),
       schemaVersion: 1,
       roomId,
       userId,
