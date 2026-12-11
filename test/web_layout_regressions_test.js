@@ -523,3 +523,9 @@ test("the home page 3D town waits for an idle moment and stays a picture on data
   assert.match(js, /function startWhenIdle\(\) \{\s*if \(lightweight\(\)\) return;/);
   assert.match(js, /if \(inView\) startWhenIdle\(\);\s*else world\?\.pause\(\);/);
 });
+
+test("the postcard reuses the WebP town map the town already loaded", () => {
+  const js = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/assets/town_crowd.js"), "utf8");
+  assert.match(js, /root\.NudgeTownImage\.load\(state\.map, 'assets\/town\/town_map\.jpg', draw\)/);
+  assert.doesNotMatch(js, /src: 'assets\/town\/town_map\.jpg'/);
+});
