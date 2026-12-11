@@ -31,6 +31,13 @@ function approved(room, membership, uid) {
   return room?.status === "active" && room.memberIds.includes(uid) &&
     membership?.data()?.approvalStatus === "approved";
 }
+// A group study room is open only to current members of that group, and only until it closes.
+async function guildAllows(db, tx, room, uid) {
+  if (!room?.guildGroupId) return true;
+  const group = (await tx.get(db.collection("groups").doc(room.guildGroupId))).data();
+  const closes = room.guildClosesAt?.toMillis?.() ?? Date.parse(room.guildClosesAt ?? "");
+  return group?.status === "active" && (group.memberIds || []).includes(uid) && !(closes <= Date.now());
+}
 function publicName(doc) {
   const data = doc.data();
   return String(data?.displayName || data?.nickname || "小鎮居民").slice(0, 80);
@@ -131,7 +138,9 @@ export function createSocialSafetyHandler(db, clock = () => new Date()) {
         const room = db.collection("rooms").doc(identifier(input.roomId));
         const [metadata, member, settings] = await tx.getAll(room, room.collection("members").doc(uid), local);
         const info = metadata.data();
-        if (!approved(info, member, uid)) fail("permission-denied", "Approved room membership is required.");
+        if (!approved(info, member, uid) || !(await guildAllows(db, tx, info, uid))) {
+          fail("permission-denied", "Approved room membership is required.");
+        }
         const chat = input.action === "roomMessages";
         const entries = await tx.get(room.collection(chat ? "messages" : "events")
           .orderBy("createdAt", "desc").limit(200));

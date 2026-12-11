@@ -143,8 +143,25 @@ export function createRoomLobbyHandler(db, clock = () => new Date()) {
         const answers = await tx.getAll(...pending.docs.map(doc =>
           db.collection("room_lobby_answers").doc(digest(ref.id + "/" + doc.id))));
         return { answers: answers.flatMap((doc, index) => doc.exists ? [{
+          memberId: pending.docs[index].id,
           name: pending.docs[index].data().displayName, answer: doc.data().answer,
         }] : []) };
+      }
+      if (data.action === "decide") {
+        if (room.ownerId !== uid) throw new HttpsError("permission-denied", "Only the owner can decide join requests.");
+        const memberId = id(data.memberId);
+        const memberRef = ref.collection("members").doc(memberId);
+        const member = (await tx.get(memberRef)).data();
+        if (member?.approvalStatus !== "pending") throw new HttpsError("failed-precondition", "This request was already handled.");
+        const answerRef = db.collection("room_lobby_answers").doc(digest(ref.id + "/" + memberId));
+        tx.delete(answerRef);
+        if (data.approve === true) {
+          tx.update(memberRef, { approvalStatus: "approved", updatedAt: now });
+        } else {
+          tx.delete(memberRef);
+          tx.update(ref, { memberIds: room.memberIds.filter(other => other !== memberId), updatedAt: now });
+        }
+        return { approved: data.approve === true };
       }
 
       if (data.action === "invite" || data.action === "revoke") {

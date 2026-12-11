@@ -190,3 +190,11 @@ body[data-page="rooms"][data-section-view]:not([data-section-view="board"], [dat
   body[data-page="rooms"] .tower-scroll { block-size: calc(100dvh - 170px); }
 }
 .room-lobby-search { padding: 14px 16px; }
+
+/* Join requests: answer on the left, approve / turn down on the right. */
+[data-lobby-applicants] li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 0; }
+[data-lobby-applicants] li > span { flex: 1 1 12em; overflow-wrap: anywhere; }
+[data-lobby-applicants] li > button { min-height: 40px; min-width: 64px; padding: 0 14px; border-radius: 10px; font: inherit; cursor: pointer; }
+[data-lobby-applicants] li > button:first-of-type { background: #f2c66d; border: 1px solid #b4863a; color: #3a2510; }
+[data-lobby-applicants] li > button:last-of-type { background: transparent; border: 1px solid currentColor; color: inherit; }
+[data-lobby-applicants] li > button:disabled { opacity: .5; cursor: wait; }

@@ -85,6 +85,10 @@
     return { done, target: current.length * challenge.days };
   }
 
+  // Day number in Taiwan time (UTC+8); the same formula is used by the database rules.
+  function taiwanDay(now = new Date()) { return Math.floor((now.getTime() + 28800000) / 86400000); }
+  function checkedInToday(participation, now = new Date()) { return participation?.lastCheckInDay === taiwanDay(now); }
+
   function nextParticipation({ current, challenge, memberId, groupId, now = new Date() }) {
     const at = now.toISOString();
     if (!current || current.challengeId !== challenge.challengeId) {
@@ -93,9 +97,9 @@
         status: "joined", completedDays: 0, totalDays: challenge.days, joinedAt: at, updatedAt: at,
       };
     }
-    if (current.status === "completed") return null;
+    if (current.status === "completed" || checkedInToday(current, now)) return null;
     const completedDays = Math.min(challenge.days, Number(current.completedDays || 0) + 1);
-    const next = { ...current, completedDays, totalDays: challenge.days, updatedAt: at };
+    const next = { ...current, completedDays, totalDays: challenge.days, updatedAt: at, lastCheckInDay: taiwanDay(now) };
     if (completedDays >= challenge.days) {
       next.status = "completed";
       next.completedAt = at;
@@ -109,6 +113,7 @@
   return Object.freeze({
     consentKeys, consentLabels, encouragementTemplates, consentedReport, hasAnyConsent,
     summaryAfterConsent, nextConsentScopes, bondEventId, groupResultDigest, guildMuralProgress, nextParticipation,
+    taiwanDay, checkedInToday,
   });
 });
 
@@ -345,15 +350,17 @@
 
   async function changeConsent(key, enabled) {
     const fs = store();
-    const link = state.data.link;
-    const scopes = api.nextConsentScopes(link.consentScopes, key, enabled);
     const linkRef = fs.collection("family_links").doc(state.selected.scopeId);
-    const batch = fs.batch();
-    batch.update(linkRef, { consentScopes: scopes, updatedAt: new Date().toISOString() });
-    batch.set(linkRef.collection("summaries").doc("current"), api.summaryAfterConsent({
-      currentSummary: state.data.summary, scopes, childId: link.childId,
-    }));
-    await batch.commit();
+    const summaryRef = linkRef.collection("summaries").doc("current");
+    // Read the latest permissions inside the transaction: another open tab may already have withdrawn something.
+    await fs.runTransaction(async tx => {
+      const [fresh, current] = await Promise.all([tx.get(linkRef), tx.get(summaryRef)]);
+      const scopes = api.nextConsentScopes(fresh.data()?.consentScopes, key, enabled);
+      tx.update(linkRef, { consentScopes: scopes, updatedAt: new Date().toISOString() });
+      tx.set(summaryRef, api.summaryAfterConsent({
+        currentSummary: current.data(), scopes, childId: fresh.data()?.childId,
+      }));
+    });
     say(enabled ? "已開放這項摘要" : "已撤回，家長立即看不到");
   }
 
@@ -408,7 +415,7 @@
           ${joinedCurrent ? `<p>你的進度：${esc(mine.completedDays)} / ${esc(mine.totalDays)} 天${mine.status === "completed" ? "（已完成）" : ""}</p>` : ""}
           <div class="social-actions">
             ${!joinedCurrent ? `<button type="button" data-group-join ${busy}>參加挑戰</button>` : ""}
-            ${joinedCurrent && mine.status !== "completed" ? `<button type="button" data-group-checkin ${busy}>今天完成一天</button><button type="button" data-group-quit ${busy}>退出挑戰</button>` : ""}
+            ${joinedCurrent && mine.status !== "completed" ? (api.checkedInToday(mine) ? `<button type="button" disabled>今日已完成</button>` : `<button type="button" data-group-checkin ${busy}>今天完成一天</button>`) + `<button type="button" data-group-quit ${busy}>退出挑戰</button>` : ""}
           </div></article>`
       : `<p class="visit-empty">目前沒有進行中的挑戰。${isManager ? "可以從下方模板發起一個邀請。" : ""}</p>`;
 

@@ -212,6 +212,8 @@ class AppState extends ChangeNotifier {
   StreamSubscription? _roomDiscoverySubscription;
   StreamSubscription? _activitySessionsSubscription;
   final Map<String, StreamSubscription> _roomMemberSubscriptions = {};
+  // Full member list, opened only once this user is an approved member.
+  final Map<String, StreamSubscription> _roomFullMemberSubscriptions = {};
   final Map<String, StreamSubscription> _roomMessageSubscriptions = {};
   final Map<String, StreamSubscription> _roomEventSubscriptions = {};
   final Map<String, StreamSubscription> _roomResonancePreferenceSubscriptions =
@@ -1009,6 +1011,7 @@ class AppState extends ChangeNotifier {
             .where((id) => !roomIds.contains(id))
             .toList()) {
       _roomMemberSubscriptions.remove(roomId)?.cancel();
+      _roomFullMemberSubscriptions.remove(roomId)?.cancel();
       _roomMessageSubscriptions.remove(roomId)?.cancel();
       _roomEventSubscriptions.remove(roomId)?.cancel();
       _roomResonancePreferenceSubscriptions.remove(roomId)?.cancel();
@@ -1023,61 +1026,82 @@ class AppState extends ChangeNotifier {
 
     for (final roomId in roomIds) {
       if (_roomMemberSubscriptions.containsKey(roomId)) continue;
-      _roomMemberSubscriptions[roomId] = FirebaseFirestore.instance
+      // A pending applicant may only read their own record; the full list
+      // opens once they are approved.
+      final membersRef = FirebaseFirestore.instance
           .collection('rooms')
           .doc(roomId)
-          .collection('members')
+          .collection('members');
+      _roomMemberSubscriptions[roomId] = membersRef
+          .doc(userId)
           .snapshots()
-          .listen((snapshot) {
-            final roomIndex = _studyRooms.indexWhere(
-              (room) => room.id == roomId,
-            );
-            if (roomIndex == -1) return;
-            final room = _studyRooms[roomIndex];
-            final members = snapshot.docs
-                .map(
-                  (doc) => _roomMemberFromProjection(room, {
-                    ...doc.data(),
-                    'memberId': doc.id,
-                  }),
-                )
-                .toList(growable: false);
-            _studyRooms[roomIndex] = room.copyWith(members: members);
-            final me = members.where(
-              (member) => member.memberId == userId && member.isApproved,
-            );
-            if (me.isNotEmpty) {
-              final myProjection = snapshot.docs.where(
-                (doc) => doc.id == userId,
-              );
-              final activeSessionId = myProjection.isEmpty
-                  ? null
-                  : myProjection.first.data()['activeSessionId'] as String?;
-              if (activeSessionId == null || activeSessionId.isEmpty) {
-                _roomActiveSessionIds.remove(roomId);
-              } else {
-                _roomActiveSessionIds[roomId] = activeSessionId;
-              }
-              _ensureRoomInteractionListeners(roomId);
+          .listen((own) {
+            final approved =
+                own.exists && own.data()?['approvalStatus'] == 'approved';
+            if (approved) {
+              _roomFullMemberSubscriptions[roomId] ??= membersRef
+                  .snapshots()
+                  .listen(
+                    (snapshot) =>
+                        _applyRoomMembers(roomId, userId, snapshot.docs),
+                    onError: (_) {},
+                  );
             } else {
-              _roomActiveSessionIds.remove(roomId);
-              _roomMessageSubscriptions.remove(roomId)?.cancel();
-              _roomEventSubscriptions.remove(roomId)?.cancel();
-              _roomResonancePreferenceSubscriptions.remove(roomId)?.cancel();
-              _roomResonanceSignalSubscriptions.remove(roomId)?.cancel();
-              _roomResonancePreferences.remove(roomId);
-              _roomResonanceSignals.remove(roomId);
-              _roomActivitySessions.removeWhere(
-                (_, session) => session.roomId == roomId,
-              );
-              _studyRooms[roomIndex] = _studyRooms[roomIndex].copyWith(
-                messages: const [],
-                events: const [],
-              );
+              _roomFullMemberSubscriptions.remove(roomId)?.cancel();
+              _applyRoomMembers(roomId, userId, own.exists ? [own] : const []);
             }
-            notifyListeners();
-          });
+          }, onError: (_) {});
     }
+  }
+
+  void _applyRoomMembers(
+    String roomId,
+    String userId,
+    List<DocumentSnapshot<Map<String, dynamic>>> docs,
+  ) {
+    final roomIndex = _studyRooms.indexWhere((room) => room.id == roomId);
+    if (roomIndex == -1) return;
+    final room = _studyRooms[roomIndex];
+    final members = docs
+        .map(
+          (doc) => _roomMemberFromProjection(room, {
+            ...?doc.data(),
+            'memberId': doc.id,
+          }),
+        )
+        .toList(growable: false);
+    _studyRooms[roomIndex] = room.copyWith(members: members);
+    final me = members.where(
+      (member) => member.memberId == userId && member.isApproved,
+    );
+    if (me.isNotEmpty) {
+      final myProjection = docs.where((doc) => doc.id == userId);
+      final activeSessionId = myProjection.isEmpty
+          ? null
+          : myProjection.first.data()?['activeSessionId'] as String?;
+      if (activeSessionId == null || activeSessionId.isEmpty) {
+        _roomActiveSessionIds.remove(roomId);
+      } else {
+        _roomActiveSessionIds[roomId] = activeSessionId;
+      }
+      _ensureRoomInteractionListeners(roomId);
+    } else {
+      _roomActiveSessionIds.remove(roomId);
+      _roomMessageSubscriptions.remove(roomId)?.cancel();
+      _roomEventSubscriptions.remove(roomId)?.cancel();
+      _roomResonancePreferenceSubscriptions.remove(roomId)?.cancel();
+      _roomResonanceSignalSubscriptions.remove(roomId)?.cancel();
+      _roomResonancePreferences.remove(roomId);
+      _roomResonanceSignals.remove(roomId);
+      _roomActivitySessions.removeWhere(
+        (_, session) => session.roomId == roomId,
+      );
+      _studyRooms[roomIndex] = _studyRooms[roomIndex].copyWith(
+        messages: const [],
+        events: const [],
+      );
+    }
+    notifyListeners();
   }
 
   void _rebuildRoomActivitySessionsFromLedger() {
@@ -1834,6 +1858,10 @@ class AppState extends ChangeNotifier {
     for (final subscription in _roomMemberSubscriptions.values) {
       subscription.cancel();
     }
+    for (final subscription in _roomFullMemberSubscriptions.values) {
+      subscription.cancel();
+    }
+    _roomFullMemberSubscriptions.clear();
     for (final subscription in _roomMessageSubscriptions.values) {
       subscription.cancel();
     }

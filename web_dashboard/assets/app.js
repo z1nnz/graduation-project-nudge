@@ -1330,7 +1330,7 @@ window.bindMissions = function() {
 
   list.innerHTML = "";
   if (!tasks.length) list.innerHTML = '<li class="mission-empty">還沒有委託。<a href="quests.html">去委託所排任務</a></li>';
-  tasks.slice(0, 36).forEach((task, index) => {
+  tasks.forEach((task, index) => {
     const sId = "s" + (index + 1);
 
     // Classify task type
@@ -2789,7 +2789,10 @@ window.queueWebTaskLedgerEvent = async ({
   const outbox = await ensureWebActivityLedgerOutbox();
   await outbox.enqueue(evidence);
   outbox.flush().then(report => {
-    if (report.retryBlocked) {
+    if (report.permanentlyRejected) {
+      webTaskIntent.clear();
+      toast("有任務沒有同步成功（可能已在其他裝置刪除或修改），畫面會以雲端為準。");
+    } else if (report.retryBlocked) {
       toast("任務已暫存，恢復連線後會自動同步");
     }
   }).catch(error => {
@@ -3228,9 +3231,10 @@ function renderWebRoomMembers() {
       resting: "休息中",
       offline: "離線",
     }[member.presenceStatus] || "離線";
+    const canTransferRoom = !activeWebRoom?.clubScopeId && !activeWebRoom?.guildGroupId;
     const actions = isOwner && member.memberId !== userId
       ? `<div class="room-member-actions">
-          ${member.approvalStatus === "approved"
+          ${member.approvalStatus === "approved" && canTransferRoom
             ? `<button type="button" data-room-transfer-owner="${escapeHtml(member.memberId)}">移交房主</button>`
             : ""}
           <button type="button" data-room-remove-member="${escapeHtml(member.memberId)}">移除</button>
@@ -3572,10 +3576,21 @@ function selectWebRoom(roomId, room) {
     url.searchParams.set("room", roomId);
     window.history.replaceState(null, "", url);
   }
-  webRoomMemberSub = db.collection("rooms").doc(roomId)
-    .collection("members")
-    .onSnapshot(snapshot => {
-      activeWebRoomMembers = snapshot.docs.map(doc => ({
+  // A pending applicant may only read their own record; the full list opens once approved.
+  const memberRef = db.collection("rooms").doc(roomId).collection("members");
+  let fullMemberSub = null;
+  const ownMemberSub = memberRef.doc(userId).onSnapshot(own => {
+    const approved = own.exists && own.data().approvalStatus === "approved";
+    if (approved && !fullMemberSub) fullMemberSub = memberRef.onSnapshot(snapshot => onMembers(snapshot.docs), onMembersLost);
+    if (!approved) {
+      fullMemberSub?.();
+      fullMemberSub = null;
+      onMembers(own.exists ? [own] : []);
+    }
+  }, onMembersLost);
+  webRoomMemberSub = () => { ownMemberSub(); fullMemberSub?.(); };
+  function onMembers(docs) {
+      activeWebRoomMembers = docs.map(doc => ({
         ...doc.data(),
         memberId: doc.id,
       }));
@@ -3642,7 +3657,8 @@ function selectWebRoom(roomId, room) {
           console.warn("Activity session sync failed:", error);
           toast("活動紀錄同步失敗");
         });
-    }, error => {
+  }
+  function onMembersLost(error) {
       // A removed member loses read access; clear the stale room instead of
       // leaving its last snapshot on screen.
       console.warn("Room membership sync failed:", error);
@@ -3655,7 +3671,7 @@ function selectWebRoom(roomId, room) {
       }
       resetWebRoomState();
       toast("你已無法存取這個房間");
-    });
+  }
   renderWebRoomSessionPanel();
 }
 
@@ -6458,65 +6474,63 @@ function signedInWebUid() {
   return typeof firebase !== "undefined" ? firebase.auth().currentUser?.uid || null : null;
 }
 
-function sendWebGroupRequest(targetNudgeId, groupId, groupName) {
+let webGroupInviteSending = false;
+async function sendWebGroupRequest(targetNudgeId, groupId, groupName) {
   const activeUserId = signedInWebUid();
   if (!activeUserId || !db) return;
-
   const targetNudgeIdUpper = targetNudgeId.trim().toUpperCase();
   if (!targetNudgeIdUpper) {
     toast("Nudge ID 不能為空");
     return;
   }
-
-  db.collection("users").doc(activeUserId).get().then(mySnap => {
+  if (webGroupInviteSending) return;
+  webGroupInviteSending = true;
+  try {
+    const mySnap = await db.collection("users").doc(activeUserId).get();
     if (!mySnap.exists) return;
     const myData = mySnap.data();
     const myNudgeId = myData.myNudgeId || myData.username || "";
     const myNickname = myData.nickname || "使用者";
-
     if (targetNudgeIdUpper === myNudgeId.toUpperCase()) {
       toast("不能邀請自己");
       return;
     }
-
-    db.collection("public_profiles").where("username", "==", targetNudgeIdUpper).limit(1).get().then(querySnap => {
-      if (querySnap.empty) {
-        toast("找不到該 Nudge ID 的使用者");
-        return;
-      }
-      const receiverSnap = querySnap.docs[0];
-      const receiverId = receiverSnap.id;
-
-      db.collection("group_requests")
-        .where("senderId", "==", activeUserId)
-        .where("receiverId", "==", receiverId)
-        .where("status", "==", "pending")
-        .get()
-        .then(outgoingCheck => {
-          if (!outgoingCheck.empty) {
-            toast("已發送過邀請，請耐心等待對方同意");
-            return;
-          }
-
-          db.collection("group_requests").add({
-            senderId: activeUserId,
-            senderNudgeId: myNudgeId,
-            senderNickname: myNickname,
-            receiverId: receiverId,
-            groupId: groupId,
-            groupName: groupName,
-            status: "pending",
-            createdAt: new Date().toISOString()
-          }).then(() => {
-            toast(`已成功向 ${targetNudgeIdUpper} 送出邀請！`);
-            document.getElementById("webGroupInviteInput").value = "";
-          }).catch(err => {
-            console.error(err);
-            toast("發送邀請失敗");
-          });
-        });
+    const querySnap = await db.collection("public_profiles").where("username", "==", targetNudgeIdUpper).limit(1).get();
+    if (querySnap.empty) {
+      toast("找不到該 Nudge ID 的使用者");
+      return;
+    }
+    const receiverId = querySnap.docs[0].id;
+    // Only a pending invite to this same group counts as a duplicate.
+    const outgoingCheck = await db.collection("group_requests")
+      .where("senderId", "==", activeUserId)
+      .where("receiverId", "==", receiverId)
+      .where("groupId", "==", groupId)
+      .where("status", "==", "pending")
+      .get();
+    if (!outgoingCheck.empty) {
+      toast("已發送過邀請，請耐心等待對方同意");
+      return;
+    }
+    await db.collection("group_requests").add({
+      senderId: activeUserId,
+      senderNudgeId: myNudgeId,
+      senderNickname: myNickname,
+      receiverId,
+      groupId,
+      groupName,
+      status: "pending",
+      createdAt: new Date().toISOString()
     });
-  }).catch(err => console.error(err));
+    toast(`已成功向 ${targetNudgeIdUpper} 送出邀請！`);
+    const input = document.getElementById("webGroupInviteInput");
+    if (input) input.value = "";
+  } catch (err) {
+    console.error(err);
+    toast("發送邀請失敗，請再試一次");
+  } finally {
+    webGroupInviteSending = false;
+  }
 }
 
 function approveWebGroupRequest(requestId, groupId, groupName) {
@@ -8382,6 +8396,25 @@ function listenToWebDisciplineIdentity(userId) {
     });
 }
 
+// Shown when a profile link points at an account that does not exist (or can't be read).
+function showMissingWebProfile(reason) {
+  const name = document.getElementById("profileMainName");
+  if (name) name.textContent = "找不到名片";
+  const avatar = document.getElementById("profileMainAvatar");
+  if (avatar) avatar.textContent = "?";
+  const info = name?.closest(".fb-profile-info");
+  if (info && !info.querySelector("[data-profile-missing]")) {
+    const note = document.createElement("p");
+    note.dataset.profileMissing = "";
+    note.textContent = reason + " ";
+    const back = document.createElement("a");
+    back.href = "friend.html";
+    back.textContent = "回好友列表";
+    note.append(back);
+    info.append(note);
+  }
+}
+
 function listenToUser(userId) {
   if (!db) return;
   listenToRequests(userId);
@@ -8406,16 +8439,16 @@ function listenToUser(userId) {
       db.collection("public_profiles").doc(viewUserId).get().then(snap => {
         if (snap.exists) {
           try { renderWebProfilePage(snap.data(), true, viewUserId); } catch(e) { console.error("Friend profile render error:", e); }
-        }
-      });
+        } else showMissingWebProfile("這張名片已不存在，可能帳號已刪除或連結有誤。");
+      }).catch(() => showMissingWebProfile("暫時讀不到這張名片，請稍後再試。"));
     } else if (viewNudgeId) {
       // Load friend profile by Nudge ID
       db.collection("public_profiles").where("myNudgeId", "==", viewNudgeId.toUpperCase()).limit(1).get().then(snap => {
         if (!snap.empty) {
           const friendDoc = snap.docs[0];
           try { renderWebProfilePage(friendDoc.data(), true, friendDoc.id); } catch(e) { console.error("Friend profile render error:", e); }
-        }
-      });
+        } else showMissingWebProfile("找不到這個 Nudge ID 的名片。");
+      }).catch(() => showMissingWebProfile("暫時讀不到這張名片，請稍後再試。"));
     }
   }
   webUserProfileSub?.();
@@ -8567,11 +8600,13 @@ function listenToUser(userId) {
         }
       }
 
-      if (document.body.dataset.page === "planet") {
-        if (typeof window.bindFirestoreMissions === 'function') {
-          window.bindFirestoreMissions(tasks);
-        }
-      }
+    } else {
+      const chipZero = $(".chip-a strong");
+      if (chipZero) { chipZero.dataset.count = 0; chipZero.textContent = "0%"; }
+    }
+    // Redraw every time, so deleting the last task also clears the list.
+    if (document.body.dataset.page === "planet" && typeof window.bindFirestoreMissions === 'function') {
+      window.bindFirestoreMissions(tasks);
     }
 
     // 📡 Web端自動偵測並同步來自手機 App 建立的膠囊、信件、家長狀態等
@@ -8648,12 +8683,14 @@ function isDeadlineTaskReadyForWeb(task) {
   return today >= due;
 }
 
+const webTaskIntent = new Map();
 window.bindFirestoreMissions = function(tasks) {
   const list = document.getElementById("dynamicMissionList");
   if (!list) return;
 
   list.innerHTML = "";
-  tasks.slice(0, 36).forEach((task, index) => {
+  if (!tasks.length) list.innerHTML = '<li class="mission-empty">還沒有委託。<a href="quests.html">去委託所排任務</a></li>';
+  tasks.forEach((task, index) => {
     const title = task.title || task.name || "自律任務";
     const done = task.isDone || task.done || false;
     const isDeadlineTask = (task.taskType || "fixed") === "deadline";
@@ -8712,6 +8749,7 @@ window.bindFirestoreMissions = function(tasks) {
   const checks = list.querySelectorAll(".mission-check");
   checks.forEach((check) => {
     check.addEventListener("change", (e) => {
+      if (e.target.disabled) return;
       const taskId = e.target.dataset.taskId;
       const isChecked = e.target.checked;
       const activeUserId = localStorage.getItem("nudgeActiveDemoUserId");
@@ -8722,19 +8760,25 @@ window.bindFirestoreMissions = function(tasks) {
         return;
       }
 
+      // Hold the box until this tap is saved, so a second tap can't overtake it.
+      e.target.disabled = true;
       const docRef = db.collection("users").doc(activeUserId);
       docRef.get().then((docSnap) => {
         if (!docSnap.exists) {
           e.target.checked = !isChecked;
+          e.target.disabled = false;
           return;
         }
         const data = docSnap.data();
         const currentTasks = data.tasks || [];
         const selectedTask = currentTasks.find(t => t.id === taskId);
         const wasDone = Boolean(selectedTask?.isDone || selectedTask?.done);
-        if (!selectedTask || wasDone === isChecked) return;
+        // A choice already queued but not yet in the cloud counts as the current state.
+        const effectiveDone = webTaskIntent.has(taskId) ? webTaskIntent.get(taskId) : wasDone;
+        if (!selectedTask || effectiveDone === isChecked) { e.target.disabled = false; return; }
         if (isChecked && selectedTask && !isDeadlineTaskReadyForWeb(selectedTask)) {
           e.target.checked = false;
+          e.target.disabled = false;
           toast("截止日任務尚未到驗收日，暫時不能勾選完成");
           return;
         }
@@ -8745,14 +8789,16 @@ window.bindFirestoreMissions = function(tasks) {
           completed: isChecked,
           occurredAt,
         }).then(() => {
+          webTaskIntent.set(taskId, isChecked);
           toast(isChecked ? "任務完成" : "已取消完成");
         }).catch(error => {
           e.target.checked = !isChecked;
           console.warn("Unable to durably queue task state:", error);
           toast("這次沒有存成功，任務狀態沒有改變，請再試一次。");
-        });
+        }).finally(() => { e.target.disabled = false; });
       }).catch(error => {
         e.target.checked = !isChecked;
+        e.target.disabled = false;
         console.warn("Unable to load Firestore task:", error);
         toast("無法載入任務，請稍後重試。");
       });

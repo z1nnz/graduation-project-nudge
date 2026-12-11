@@ -261,3 +261,79 @@ test("in phone landscape every cabin tool wraps into view instead of hiding past
 test("in short phone landscape scene people shrink with the art instead of covering it", () => {
   assert.match(readAsset("scene_room.js"), /const peopleScale = \(\) => Math\.max\(scale, root\.innerHeight < 500 && current === 'wide' \? 0\.6 : 0\.9\);/);
 });
+
+test("a pending room applicant only listens to their own member record until approved", () => {
+  const js = readAsset("app.js");
+  assert.match(js, /const ownMemberSub = memberRef\.doc\(userId\)\.onSnapshot\(own => \{/);
+  assert.match(js, /if \(approved && !fullMemberSub\) fullMemberSub = memberRef\.onSnapshot\(snapshot => onMembers\(snapshot\.docs\), onMembersLost\);/);
+  assert.match(js, /webRoomMemberSub = \(\) => \{ ownMemberSub\(\); fullMemberSub\?\.\(\); \};/);
+});
+test("room rules only show the member list and voice calls to approved members", () => {
+  const rules = fs.readFileSync(path.resolve(__dirname, "../firestore.rules"), "utf8");
+  assert.match(rules, /allow read: if isRoomParticipant\(\)\s*&& \(memberId == request\.auth\.uid \|\| isApprovedRoomParticipant\(\)\);/);
+  assert.match(rules, /match \/calls\/\{callUserId\} \{\s*allow read: if isApprovedRoomParticipant\(\);\s*allow write: if isApprovedRoomParticipant\(\)/);
+});
+
+test("the room owner can approve or turn down each join request from the lobby", () => {
+  const js = readAsset("room_lobby.js");
+  assert.match(js, /approve\.textContent = "核准";/);
+  assert.match(js, /reject\.textContent = "婉拒";/);
+  assert.match(js, /await call\("decide", \{ roomId: room\.id, memberId: application\.memberId, approve \}\);/);
+});
+
+test("club and group-event rooms do not offer 移交房主, which the rules refuse for them", () => {
+  const js = readAsset("app.js");
+  assert.match(js, /const canTransferRoom = !activeWebRoom\?\.clubScopeId && !activeWebRoom\?\.guildGroupId;/);
+  assert.match(js, /\$\{member\.approvalStatus === "approved" && canTransferRoom\s*\?/);
+});
+
+test("group invites are checked per group and cannot be sent twice by double-tapping", () => {
+  const js = readAsset("app.js");
+  const body = js.slice(js.indexOf("async function sendWebGroupRequest"), js.indexOf("function approveWebGroupRequest"));
+  assert.match(body, /\.where\("groupId", "==", groupId\)/);
+  assert.match(body, /if \(webGroupInviteSending\) return;/);
+  assert.match(body, /finally \{\s*webGroupInviteSending = false;/);
+  assert.match(body, /toast\("發送邀請失敗，請再試一次"\)/);
+});
+
+test("the planet task list redraws when the last task is deleted and lists every task", () => {
+  const js = readAsset("app.js");
+  assert.doesNotMatch(js, /tasks\.slice\(0, 36\)\.forEach/);
+  const bind = js.slice(js.indexOf("window.bindFirestoreMissions = function"), js.indexOf("window.bindFirestoreMissions = function") + 600);
+  assert.match(bind, /if \(!tasks\.length\) list\.innerHTML = '<li class="mission-empty">/);
+  assert.match(js, /\/\/ Redraw every time[^\n]*\n\s*if \(document\.body\.dataset\.page === "planet" && typeof window\.bindFirestoreMissions === 'function'\) \{\s*window\.bindFirestoreMissions\(tasks\);/);
+  assert.match(js, /if \(chipZero\) \{ chipZero\.dataset\.count = 0; chipZero\.textContent = "0%"; \}/);
+});
+
+test("quick task toggles follow the latest choice and a refused save is reported", () => {
+  const js = readAsset("app.js");
+  assert.match(js, /const webTaskIntent = new Map\(\);/);
+  assert.match(js, /const effectiveDone = webTaskIntent\.has\(taskId\) \? webTaskIntent\.get\(taskId\) : wasDone;/);
+  assert.match(js, /if \(!selectedTask \|\| effectiveDone === isChecked\) \{ e\.target\.disabled = false; return; \}/);
+  assert.match(js, /if \(report\.permanentlyRejected\) \{\s*webTaskIntent\.clear\(\);\s*toast\("有任務沒有同步成功/);
+});
+
+test("deleting a weekly family review asks first", () => {
+  const js = readAsset("family_garden.js");
+  assert.match(js, /remove\.addEventListener\("click", \(\) => \{\s*if \(!window\.confirm\("確定要刪除這週的回顧嗎？刪除後無法復原。"\)\) return;/);
+});
+test("the exchange journal picker is locked while a journal loads", () => {
+  const js = readAsset("exchange_journal.js");
+  assert.match(js, /books\.disabled = true;/);
+  assert.match(js, /finally \{ if \(busy === ticket\) \{ busy = null; books\.disabled = false; \} \}/);
+});
+
+test("a profile link to a missing account says so instead of loading forever", () => {
+  const js = readAsset("app.js");
+  assert.match(js, /function showMissingWebProfile\(reason\)/);
+  assert.match(js, /if \(snap\.exists\) \{[\s\S]{0,200}\} else showMissingWebProfile\("這張名片已不存在，可能帳號已刪除或連結有誤。"\);\s*\}\)\.catch\(\(\) => showMissingWebProfile\("暫時讀不到這張名片，請稍後再試。"\)\);/);
+  assert.match(js, /if \(!snap\.empty\) \{[\s\S]{0,260}\} else showMissingWebProfile\("找不到這個 Nudge ID 的名片。"\);\s*\}\)\.catch\(\(\) => showMissingWebProfile\("暫時讀不到這張名片，請稍後再試。"\)\);/);
+});
+
+test("parents see their scheduled letters with a cancel button", () => {
+  const html = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/family-courtyard.html"), "utf8");
+  assert.match(html, /<ul data-garden-scheduled aria-label="已排程的鼓勵信"><\/ul>/);
+  const js = readAsset("family_garden.js");
+  assert.match(js, /cancel\.textContent = "取消這封";/);
+  assert.match(js, /update\("cancelLetter", \{ letterId: item\.id \}, "已取消這封信，不會寄出。"\)/);
+});

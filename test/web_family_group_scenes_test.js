@@ -47,10 +47,10 @@ test("members join and check in to a challenge themselves, never past its length
   const joined = scenes.nextParticipation({ current: null, challenge, memberId: "m", groupId: "g", now: new Date("2026-11-23T00:00:00Z") });
   assert.equal(joined.status, "joined");
   assert.equal(joined.completedDays, 0);
-  const day1 = scenes.nextParticipation({ current: joined, challenge, memberId: "m", groupId: "g" });
+  const day1 = scenes.nextParticipation({ current: joined, challenge, memberId: "m", groupId: "g", now: new Date("2026-11-23T01:00:00Z") });
   assert.equal(day1.completedDays, 1);
   assert.equal(day1.completedAt, undefined);
-  const day2 = scenes.nextParticipation({ current: day1, challenge, memberId: "m", groupId: "g" });
+  const day2 = scenes.nextParticipation({ current: day1, challenge, memberId: "m", groupId: "g", now: new Date("2026-11-24T01:00:00Z") });
   assert.equal(day2.status, "completed");
   assert.equal(scenes.nextParticipation({ current: day2, challenge, memberId: "m", groupId: "g" }), null);
   const rejoined = scenes.nextParticipation({ current: day2, challenge: { challengeId: "c2", days: 3 }, memberId: "m", groupId: "g" });
@@ -74,4 +74,28 @@ test("courtyard and hall pages are wired to the scene module without touching ap
   assert.doesNotMatch(script, /collection\("users"\)/);
   assert.doesNotMatch(script, /addCoins|grantXp|avatarXp|coins\s*[:+=]/i);
   assert.match(script, /refreshRelationshipOutcome/);
+});
+
+test("consent changes read the latest link and summary inside a transaction (no stale tab can reopen data)", () => {
+  const src = require("node:fs").readFileSync(require("node:path").resolve(__dirname, "../web_dashboard/assets/family_group_scenes.js"), "utf8");
+  const body = src.slice(src.indexOf("async function changeConsent"), src.indexOf("function exportReport"));
+  assert.match(body, /await fs\.runTransaction\(async tx => \{/);
+  assert.match(body, /const \[fresh, current\] = await Promise\.all\(\[tx\.get\(linkRef\), tx\.get\(summaryRef\)\]\);/);
+  assert.match(body, /api\.nextConsentScopes\(fresh\.data\(\)\?\.consentScopes, key, enabled\)/);
+  assert.match(body, /currentSummary: current\.data\(\)/);
+  assert.doesNotMatch(body, /state\.data\.summary/);
+});
+
+test("a group challenge can be checked in only once per Taiwan day", () => {
+  const challenge = { challengeId: "c1", days: 3 };
+  const at = iso => new Date(iso);
+  const joined = scenes.nextParticipation({ current: null, challenge, memberId: "m", groupId: "g", now: at("2026-12-10T01:00:00Z") });
+  const first = scenes.nextParticipation({ current: joined, challenge, memberId: "m", groupId: "g", now: at("2026-12-10T02:00:00Z") });
+  assert.equal(first.completedDays, 1);
+  assert.equal(first.lastCheckInDay, scenes.taiwanDay(at("2026-12-10T02:00:00Z")));
+  assert.equal(scenes.nextParticipation({ current: first, challenge, memberId: "m", groupId: "g", now: at("2026-12-10T15:59:00Z") }), null);
+  const second = scenes.nextParticipation({ current: first, challenge, memberId: "m", groupId: "g", now: at("2026-12-10T16:00:00Z") });
+  assert.equal(second.completedDays, 2);
+  assert.equal(scenes.checkedInToday(second, at("2026-12-11T03:00:00Z")), true);
+  assert.equal(scenes.checkedInToday(second, at("2026-12-11T16:01:00Z")), false);
 });

@@ -216,7 +216,28 @@
         if (selection?.room.id !== room.id) return;
         data.answers.forEach(application => {
           const item = document.createElement("li");
-          item.textContent = application.name + "：" + application.answer;
+          const text = document.createElement("span");
+          text.textContent = application.name + "：" + application.answer;
+          const approve = document.createElement("button");
+          approve.type = "button";
+          approve.textContent = "核准";
+          const reject = document.createElement("button");
+          reject.type = "button";
+          reject.textContent = "婉拒";
+          const decide = async approve => {
+            item.querySelectorAll("button").forEach(button => { button.disabled = true; });
+            try {
+              await call("decide", { roomId: room.id, memberId: application.memberId, approve });
+              item.remove();
+              modalStatus.textContent = approve ? "已核准，對方現在可以進房。" : "已婉拒這份申請。";
+            } catch {
+              item.querySelectorAll("button").forEach(button => { button.disabled = false; });
+              modalStatus.textContent = "沒有處理成功，請再試一次。";
+            }
+          };
+          approve.addEventListener("click", () => decide(true));
+          reject.addEventListener("click", () => decide(false));
+          item.append(text, approve, reject);
           applicants.append(item);
         });
       } catch { modalStatus.textContent = "暫時無法取得申請答案。"; }
