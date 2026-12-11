@@ -484,3 +484,9 @@ test("group and family forms keep what was typed when the scene redraws, and sen
   assert.match(js, /function keepDrafts\(host, draw\) \{/);
   assert.match(js, /keepDrafts\(host, \(\) => \{\s*host\.innerHTML = denied/);
 });
+
+test("calendar cards, notices and status messages use the dark ink on parchment", () => {
+  const css = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/assets/guild_calendar.css"), "utf8");
+  assert.match(css, /\.guild-calendar \.guild-calendar-card p,\s*\.guild-calendar \.guild-calendar-card time,\s*\.guild-calendar \.guild-calendar-notices,\s*\.guild-calendar \[data-guild-status\] \{ color: var\(--w-ink-dark\); \}/);
+  assert.doesNotMatch(css, /color: var\(--w-ink\);/);
+});
