@@ -4860,7 +4860,7 @@ function renderFamilyReportState() {
         : "孩子尚未開放健康趨勢；可以直接關心感受，不追問原始數據。";
   }
 
-  const chart = document.querySelector("#sleepChart");
+  const chart = document.querySelector("#childTrendChart");
   if (chart && weekly.length > 0) {
     drawLineChart(
       chart,

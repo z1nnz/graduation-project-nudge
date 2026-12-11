@@ -469,3 +469,11 @@ test("a room message that lands late only clears the text it sent, not what was 
   const app = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/assets/app.js"), "utf8");
   assert.match(app, /const sent = input\?\.value \|\| "";\s*sendWebRoomMessageOnce\(sent, "text", \(\) => \{\s*if \(input && input\.value === sent\) input\.value = "";\s*else if \(input && input\.value\.startsWith\(sent\)\) input\.value = input\.value\.slice\(sent\.length\)\.trimStart\(\);/);
 });
+
+test("the child's weekly report chart has its own canvas the parent's own data never draws on", () => {
+  const html = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/guardian-report.html"), "utf8");
+  const app = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/assets/app.js"), "utf8");
+  assert.match(html, /<canvas id="childTrendChart" aria-label="孩子同意分享的每日自律分數"><\/canvas>/);
+  assert.doesNotMatch(html, /id="sleepChart"/);
+  assert.match(app, /const chart = document\.querySelector\("#childTrendChart"\);/);
+});
