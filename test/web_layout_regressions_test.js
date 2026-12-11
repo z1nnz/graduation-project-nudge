@@ -413,3 +413,31 @@ test("queued activity resends when the connection returns, and is cleared when d
   assert.match(js, /document\.addEventListener\("visibilitychange", \(\) => \{ if \(!document\.hidden\) resendQueuedActivity\(\); \}\);/);
   assert.match(js, /"request_account_deletion",[\s\S]{0,200}\(await ensureWebActivityLedgerOutbox\(\)\)\.forgetActor\(deletingUid\);/);
 });
+
+test("a shop purchase answer that arrives after switching accounts is ignored", () => {
+  const js = readAsset("reward_shop.js");
+  assert.match(js, /const own = generation;\s*const stillMine = \(\) => own === generation;/);
+  assert.match(js, /if \(!stillMine\(\)\) return;\s*if \(!core\.validPurchaseResult/);
+  assert.match(js, /state\.notes\.clear\(\);\s*state\.inFlight\.clear\(\);/);
+  const core = require("../web_dashboard/assets/reward_shop_core.js");
+  const flight = core.createInFlight();
+  flight.start("a"); flight.clear();
+  assert.equal(flight.has("a"), false);
+});
+
+test("arcade tickets are read from the ticket window, not just the latest 10 receipts", () => {
+  assert.match(readAsset("arcade.js"), /\.where\('verifiedAt', '>=', new Date\(Date\.now\(\) - core\.TICKET_WINDOW_MS\)\.toISOString\(\)\)\s*\.orderBy\('verifiedAt', 'desc'\)\.limit\(50\)/);
+});
+
+test("hitting the daily report limit explains itself", () => {
+  assert.match(readAsset("safety_ui.js"), /endsWith\("resource-exhausted"\)\s*\? "今天的檢舉次數已達上限/);
+});
+
+test("the installed app shows its own offline page, network first, nothing else cached", () => {
+  const sw = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/web_push_sw.js"), "utf8");
+  assert.match(sw, /if \(event\.request\.mode !== "navigate"\) return;/);
+  assert.match(sw, /event\.respondWith\(fetch\(event\.request\)\.catch\(/);
+  assert.match(sw, /cache\.add\(OFFLINE_PAGE\)\)\.catch\(\(\) => \{\}\)/);
+  assert.ok(fs.existsSync(path.resolve(__dirname, "../web_dashboard/offline.html")));
+  assert.match(readAsset("app.js"), /navigator\.serviceWorker\.register\("\.\/web_push_sw\.js"\)/);
+});

@@ -85,6 +85,7 @@
 | 頁面 | 用途 | 登入／角色限制 | 資料來源 | 入口 | 返回 |
 | --- | --- | --- | --- | --- | --- |
 | `index.html` | 產品介紹首頁 | 公開 | static | 其他工具 | 小鎮廣場 |
+| `offline.html` | 離線提示頁 | 公開 | static：安裝版離線時由 service worker 顯示 | 其他工具 | 恢復連線後重新載入 |
 | `planet-builder.html` | 星球建築規劃器 | 登入 | demo | 其他工具 | 小鎮廣場 |
 | `operations-economy.html` | 自律幣經濟檢查 | 登入（頁面本身沒有營運身分檢查） | static | 其他工具 | 小鎮廣場 |
 | `operations-room-review.html` | 自律房審核 | 登入（同上） | static | 其他工具 | 小鎮廣場 |

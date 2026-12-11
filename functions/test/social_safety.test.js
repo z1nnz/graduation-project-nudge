@@ -191,3 +191,52 @@ test("a hurtful group name can be reported by a member and renamed by staff", {
     assert.equal((await db.collection("relationship_memberships").doc(`group--${group.id}--${member}`).get()).data().scopeName, "團體");
   } finally { await deleteApp(app); }
 });
+
+test("staff removing a cabin guestbook note also removes the mailbox copy", {
+  skip: !process.env.FIRESTORE_EMULATOR_HOST,
+}, async () => {
+  const { createHash } = await import("node:crypto");
+  const suffix = randomUUID();
+  const app = initializeApp({ projectId: "nudge-discipline-app" }, suffix);
+  try {
+    const db = getFirestore(app);
+    const call = createSocialSafetyHandler(db);
+    const [host, visitor, staff] = ["host", "visitor", "staff"].map(role => role + suffix);
+    const invoke = (uid, action, data = {}) => call({ auth: { uid }, data: { ...data, action } });
+    const visit = db.collection("friend_visits").doc("v-" + suffix);
+    const notice = db.collection("user_notifications").doc("cabin-guest--" + createHash("sha256").update(visit.id).digest("hex"));
+    const batch = db.batch();
+    batch.set(db.collection("users").doc(staff), { staffRole: "admin" });
+    batch.set(visit, { schemaVersion: 2, hostId: host, visitorId: visitor, noteKey: "cheer", stickerKey: "fire", removed: false });
+    batch.set(notice, { recipientUserId: host, kind: "friend_cabin_letter", status: "unread" });
+    await batch.commit();
+    await invoke(host, "report", { type: "guestbook", targetId: visit.id, reason: "harassment" });
+    const reports = await db.collection("safety_reports").where("targetId", "==", visit.id).get();
+    assert.equal(reports.size, 1);
+    await invoke(staff, "takedown", { reportId: reports.docs[0].ref.path });
+    const after = (await visit.get()).data();
+    assert.equal(after.removed, true);
+    assert.equal(after.noteKey, null);
+    assert.equal((await notice.get()).exists, false);
+  } finally { await deleteApp(app); }
+});
+
+test("one account can file at most 20 reports a day", {
+  skip: !process.env.FIRESTORE_EMULATOR_HOST,
+}, async () => {
+  const suffix = randomUUID();
+  const app = initializeApp({ projectId: "nudge-discipline-app" }, suffix);
+  try {
+    const db = getFirestore(app);
+    const call = createSocialSafetyHandler(db, () => new Date("2026-12-11T04:00:00Z"));
+    const reporter = "reporter" + suffix;
+    const batch = db.batch();
+    for (let i = 0; i < 21; i += 1) batch.set(db.collection("public_profiles").doc(`p${i}-${suffix}`), { nickname: "n" + i });
+    await batch.commit();
+    for (let i = 0; i < 20; i += 1) {
+      await call({ auth: { uid: reporter }, data: { action: "report", type: "nickname", targetId: `p${i}-${suffix}`, reason: "harassment" } });
+    }
+    await assert.rejects(call({ auth: { uid: reporter }, data: { action: "report", type: "nickname", targetId: `p20-${suffix}`, reason: "harassment" } }),
+      { code: "resource-exhausted" });
+  } finally { await deleteApp(app); }
+});

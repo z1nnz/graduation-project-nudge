@@ -49,3 +49,15 @@ test("mailbox reads shared notifications and marks read only via the audited cal
   assert.doesNotMatch(script, /\.update\(\{\s*status:/);
   assert.ok(require("../web_dashboard/assets/social_scene.js").SCENES.plaza.rooms.some(([href]) => href === "mailbox.html"));
 });
+
+test("old unread letters still reach the unread drawer, and handled invitations stay readable", () => {
+  const api = require("../web_dashboard/assets/mailbox.js");
+  const recent = Array.from({ length: 60 }, (_, i) => ({ id: "r" + i, status: "read", createdAt: `2026-12-${String(10 - Math.floor(i / 10)).padStart(2, "0")}T0${i % 10}:00:00Z` }));
+  const oldUnread = [{ id: "old", status: "unread", createdAt: "2026-01-01T00:00:00Z" }];
+  const merged = api.mergeLetters(recent.concat([{ id: "inv", status: "resolved", createdAt: "2026-12-11T00:00:00Z" }]), oldUnread);
+  const { unread, read } = api.drawers(merged);
+  assert.deepEqual(unread.map(l => l.id), ["old"]);
+  assert.equal(read[0].id, "inv");
+  assert.equal(read.length, 50);
+  assert.equal(api.mergeLetters([{ id: "x", status: "read" }], [{ id: "x", status: "unread" }]).length, 1);
+});

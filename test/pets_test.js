@@ -108,3 +108,18 @@ test('a follower sticks beside the player under reduced motion', () => {
   assert.equal(pets.follow(fakeEl(), () => at, { choice: null }), null);
   f.destroy();
 });
+
+test("each account in the same browser keeps its own pet choice and stage", () => {
+  const pets = require("../web_dashboard/assets/scenes/pet_house/pets.js");
+  const store = new Map();
+  const storage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) };
+  store.set("nudgeActiveDemoUserId", "a");
+  pets.saveChoice("fox", storage);
+  pets.cacheStage("adult", storage);
+  store.set("nudgeActiveDemoUserId", "b");
+  assert.equal(pets.loadChoice(storage), null);
+  assert.equal(pets.cachedStage(storage), "baby");
+  store.set("nudgeActiveDemoUserId", "a");
+  assert.deepEqual(pets.loadChoice(storage), { species: "fox" });
+  assert.equal(pets.cachedStage(storage), "adult");
+});

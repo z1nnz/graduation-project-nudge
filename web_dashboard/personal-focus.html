@@ -48,12 +48,14 @@
 
       <div class="focus-ambient" id="hyperdriveBg" aria-hidden="true"></div>
     </div>
-    <script src="assets/app.js?v=50"></script>
+    <script src="assets/app.js?v=51"></script>
     <script src="assets/confirmed_activity_feedback.js?v=2"></script>
+    <script src="assets/personal_focus_timer.js?v=1"></script>
     <script>
       document.addEventListener("DOMContentLoaded", () => {
         const urlParams = new URLSearchParams(window.location.search);
-        let focusMins = parseInt(urlParams.get('focus'), 10) || 25;
+        const Round = window.NudgePersonalFocus;
+        let focusMins = Round.parseMinutes(urlParams.get('focus'));
         const autoStart = urlParams.get('start') === 'true';
 
         let totalSeconds = focusMins * 60;
@@ -61,7 +63,10 @@
         let timerId = null;
         let sessionId = null;
         let timerState = 'idle';
+        let endsAt = 0;
         let unsubscribeReceipt = null;
+        const owner = () => window.firebase?.auth?.()?.currentUser?.uid || localStorage.getItem('nudgeActiveDemoUserId');
+        const remember = () => Round.save(localStorage, owner(), { sessionId, focusMins, state: timerState, endsAt, timeLeft });
         const display = document.getElementById('focusTimerDisplay');
         const status = document.getElementById('focusTimerStatus');
         const btnStart = document.getElementById('btnStartFocus');
@@ -119,7 +124,7 @@
           await window.queueWebStandaloneFocusLedgerEvent({
             sessionId,
             eventType,
-            elapsedSeconds: totalSeconds - timeLeft,
+            elapsedSeconds: totalSeconds - (timerState === 'active' ? Round.secondsLeft({ state: 'active', endsAt }) : timeLeft),
             occurredAt: new Date(),
           });
         };
@@ -153,18 +158,24 @@
           status.textContent = '專注中，夥伴陪你讀書。';
           status.style.color = 'var(--w-gold)';
 
-          timerId = setInterval(() => {
-            timeLeft--;
+          endsAt = Date.now() + timeLeft * 1000;
+          remember();
+          runClock();
+        };
+
+        // The clock reads the deadline every tick, so a sleeping tab or locked phone loses no time.
+        function runClock() {
+          clearInterval(timerId);
+          const tick = () => {
+            timeLeft = Round.secondsLeft({ state: 'active', endsAt });
             updateDisplay();
             if (timeLeft <= 0) {
-              finishTimer(
-                'completed',
-                '專注完成！紀錄已送出。',
-                'var(--w-green)',
-              );
+              finishTimer('completed', '專注完成！紀錄已送出。', 'var(--w-green)');
             }
-          }, 1000);
-        };
+          };
+          timerId = setInterval(tick, 1000);
+          tick();
+        }
 
         const pauseTimer = async () => {
           try {
@@ -176,7 +187,9 @@
           }
           clearInterval(timerId);
           timerId = null;
+          timeLeft = Round.secondsLeft({ state: 'active', endsAt });
           timerState = 'paused';
+          remember();
           hyperdriveBg.classList.remove('active');
           btnStart.style.display = 'inline-flex';
           btnPause.style.display = 'none';
@@ -186,8 +199,11 @@
         };
 
         const finishTimer = async (eventType, message, color) => {
+          if (timerState === 'finishing') return;
           clearInterval(timerId);
           timerId = null;
+          if (timerState === 'active') timeLeft = Round.secondsLeft({ state: 'active', endsAt });
+          timerState = 'finishing';
           try {
             await queueLedger(eventType);
             if (eventType === 'completed') {
@@ -200,8 +216,10 @@
             color = 'var(--w-red)';
             settlement.hidden = true;
           }
+          Round.clear(localStorage, owner());
           timerState = 'idle';
           sessionId = null;
+          endsAt = 0;
           timeLeft = totalSeconds;
           updateDisplay();
           hyperdriveBg.classList.remove('active');
@@ -220,9 +238,38 @@
           finishTimer('discarded', '這一輪已結束，不會送出完成獎勵。', 'var(--w-red)');
         });
 
-        if (autoStart) {
-          document.addEventListener('firebase-ready', startTimer, { once: true });
+        // A round already running for this account (before a reload) carries on where it is.
+        function restoreRound() {
+          const saved = Round.load(localStorage, owner());
+          if (!saved || timerState !== 'idle') return false;
+          sessionId = saved.sessionId;
+          focusMins = saved.focusMins;
+          totalSeconds = focusMins * 60;
+          presets.forEach(choice => choice.setAttribute('aria-pressed', String(Number(choice.dataset.focusMins) === focusMins)));
+          setPresetAvailability(false);
+          btnStop.style.display = 'inline-flex';
+          if (saved.state === 'active') {
+            endsAt = saved.endsAt;
+            timerState = 'active';
+            hyperdriveBg.classList.add('active');
+            btnStart.style.display = 'none';
+            btnPause.style.display = 'inline-flex';
+            status.textContent = '專注中，夥伴陪你讀書。';
+            status.style.color = 'var(--w-gold)';
+            runClock();
+          } else {
+            timeLeft = Round.secondsLeft(saved);
+            timerState = 'paused';
+            btnStart.textContent = '繼續專注';
+            status.textContent = '已暫停，準備好再繼續。';
+            status.style.color = 'var(--w-gold)';
+            updateDisplay();
+          }
+          return true;
         }
+        document.addEventListener('firebase-ready', () => {
+          if (!restoreRound() && autoStart) startTimer();
+        }, { once: true });
         window.addEventListener('pagehide', () => unsubscribeReceipt?.(), { once: true });
       });
     </script>

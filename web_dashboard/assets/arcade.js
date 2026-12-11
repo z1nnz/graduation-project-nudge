@@ -437,7 +437,10 @@
         state.faceIndex = Number.isInteger(face) && face >= 0 ? face : 0;
       }, () => {});
       unsubReceipts = fb.firestore().collection('activity_receipts')
-        .where('actorUserId', '==', user.uid).orderBy('verifiedAt', 'desc').limit(10)
+        .where('actorUserId', '==', user.uid)
+        // Only receipts still inside the ticket window, so newer non-focus activity cannot push a ticket out.
+        .where('verifiedAt', '>=', new Date(Date.now() - core.TICKET_WINDOW_MS).toISOString())
+        .orderBy('verifiedAt', 'desc').limit(50)
         .onSnapshot(snap => {
           if (own !== generation) return;
           state.receipts = snap.docs.map(d => ({ receiptId: d.id, ...d.data() }))

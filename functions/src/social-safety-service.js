@@ -108,10 +108,12 @@ export function createSocialSafetyHandler(db, clock = () => new Date()) {
       const legacy = staff ? db.collectionGroup("chat_reports").where("status", "==", "pending") :
         db.collectionGroup("chat_reports").where("userId", "==", uid);
       const [entries, chat, actions] = await Promise.all([
-        general.limit(80).get(), legacy.limit(80).get(),
+        general.limit(200).get(), legacy.limit(200).get(),
         staff ? Promise.resolve(null) : audit.where("safetyTargetId", "==", uid).limit(80).get(),
       ]);
-      const list = [...entries.docs, ...chat.docs].map(doc => {
+      // Oldest first, so nothing waits forever at the back of the queue.
+      const when = doc => doc.data().createdAt?.toMillis?.() ?? (Date.parse(doc.data().createdAt) || 0);
+      const list = [...entries.docs, ...chat.docs].sort((a, b) => when(a) - when(b)).map(doc => {
         const report = doc.data();
         return { id: doc.ref.path, type: report.targetType || "roomMessage",
           reason: report.reason || "other", details: report.details || "", status: report.status,
@@ -180,7 +182,14 @@ export function createSocialSafetyHandler(db, clock = () => new Date()) {
         const { legacy, senderId, evidence, messageType } = await moderationSnapshot(db, tx, uid, input);
         if (uid === senderId) fail("invalid-argument", "Select another member’s content.");
         const ref = legacy || reports.doc(hash(uid, input.type, input.targetId));
-        if ((await tx.get(ref)).exists) return {};
+        // A daily cap per account (Taiwan day), so one account cannot flood the review queue.
+        const day = new Date(instant.getTime() + 8 * 3600_000).toISOString().slice(0, 10);
+        const quotaRef = db.collection("safety_report_quota").doc(uid);
+        const [existing, quota] = await tx.getAll(ref, quotaRef);
+        if (existing.exists) return {};
+        const used = quota.data()?.day === day ? Number(quota.data().count) || 0 : 0;
+        if (used >= 20) fail("resource-exhausted", "Daily report limit reached.");
+        tx.set(quotaRef, { day, count: used + 1 });
         tx.create(ref, {
           userId: uid, senderId, targetType: input.type, targetId: input.targetId,
           reason: input.reason, details: text(input.details, 500), status: "pending",
@@ -246,7 +255,12 @@ export function createSocialSafetyHandler(db, clock = () => new Date()) {
           if ((await tx.get(post)).exists) updates.push(() => tx.delete(post));
         } else if (type === "guestbook") {
           const entry = db.collection("friend_visits").doc(identifier(report.targetId));
-          if ((await tx.get(entry)).exists) updates.push(() => tx.update(entry, { removed: true }));
+          // Same as the host removing it: hide the note and delete the mailbox copy of it.
+          const notice = db.collection("user_notifications").doc("cabin-guest--" + createHash("sha256").update(entry.id).digest("hex"));
+          if ((await tx.get(entry)).exists) {
+            updates.push(() => tx.update(entry, { removed: true, noteKey: null, stickerKey: null }));
+            updates.push(() => tx.delete(notice));
+          }
         }
         updates.forEach(apply => apply());
         tx.update(ref, { status: "removed" });

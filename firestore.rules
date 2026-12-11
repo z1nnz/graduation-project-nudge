@@ -124,6 +124,10 @@ service cloud.firestore {
     match /safety_reports/{reportId} {
       allow read, write: if false;
     }
+
+    match /safety_report_quota/{uid} {
+      allow read, write: if false;
+    }
     function areMutualFriends(userA, userB) {
       return isAuth() && !hidesPeer(userA, userB) && friendDocumentsExist(userA, userB);
     }

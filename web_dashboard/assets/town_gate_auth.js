@@ -35,7 +35,12 @@
     const text=String(e?.message||'');
     return !text||/firebase|\(auth\//i.test(text)?'登入失敗，請重試。':text;
   }
-  const api={target,destinationForProfile,initialProfile,ensureProfile,authErrorText};
+  // Only a same-site page, optionally with a query and a plain #section, is a place to return to.
+  function safeReturn(requested){
+    const value=String(requested||'');
+    return /^[a-z0-9_-]+\.html(?:\?[^#]*)?(?:#[a-z0-9_-]{1,40})?$/i.test(value)&&!/^(?:index|town|login)\.html(?:[?#]|$)/i.test(value)?value:null;
+  }
+  const api={target,destinationForProfile,initialProfile,ensureProfile,authErrorText,safeReturn};
   if(typeof module==='object'&&module.exports){module.exports=api;return;}
   if(!document.querySelector('[data-town-gate="login"]'))return;
   const $=id=>document.getElementById(id),form=$('loginForm'),submit=$('submitBtn'),error=$('errorMsg'),note=$('gateAuthStatus');
@@ -63,8 +68,7 @@
   async function finish(user,ownEpoch){
     const profile=await ensureProfile({db,user,stamp:()=>root.firebase.firestore.FieldValue.serverTimestamp(),alive:()=>epoch===ownEpoch&&auth.currentUser?.uid===user.uid});
     const requested = localStorage.getItem('nudgePostLoginRedirect') || '';
-    const facility = /^[a-z0-9_-]+\.html(?:\?[^#]*)?$/i.test(requested) &&
-      !/^(?:index|town|login)\.html(?:\?|$)/i.test(requested) ? requested : null;
+    const facility = safeReturn(requested);
     clearPreview();localStorage.setItem('nudgeWebLoggedIn','true');localStorage.setItem('nudgeActiveDemoUserId',user.uid);
     const next = new URLSearchParams(root.location.search).get('next');
     const destination = destinationForProfile(profile,next);

@@ -98,8 +98,10 @@
         } else {
           error.textContent = "操作已確認。";
         }
-      } catch {
-        error.textContent = "操作未確認，請檢查權限或內容後重試。";
+      } catch (failure) {
+        error.textContent = String(failure?.code || "").endsWith("resource-exhausted")
+          ? "今天的檢舉次數已達上限，明天再試，或到安全中心聯絡管理員。"
+          : "操作未確認，請檢查權限或內容後重試。";
       } finally {
         send.disabled = false;
       }

@@ -82,7 +82,7 @@ function loadRoomActivitySessionContract() {
 function loadActivityLedgerClient() {
   return loadWindowModule(
     "NudgeActivityLedgerClient",
-    "assets/activity_ledger_client.js?v=2",
+    "assets/activity_ledger_client.js?v=3",
     "活動紀錄載入失敗，請重新整理",
   );
 }
@@ -248,7 +248,7 @@ const modules = [
 const pathName = window.location.pathname;
 const isPublicPage = pathName.endsWith("/") || pathName.endsWith("index.html") || pathName.endsWith("dashboard.html") || pathName.endsWith("town.html") || pathName.endsWith("weekly-planner.html") || pathName.endsWith("login.html") || pathName.includes("admin_dashboard.html");
 if (!isPublicPage && localStorage.getItem("nudgeWebLoggedIn") !== "true") {
-  localStorage.setItem("nudgePostLoginRedirect", (pathName.split("/").pop() || "dashboard.html") + window.location.search);
+  localStorage.setItem("nudgePostLoginRedirect", (pathName.split("/").pop() || "dashboard.html") + window.location.search + window.location.hash);
 }
 
 
@@ -519,6 +519,13 @@ function drawDonut(canvas, values, colors) {
   ctx.fillStyle = "rgba(255, 255, 255, 0.5)";
   ctx.font = "600 14px 'Inter', system-ui";
   ctx.fillText("總樣本", cx, cy + 20);
+}
+
+// The installed app gets its own offline page. Same worker file as web push, so they never replace each other.
+if ("serviceWorker" in navigator && window.isSecureContext) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./web_push_sw.js").catch(() => {});
+  }, { once: true });
 }
 
 // One sign-out for every button: stop this browser's push for the old account, then sign out.
@@ -4968,7 +4975,7 @@ function initializeFirebaseWeb() {
           };
           const redirectToLogin = () => {
             const currentPath = window.location.pathname;
-            localStorage.setItem("nudgePostLoginRedirect", (currentPath.split("/").pop() || "dashboard.html") + window.location.search);
+            localStorage.setItem("nudgePostLoginRedirect", (currentPath.split("/").pop() || "dashboard.html") + window.location.search + window.location.hash);
             window.location.href = "login.html";
           };
           const handleUser = (user) => {

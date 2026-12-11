@@ -34,3 +34,12 @@ test('sign-in errors are shown in plain Chinese, never raw Firebase text',()=>{
  assert.equal(authErrorText({code:'auth/some-new-code',message:'Firebase: weird'}),'登入失敗，請重試。');
  assert.equal(authErrorText(new Error('請用自己的帳號登入。')),'請用自己的帳號登入。');
 });
+test('after login, people return to the page they opened, including a simple #section',()=>{
+ const {safeReturn}=require('../web_dashboard/assets/town_gate_auth.js');
+ assert.equal(safeReturn('cabin.html#collection'),'cabin.html#collection');
+ assert.equal(safeReturn('rooms.html?room=abc#chat'),'rooms.html?room=abc#chat');
+ assert.equal(safeReturn('cabin.html#<script>'),null);
+ assert.equal(safeReturn('https://evil.test/x.html'),null);
+ assert.equal(safeReturn('login.html'),null);
+ assert.equal(safeReturn('town.html#x'),null);
+});

@@ -175,6 +175,9 @@
   async function buy(item, from) {
     if (!state.uid) { goLogin(); return; }
     if (!state.inFlight.start(item.itemKey)) return; // second press while sending
+    // An answer that comes back after the account changed belongs to the old account: drop it.
+    const own = generation;
+    const stillMine = () => own === generation;
     state.notes.set(item.itemKey, { text: '正在兌換…', tone: '' });
     render();
     try {
@@ -183,6 +186,7 @@
       const call = fb.app().functions('asia-east1').httpsCallable('purchaseRewardItem');
       const response = await call(core.purchaseCommand(item));
       const result = response?.data;
+      if (!stillMine()) return;
       if (!core.validPurchaseResult(result, item)) throw Object.assign(new Error('mismatch'), { code: 'unknown' });
       // Show Cloud's answer right away; the users/{uid} listener confirms it.
       state.data = { ...state.data, disciplineCoins: result.disciplineCoins, unlockedAvatarItems: result.unlockedAvatarItems };
@@ -195,12 +199,13 @@
       });
       root.dispatchEvent(new root.CustomEvent('nudge-shop-purchase', { detail: { item, from, alreadyUnlocked: Boolean(result.alreadyUnlocked) } }));
     } catch (error) {
+      if (!stillMine()) return;
       const failure = core.purchaseError(error);
       state.notes.set(item.itemKey, { text: failure.message, tone: 'bad' });
       root.dispatchEvent(new root.CustomEvent('nudge-shop-failed', { detail: { item, failure } }));
     } finally {
       state.inFlight.finish(item.itemKey);
-      render();
+      if (stillMine()) render();
     }
   }
 
@@ -248,6 +253,7 @@
       state.uid = user?.uid || null;
       state.data = null;
       state.notes.clear();
+      state.inFlight.clear();
       status(user ? '選一件喜歡的，用自律幣兌換。' : '登入後才能用自律幣兌換。');
       render();
       if (!user) return;
