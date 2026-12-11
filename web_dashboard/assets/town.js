@@ -481,7 +481,7 @@
   canvas.addEventListener('pointercancel', clearLongPress);
   canvas.addEventListener('pointerdown', event => {
     if (state.tour >= 0 || state.panel || state.sceneOpen || state.actorDialog ||
-      !els('townSettings').hidden || !els('townEmoteWheel').hidden || !els('townGame').hidden) return;
+      !els('townSettings').hidden || !els('townAccount').hidden || !els('townEmoteWheel').hidden || !els('townGame').hidden) return;
     canvas.focus({ preventScroll: true });
     const rect = canvas.getBoundingClientRect();
     const p = toMap(event.clientX - rect.left, event.clientY - rect.top);
@@ -505,7 +505,7 @@
     if (event.defaultPrevented) return;
     if (event.target?.closest?.('input, textarea, select, [contenteditable]')) return;
     const key = event.key.toLowerCase();
-    if (!els('townSettings').hidden || !els('townEmoteWheel').hidden) return;
+    if (!els('townSettings').hidden || !els('townAccount').hidden || !els('townEmoteWheel').hidden) return;
     if (state.static && !state.panel) return;
     if (state.tour >= 0) {
       if (key === ' ' || key === 'enter') { event.preventDefault(); nextTour(); }
@@ -823,7 +823,7 @@
     if (!els('townGame').hidden) { if (game.running) tickGame(now); queueFrame(); return; }
 
     const dir = state.tour < 0 && !state.panel && !state.sceneOpen && !state.actorDialog &&
-      els('townSettings').hidden && els('townEmoteWheel').hidden ? moveDirection() : null;
+      els('townSettings').hidden && els('townAccount').hidden && els('townEmoteWheel').hidden ? moveDirection() : null;
     if (dir) {
       const before = state.player;
       if (dir.distance == null) {
@@ -868,7 +868,7 @@
     showJourney(currentRoute);
     const prompt = els('townPrompt');
     prompt.hidden = Boolean(currentRoute) || (!state.near && !state.actorNear) || Boolean(state.panel) || state.sceneOpen || state.actorDialog ||
-      !els('townSettings').hidden || !els('townEmoteWheel').hidden || els('townDirectory').classList.contains('is-open');
+      !els('townSettings').hidden || !els('townAccount').hidden || !els('townEmoteWheel').hidden || els('townDirectory').classList.contains('is-open');
     if (!prompt.hidden) {
       const compact = canvas.clientWidth <= 640;
       const actor = state.actorNear;
