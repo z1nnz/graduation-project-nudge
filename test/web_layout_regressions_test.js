@@ -212,3 +212,25 @@ test("the admin workbench links straight to 檢舉審核", () => {
   const html = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/admin_dashboard.html"), "utf8");
   assert.match(html, /<a href="safety-center\.html#safetyReviewTitle">\s*<svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets\/town_icons\.svg\?v=3#[a-z-]+"><\/use><\/svg>\s*<strong>檢舉審核<\/strong>/);
 });
+
+test("empty lists in the safety centre say so instead of showing nothing", () => {
+  const js = readAsset("safety_center.js");
+  assert.match(js, /const empty = \(list, text\) => \{ if \(!get\(list\)\.children\.length\) get\(list\)\.append\(item\(text\)\); \};/);
+  assert.match(js, /empty\(lists\[0\], "沒有封鎖任何人。"\);/);
+  assert.match(js, /empty\(lists\[1\], "你還沒有送出檢舉。"\);/);
+  assert.match(js, /empty\(lists\[2\], "目前沒有和你有關的處理紀錄。"\);/);
+});
+
+test("a takedown record without a reason doesn't print undefined", () => {
+  assert.match(readAsset("safety_center.js"), /item\(actionName\[action\.action\] \+ \(action\.reason \? " · " \+ action\.reason : ""\)\)/);
+});
+
+test("owner-only room tools stay hidden from members on the 房間成員 page", () => {
+  assert.match(readAsset("room-scene.css"), /\.room-member-tools \[hidden\] \{ display: none !important; \}/);
+});
+
+test("each 檢舉審核 row says why it was reported and has no stray separator", () => {
+  const js = readAsset("safety_center.js");
+  assert.match(js, /const reasonName = \{ harassment: "騷擾", hate: "仇恨言論", spam: "垃圾訊息", privacy: "涉及隱私", other: "其他" \};/);
+  assert.match(js, /item\(\[reportTypes\[report\.type\], "「" \+ report\.evidence \+ "」", reasonName\[report\.reason\], report\.details\]\.filter\(Boolean\)\.join\(" · "\), \[/);
+});

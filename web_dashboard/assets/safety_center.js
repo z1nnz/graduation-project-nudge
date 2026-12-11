@@ -5,6 +5,7 @@
   const status = get("[data-safety-status]");
   const settings = NudgeSafety.invoke;
   const reportStates = { pending: "待審核", reviewed: "已處理", dismissed: "未採納", removed: "已刪除內容" };
+  const reasonName = { harassment: "騷擾", hate: "仇恨言論", spam: "垃圾訊息", privacy: "涉及隱私", other: "其他" };
   const reportTypes = { clubPost: "社團貼文", roomMessage: "房間訊息", guestbook: "小屋留言", roomName: "房名", nickname: "暱稱" };
   const actionName = { "safety.mute": "禁言", "safety.remove": "移出", "safety.deleteMessage": "內容已移除", "safety.report.takedown": "違規內容已移除" };
   const lists = ["[data-safety-blocked]", "[data-safety-reports]", "[data-safety-actions]", "[data-safety-queue]"];
@@ -46,12 +47,16 @@
       ])));
       get(lists[1]).replaceChildren(...tracking.reports.map(report =>
         item(reportTypes[report.type] + " · " + reportStates[report.status])));
-      get(lists[2]).replaceChildren(...tracking.actions.map(action => item(actionName[action.action] + " · " + action.reason)));
+      get(lists[2]).replaceChildren(...tracking.actions.map(action => item(actionName[action.action] + (action.reason ? " · " + action.reason : ""))));
+      const empty = (list, text) => { if (!get(list).children.length) get(list).append(item(text)); };
+      empty(lists[0], "沒有封鎖任何人。");
+      empty(lists[1], "你還沒有送出檢舉。");
+      empty(lists[2], "目前沒有和你有關的處理紀錄。");
       if (account.staff) {
         const queue = await settings("staffReports");
         if (version !== current) return;
         get(lists[3]).replaceChildren(...queue.reports.map(report =>
-          item(reportTypes[report.type] + " · " + report.evidence + " · " + report.details, [
+          item([reportTypes[report.type], "「" + report.evidence + "」", reasonName[report.reason], report.details].filter(Boolean).join(" · "), [
             ["刪除違規內容", () => window.confirm("刪除這則被檢舉的內容？暱稱與房名會改成中性名稱，訊息會顯示「訊息已移除」。") && settings("takedown", { reportId: report.id })],
             ["標為已處理", () => settings("review", { reportId: report.id, status: "reviewed" })],
             ["不採納", () => settings("review", { reportId: report.id, status: "dismissed" })],

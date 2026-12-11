@@ -100,6 +100,7 @@ body[data-page="rooms"][data-section-view="roster"] .room-interaction-grid {
 }
 
 .room-member-tools { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-block: 4px 20px; }
+.room-member-tools [hidden] { display: none !important; }
 body[data-page="rooms"][data-section-view="roster"] .room-member-tools .w-btn {
   width: auto;
   min-height: 44px;
