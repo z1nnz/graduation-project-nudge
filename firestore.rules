@@ -1029,6 +1029,11 @@ service cloud.firestore {
           && request.resource.data.recipientId == familyLink().childId
           && request.resource.data.status == 'sent'
           && request.resource.data.schemaVersion == 1
+          && request.resource.data.title is string
+          && request.resource.data.title.size() >= 1
+          && request.resource.data.title.size() <= 40
+          && request.resource.data.message is string
+          && request.resource.data.message.size() <= 300
           && request.resource.data.keys().hasOnly([
             'schemaVersion', 'senderId', 'recipientId', 'title', 'message',
             'status', 'createdAt'

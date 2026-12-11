@@ -7354,6 +7354,7 @@ function generateWebGroupId() {
 async function createCanonicalWebGroup(userId, name) {
   const normalizedName = String(name || "").trim();
   if (!normalizedName) throw new Error("團體名稱不可空白");
+  if (normalizedName.length > 40) throw new Error("團體名稱最多 40 字");
   const groupId = generateWebGroupId();
   const batch = db.batch();
   const now = new Date().toISOString();
@@ -7644,7 +7645,7 @@ function showWebGroupBindingCard(atTop) {
         <p>建立新團體，你就是團主；或輸入朋友給你的團體 ID 加入。</p>
         <div class="web-binding-form" style="margin-bottom: 24px; border-bottom: 1px dashed rgba(255,255,255,0.1); padding-bottom: 24px;">
           <label for="webGroupNameInput">團體名稱</label>
-          <input type="text" id="webGroupNameInput" class="web-binding-input" placeholder="例如：週三讀書會">
+          <input type="text" id="webGroupNameInput" class="web-binding-input" maxlength="40" placeholder="例如：週三讀書會">
           <button id="webGroupCreateBtn" class="role-gatekeeper-btn" style="width: 100%;">建立團體</button>
         </div>
         <div class="web-binding-form">

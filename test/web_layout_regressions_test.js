@@ -490,3 +490,11 @@ test("calendar cards, notices and status messages use the dark ink on parchment"
   assert.match(css, /\.guild-calendar \.guild-calendar-card p,\s*\.guild-calendar \.guild-calendar-card time,\s*\.guild-calendar \.guild-calendar-notices,\s*\.guild-calendar \[data-guild-status\] \{ color: var\(--w-ink-dark\); \}/);
   assert.doesNotMatch(css, /color: var\(--w-ink\);/);
 });
+
+test("group names stop at 40 characters before anything is sent", () => {
+  const app = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/assets/app.js"), "utf8");
+  const page = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/groups-link.html"), "utf8");
+  assert.match(app, /if \(!normalizedName\) throw new Error\("團體名稱不可空白"\);\s*if \(normalizedName\.length > 40\) throw new Error\("團體名稱最多 40 字"\);/);
+  assert.match(app, /<input type="text" id="webGroupNameInput" class="web-binding-input" maxlength="40"/);
+  assert.match(page, /<input type="text" id="webGroupNameInput" maxlength="40"/);
+});
