@@ -403,6 +403,15 @@ async function run() {
     "A guardian must not receive a revoked weekly report",
   );
 
+  for (const [label, title, message] of [["over-long message", "今天也辛苦了", "加".repeat(301)], ["empty title", "", "慢慢來"], ["over-long title", "題".repeat(41), "慢慢來"]]) {
+    response = await createDoc(
+      `family_links/${requestId}/encouragements/card-bad-${label.replace(/\W/g, "")}`,
+      { schemaVersion: 1, senderId: guardian.localId, recipientId: child.localId, title, message, status: "sent", createdAt: now },
+      guardian.idToken,
+    );
+    assert.equal(response.status, 403, `An encouragement with an ${label} is refused`);
+  }
+
   const cardId = "card-1";
   response = await createDoc(
     `family_links/${requestId}/encouragements/${cardId}`,

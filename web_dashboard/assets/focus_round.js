@@ -11,6 +11,7 @@
   const join = panel.querySelector("[data-focus-round-join]");
   let current = null;
   let clock = null;
+  const storage = () => { try { return window.localStorage; } catch (error) { return null; } };
 
   async function calibrate(getServerTime) {
     const start = performance.now();
@@ -87,6 +88,7 @@
     const startAt = state.round.startAt.toMillis();
     await state.startOwnActivity();
     state.joinedAt = startAt;
+    core.rememberJoin(storage(), state.roomId, state.userId, startAt);
   }));
 
   function stop() {
@@ -103,6 +105,7 @@
     stop();
     const state = current = {
       ...options, ready: false, phase: "idle",
+      joinedAt: core.recallJoin(storage(), options.roomId, options.userId),
       ref: options.db.collection("rooms").doc(options.roomId).collection("focus_rounds").doc("current"),
     };
     panel.hidden = false;

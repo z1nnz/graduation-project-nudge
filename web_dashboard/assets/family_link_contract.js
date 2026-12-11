@@ -53,12 +53,16 @@
     message,
     now = new Date().toISOString(),
   }) {
+    const cleanTitle = String(title || "").trim();
+    const cleanMessage = String(message || "").trim();
+    if (!cleanTitle || cleanTitle.length > 40) throw new Error("請選擇卡片類型");
+    if (cleanMessage.length > 300) throw new Error("鼓勵的話最多 300 字");
     return {
       schemaVersion: 1,
       senderId: guardianId,
       recipientId: childId,
-      title: String(title || "").trim(),
-      message: String(message || "").trim(),
+      title: cleanTitle,
+      message: cleanMessage,
       status: "sent",
       createdAt: now,
     };

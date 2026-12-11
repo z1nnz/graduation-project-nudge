@@ -175,6 +175,7 @@ class _GuardianParentPageState extends State<GuardianParentPage> {
                           controller: _messageCtrl,
                           enabled: canInteract,
                           maxLines: 2,
+                          maxLength: 300,
                           decoration: const InputDecoration(
                             labelText: '鼓勵悄悄話（選填）',
                             hintText: '例如：我有看到你的努力，照自己的節奏就好。',

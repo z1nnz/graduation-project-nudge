@@ -10,6 +10,8 @@
   let selected = null;
   let session = null;
   let problem = "";
+  // Leaves that failed (usually offline); retried when the network is back.
+  const unreleased = new Map();
 
   function render() {
     panel.hidden = !selected;
@@ -52,6 +54,16 @@
   }
 
   async function reserve(state) {
+    // First take back our own seat if this page already left it or its heartbeat stopped.
+    await state.db.runTransaction(async transaction => {
+      const own = await transaction.get(participantRef(state));
+      const leftJoins = [...unreleased.values()].filter(item => item.room.id === state.room.id).map(item => item.joinedAt);
+      if (!own.exists || !core.ownSeatReclaimable(own.data(), leftJoins, Date.now())) return;
+      const capacity = await transaction.get(capacityRef(state));
+      transaction.set(capacityRef(state), { uids: (capacity.data()?.uids || []).filter(uid => uid !== state.uid) });
+      transaction.delete(participantRef(state));
+    });
+    for (const [key, item] of unreleased) if (item.room.id === state.room.id) unreleased.delete(key);
     await state.db.runTransaction(async transaction => {
       const capacity = await transaction.get(capacityRef(state));
       const own = await transaction.get(participantRef(state));
@@ -75,10 +87,17 @@
         transaction.set(capacityRef(state), { uids: uids.filter(uid => uid !== state.uid) });
         transaction.delete(participantRef(state));
       });
+      unreleased.delete(state.room.id + "|" + state.joinedAt);
     } catch (error) {
+      unreleased.set(state.room.id + "|" + state.joinedAt, state);
       console.warn("Voice presence cleanup deferred:", error.code);
     }
   }
+
+  function retryReleases() {
+    for (const state of [...unreleased.values()]) void release(state);
+  }
+  window.addEventListener("online", retryReleases);
 
   function releaseOnPageHide(state) {
     if (!state.deletionToken) return;

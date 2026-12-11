@@ -264,6 +264,18 @@ export function createSocialSafetyHandler(db, clock = () => new Date()) {
         }
         updates.forEach(apply => apply());
         tx.update(ref, { status: "removed" });
+        // Tell the author what was removed (never who reported it).
+        if (report.senderId) {
+          const what = { roomMessage: "一則自律房訊息", roomName: "自律房名稱", nickname: "暱稱", clubPost: "一則社團貼文",
+            guestbook: "一則小屋留言", groupName: "團體名稱" }[type] || "一則內容";
+          const letter = db.collection("user_notifications").doc();
+          tx.create(letter, {
+            schemaVersion: 1, notificationId: letter.id, recipientUserId: report.senderId,
+            category: "safety", kind: "safety_takedown", sourceType: "safety_report",
+            title: "你的內容已被移除", body: `你的${what}違反社群規範，已由管理員移除。請留意用詞，一起維護友善的小鎮。`,
+            route: null, status: "unread", createdAt: now, updatedAt: now,
+          });
+        }
         tx.create(audit.doc(), { schemaVersion: 1, actorUserId: uid, actorPrincipalId: uid, action: "safety.report.takedown",
           targetId: path, safetyTargetId: report.senderId || null, result: { status: "removed", type }, createdAt: now });
         return {};

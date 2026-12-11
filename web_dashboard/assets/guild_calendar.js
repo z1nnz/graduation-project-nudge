@@ -38,8 +38,10 @@
     const title = document.createElement("h3");
     title.textContent = event.title;
     const schedule = document.createElement("p");
+    const overnight = api.eventDays(event).length > 1;
     schedule.textContent = kindName[event.kind] + " · " + date.format(new Date(event.startsAt)) +
-      " " + time.format(new Date(event.startsAt)) + "–" + time.format(new Date(event.endsAt));
+      " " + time.format(new Date(event.startsAt)) + "–" +
+      (overnight ? date.format(new Date(event.endsAt)) + " " : "") + time.format(new Date(event.endsAt));
     const tools = document.createElement("div");
     tools.className = "guild-calendar-tools";
     if (event.endsAt > model.now) {
@@ -66,7 +68,7 @@
     root.hidden = false;
     const days = api.days(anchor, view);
     const keys = new Set(days.map(api.key));
-    const visible = model.events.filter(event => keys.has(api.key(new Date(event.startsAt))));
+    const visible = model.events.filter(event => api.eventDays(event).some(day => keys.has(day)));
     const selected = visible.find(event => event.id === selectedId);
     get("[data-guild-range]").textContent = view === "week" ?
       date.format(days[0]) + " 至 " + date.format(days[6]) :
@@ -80,8 +82,9 @@
       stamp.dateTime = api.key(day);
       stamp.textContent = String(day.getDate());
       cell.append(stamp);
-      for (const event of visible.filter(item => api.key(new Date(item.startsAt)) === stamp.dateTime)) {
-        cell.append(button(event.title, () => {
+      for (const event of visible.filter(item => api.eventDays(item).includes(stamp.dateTime))) {
+        const continued = api.eventDays(event)[0] !== stamp.dateTime;
+        cell.append(button(continued ? event.title + "（續）" : event.title, () => {
           selectedId = event.id;
           render();
           details.focus();

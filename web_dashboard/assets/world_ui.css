@@ -1,6 +1,6 @@
 /* Nudge world UI: the pixel look shared by the App cabin and every Web page.
  *
- * Load on a page:  <link rel="stylesheet" href="assets/world_ui.css?v=11">
+ * Load on a page:  <link rel="stylesheet" href="assets/world_ui.css?v=12">
  * and give <body class="w-page">. See world-ui-kit.html for every component.
  * Colours and fonts come only from the tokens below; do not hard-code new
  * ones in page CSS. The old starry background is not used any more.
@@ -785,3 +785,8 @@ body[data-living-room="guardian-report"] .metric-grid{grid-template-columns:repe
 [data-request-action]{min-height:44px;padding:8px 18px;border:2px solid #7a4a26;border-radius:10px;background:#fff8e8;color:#3b2417;font-family:inherit;font-size:15px;font-weight:700;white-space:nowrap;cursor:pointer}
 [data-request-action^="approve"]{border-color:#1f6b45;background:#2f7d52;color:#fff}
 [data-request-action^="decline"]{border-color:#a3352c;color:#8f2a22}
+
+/* iPhone Safari zooms into typing boxes under 16px; keep them at 16px or more on phones. */
+@media (max-width: 760px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { font-size: max(16px, 1em); }
+}

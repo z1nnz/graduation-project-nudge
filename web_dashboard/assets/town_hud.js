@@ -10,7 +10,8 @@
   const prefKey = 'nudge_town_preferences_v1';
   let preferences = {};
   try { preferences = JSON.parse(store.get(prefKey) || '{}') || {}; } catch { preferences = {}; }
-  const mediaReduced = root.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false;
+  const motionQuery = root.matchMedia?.('(prefers-reduced-motion: reduce)');
+  let mediaReduced = motionQuery?.matches || false;
   const reduced = () => mediaReduced || preferences.reducedMotion === true;
   const save = () => store.set(prefKey, JSON.stringify(preferences));
   const state = { uid: null, buildings: [], previous: new Map(), previousLevel: null, unreadUnsub: null,
@@ -107,6 +108,8 @@
     doc.body.classList.toggle('town-reduced-motion', reduced());
     doc.dispatchEvent(new CustomEvent('nudge-town-preference', { detail: { reducedMotion: reduced() } }));
   }
+  // The system setting can change while the town is open; follow it.
+  motionQuery?.addEventListener?.('change', event => { mediaReduced = event.matches; applyPrefs(); });
 
   function toggleSettings(open = el('townSettings').hidden) {
     if (open) state.settingsReturn = doc.activeElement;

@@ -240,3 +240,31 @@ test("one account can file at most 20 reports a day", {
       { code: "resource-exhausted" });
   } finally { await deleteApp(app); }
 });
+
+test("the author is told by letter when staff remove their content", {
+  skip: !process.env.FIRESTORE_EMULATOR_HOST,
+}, async () => {
+  const suffix = randomUUID();
+  const app = initializeApp({ projectId: "nudge-discipline-app" }, suffix);
+  try {
+    const db = getFirestore(app);
+    const call = createSocialSafetyHandler(db);
+    const [reporter, offender, staff] = ["reporter", "offender", "staff"].map(role => role + suffix);
+    const invoke = (uid, action, data = {}) => call({ auth: { uid }, data: { ...data, action } });
+    const batch = db.batch();
+    batch.set(db.collection("users").doc(staff), { staffRole: "admin" });
+    batch.set(db.collection("users").doc(offender), { nickname: "壞名字" });
+    batch.set(db.collection("public_profiles").doc(offender), { nickname: "壞名字" });
+    await batch.commit();
+    await invoke(reporter, "report", { type: "nickname", targetId: offender, reason: "harassment" });
+    const reports = await db.collection("safety_reports").where("targetId", "==", offender).get();
+    await invoke(staff, "takedown", { reportId: reports.docs[0].ref.path });
+    const letters = await db.collection("user_notifications").where("recipientUserId", "==", offender).get();
+    assert.equal(letters.size, 1);
+    const letter = letters.docs[0].data();
+    assert.equal(letter.kind, "safety_takedown");
+    assert.equal(letter.status, "unread");
+    assert.match(letter.body, /暱稱/);
+    assert.equal(JSON.stringify(letter).includes(reporter), false, "the reporter stays anonymous");
+  } finally { await deleteApp(app); }
+});

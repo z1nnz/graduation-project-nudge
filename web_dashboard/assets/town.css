@@ -100,7 +100,9 @@ body { overflow: hidden; font-size: calc(16px * var(--town-text-scale, 1)); }
 .town-minimap p { margin: 5px 0 0; text-align: center; font-size: 11px; }
 .town-settings { position: absolute; z-index: 22; top: 80px; right: max(14px, env(safe-area-inset-right));
   width: min(320px, calc(100vw - 28px)); padding: 14px; border: 2px solid var(--town-gold);
-  border-radius: 16px; background: rgba(32,18,12,.97); box-shadow: 0 12px 24px #100b19aa; }
+  border-radius: 16px; background: rgba(32,18,12,.97); box-shadow: 0 12px 24px #100b19aa;
+  max-height: calc(100dvh - 80px - 14px - env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; }
+@media (max-height: 420px) { .town-settings { top: max(8px, env(safe-area-inset-top)); max-height: calc(100dvh - 16px); } }
 .town-settings h2 { margin: 0; font-size: 18px; }
 .town-settings label { display: flex; align-items: center; justify-content: space-between; gap: 12px;
   min-height: 48px; border-top: 1px solid var(--town-border); }

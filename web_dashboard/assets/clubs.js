@@ -29,6 +29,9 @@
     return element;
   }
   function choose(club) {
+    // A club clicked while another is still loading opens right after it, never half-way.
+    if (busy) { state.pending = club; return; }
+    state.pending = null;
     state.selected = club;
     resetReply();
     return run(async () => { await read(); get("clubName").focus(); });
@@ -76,6 +79,7 @@
     if (!club) return;
     const model = await ask("view");
     if (account !== state.uid || state.selected?.id !== club.id) return;
+    state.shown = club.id;
     detail.hidden = false;
     get("clubName").textContent = club.name;
     get("clubIntroduction").textContent = club.introduction;
@@ -153,6 +157,7 @@
     } finally {
       busy = false;
       postSubmit.disabled = !state.uid || get("clubInterior").hidden;
+      if (state.pending && account === state.uid) void choose(state.pending);
     }
   }
   const change = (action, payload) => run(async () => { await ask(action, payload); await read(); });
@@ -177,7 +182,7 @@
         await functions.httpsCallable("manageSocialSafety")({ action:"report", type:"clubPost",
           targetId:item.target, reason:moderation.elements.reason.value, details:moderation.elements.details.value });
       } else if (item.action === "leave") await ask("leave", {clubId:item.clubId});
-      else if (item.action === "close") { await ask("close", {clubId:item.clubId}); state.selected = null; get("clubInterior").hidden = true; await load(); return; }
+      else if (item.action === "close") { await ask("close", {clubId:item.clubId}); state.selected = state.shown = null; get("clubInterior").hidden = true; await load(); return; }
       else await ask("moderate", { clubId:item.clubId, operation:item.action, targetId:item.target,
         minutes:Number(moderation.elements.minutes.value),reason:moderation.elements.details.value });
       await read();
@@ -206,7 +211,8 @@
   });
   form.addEventListener("submit", async event => {
     event.preventDefault();
-    if (await change("post",{body:form.elements.body.value,sticker:form.elements.sticker.value,replyTo:state.reply})) {
+    if (!state.shown || state.shown !== state.selected?.id) return;
+    if (await change("post",{clubId:state.shown,body:form.elements.body.value,sticker:form.elements.sticker.value,replyTo:state.reply})) {
       form.reset(); resetReply();
     }
   });
@@ -216,7 +222,7 @@
       const next = user?.uid;
       if (next && next === state.uid) return;
       state.uid = next;
-      state.selected = null;
+      state.selected = state.shown = state.pending = null;
       resetReply();
       detail.hidden = get("clubReview").hidden = true;
       if (dialog.open) dialog.close();

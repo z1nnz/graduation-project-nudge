@@ -181,7 +181,7 @@ test("a club owner can close the club or withdraw a pending application", () => 
   const js = readAsset("clubs.js");
   assert.match(js, /get\("clubLeave"\)\.textContent = model\.manager \? "關閉社團" : "離開社團";/);
   assert.match(js, /openDialog\(event\.currentTarget, state\.manager \? "close" : "leave"\)/);
-  assert.match(js, /else if \(item\.action === "close"\) \{ await ask\("close", \{clubId:item\.clubId\}\); state\.selected = null; get\("clubInterior"\)\.hidden = true; await load\(\); return; \}/);
+  assert.match(js, /else if \(item\.action === "close"\) \{ await ask\("close", \{clubId:item\.clubId\}\); state\.selected = state\.shown = null; get\("clubInterior"\)\.hidden = true; await load\(\); return; \}/);
   assert.match(js, /button\("撤回申請", \(\) => run\(async \(\) => \{ await ask\("close", \{ clubId:item\.id \}\); await load\(\); \}\)\)/);
   assert.match(js, /closed:"已關閉"/);
 });
@@ -440,4 +440,105 @@ test("the installed app shows its own offline page, network first, nothing else 
   assert.match(sw, /cache\.add\(OFFLINE_PAGE\)\)\.catch\(\(\) => \{\}\)/);
   assert.ok(fs.existsSync(path.resolve(__dirname, "../web_dashboard/offline.html")));
   assert.match(readAsset("app.js"), /navigator\.serviceWorker\.register\("\.\/web_push_sw\.js"\)/);
+});
+
+test("images uploaded for a product are removed again when publishing fails", () => {
+  const html = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/admin_dashboard.html"), "utf8");
+  assert.match(html, /catalogUploadsThisAttempt\.push\(snapshot\.ref\);/);
+  assert.match(html, /\} catch \(error\) \{\s*await discardCatalogUploads\(\);\s*alert\('上架失敗：'/);
+  const rules = fs.readFileSync(path.resolve(__dirname, "../storage.rules"), "utf8");
+  assert.match(rules, /match \/catalog\/\{allPaths=\*\*\} \{[\s\S]*?allow delete: if isStaff\(\);/);
+});
+
+test("the focus page says up front that an offline start earns no reward, and shows whether it did", () => {
+  const html = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/personal-focus.html"), "utf8");
+  assert.match(html, /if \(!navigator\.onLine && !isResume\) \{\s*status\.textContent = '目前離線：這一輪會記錄下來，但要連線時開始的專注才會發獎勵。';/);
+  assert.match(html, /const rewarded = snapshot\.docs\.some\(doc => doc\.data\(\)\.rewardIssued === true\);/);
+  assert.match(html, /rewarded \? '✓ 這次專注已記錄，獎勵已發放。' : '✓ 這次專注已記錄。這一輪沒有獎勵（離線開始或今日獎勵已滿）。'/);
+});
+
+test("two tabs cannot send the same family or group invite twice, and a second family link is refused", () => {
+  const app = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/assets/app.js"), "utf8");
+  assert.match(app, /function withInviteLock\(key, work\) \{[\s\S]*?navigator\.locks\.request\(key, work\)/);
+  assert.match(app, /return withInviteLock\(`nudge-family-invite:\$\{activeUserId\}:\$\{receiverId\}`, \(\) => db\.collection\("guardian_requests"\)/);
+  assert.match(app, /await withInviteLock\(`nudge-group-invite:\$\{groupId\}:\$\{receiverId\}`, async \(\) => \{/);
+  assert.match(app, /function approveWebGuardianRequest\(requestId\) \{[\s\S]*?alreadyLinked[\s\S]*?status: "declined"[\s\S]*?你們已經有有效的家庭連結/);
+});
+
+test("a room message that lands late only clears the text it sent, not what was typed since", () => {
+  const app = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/assets/app.js"), "utf8");
+  assert.match(app, /const sent = input\?\.value \|\| "";\s*sendWebRoomMessageOnce\(sent, "text", \(\) => \{\s*if \(input && input\.value === sent\) input\.value = "";\s*else if \(input && input\.value\.startsWith\(sent\)\) input\.value = input\.value\.slice\(sent\.length\)\.trimStart\(\);/);
+});
+
+test("the child's weekly report chart has its own canvas the parent's own data never draws on", () => {
+  const html = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/guardian-report.html"), "utf8");
+  const app = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/assets/app.js"), "utf8");
+  assert.match(html, /<canvas id="childTrendChart" aria-label="孩子同意分享的每日自律分數"><\/canvas>/);
+  assert.doesNotMatch(html, /id="sleepChart"/);
+  assert.match(app, /const chart = document\.querySelector\("#childTrendChart"\);/);
+});
+
+test("group and family forms keep what was typed when the scene redraws, and send what was typed", () => {
+  const js = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/assets/family_group_scenes.js"), "utf8");
+  assert.match(js, /const title = \$\("\[data-group-schedule-title\]"\)\.value, meta = \$\("\[data-group-schedule-meta\]"\)\.value;\s*run\(async \(\) => \{ await proposeSchedule\(title, meta\);/);
+  assert.match(js, /function keepDrafts\(host, draw\) \{/);
+  assert.match(js, /keepDrafts\(host, \(\) => \{\s*host\.innerHTML = denied/);
+});
+
+test("calendar cards, notices and status messages use the dark ink on parchment", () => {
+  const css = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/assets/guild_calendar.css"), "utf8");
+  assert.match(css, /\.guild-calendar \.guild-calendar-card p,\s*\.guild-calendar \.guild-calendar-card time,\s*\.guild-calendar \.guild-calendar-notices,\s*\.guild-calendar \[data-guild-status\] \{ color: var\(--w-ink-dark\); \}/);
+  assert.doesNotMatch(css, /color: var\(--w-ink\);/);
+});
+
+test("group names stop at 40 characters before anything is sent", () => {
+  const app = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/assets/app.js"), "utf8");
+  const page = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/groups-link.html"), "utf8");
+  assert.match(app, /if \(!normalizedName\) throw new Error\("團體名稱不可空白"\);\s*if \(normalizedName\.length > 40\) throw new Error\("團體名稱最多 40 字"\);/);
+  assert.match(app, /<input type="text" id="webGroupNameInput" class="web-binding-input" maxlength="40"/);
+  assert.match(page, /<input type="text" id="webGroupNameInput" maxlength="40"/);
+});
+
+test("Tab and Shift+Tab stay inside an open town building panel", () => {
+  const js = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/assets/town.js"), "utf8");
+  assert.match(js, /if \(state\.panel\) \{\s*if \(key === 'escape'\) \{ event\.preventDefault\(\); closePanel\(\); \}\s*else if \(key === 'tab'\) trapPanelFocus\(event\);\s*return;\s*\}/);
+  assert.match(js, /function trapPanelFocus\(event\) \{[\s\S]*?event\.shiftKey[\s\S]*?last\.focus\(\{ preventScroll: true \}\)[\s\S]*?first\.focus\(\{ preventScroll: true \}\)/);
+});
+
+test("turning on the system reduce-motion setting while the town is open updates the town", () => {
+  const js = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/assets/town_hud.js"), "utf8");
+  assert.match(js, /const motionQuery = root\.matchMedia\?\.\('\(prefers-reduced-motion: reduce\)'\);\s*let mediaReduced = motionQuery\?\.matches \|\| false;/);
+  assert.match(js, /motionQuery\?\.addEventListener\?\.\('change', event => \{ mediaReduced = event\.matches; applyPrefs\(\); \}\);/);
+});
+
+test("town settings fit and scroll on short landscape screens", () => {
+  const css = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/assets/town.css"), "utf8");
+  assert.match(css, /\.town-settings \{[^}]*max-height: calc\(100dvh - 80px - 14px - env\(safe-area-inset-bottom\)\); overflow-y: auto; overscroll-behavior: contain;/);
+  assert.match(css, /@media \(max-height: 420px\) \{ \.town-settings \{ top: max\(8px, env\(safe-area-inset-top\)\); max-height: calc\(100dvh - 16px\); \} \}/);
+});
+
+test("the home page 3D town waits for an idle moment and stays a picture on data saver or slow networks", () => {
+  const js = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/assets/landing_town.js"), "utf8");
+  assert.match(js, /function lightweight\(\) \{\s*const connection = navigator\.connection;\s*return connection\?\.saveData === true \|\| \/\(\^\|-\)\[23\]g\$\/\.test\(connection\?\.effectiveType \|\| ''\);\s*\}/);
+  assert.match(js, /function startWhenIdle\(\) \{\s*if \(lightweight\(\)\) return;/);
+  assert.match(js, /if \(inView\) startWhenIdle\(\);\s*else world\?\.pause\(\);/);
+});
+
+test("the postcard reuses the WebP town map the town already loaded", () => {
+  const js = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/assets/town_crowd.js"), "utf8");
+  assert.match(js, /root\.NudgeTownImage\.load\(state\.map, 'assets\/town\/town_map\.jpg', draw\)/);
+  assert.doesNotMatch(js, /src: 'assets\/town\/town_map\.jpg'/);
+});
+
+test("the town map does not start family, group, privacy-request or notification-setting listeners", () => {
+  const app = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/assets/app.js"), "utf8");
+  assert.match(app, /const townMap = document\.body\.dataset\.page === "town";\s*if \(!townMap\) \{\s*listenToWebRelationshipMemberships\(userId\);\s*listenToFamilyLink\(userId\);\s*\}\s*listenToWebDisciplineIdentity\(userId\);/);
+  assert.match(app, /listenToWebPrivacyConsent\(loggedInUid\);\s*if \(document\.body\.dataset\.page !== "town"\) \{\s*listenToWebPrivacyDataRequests\(loggedInUid\);\s*listenToWebNotificationPreferences\(loggedInUid\);\s*\}/);
+});
+
+test("on phones, typing boxes are at least 16px so iPhone Safari does not zoom in", () => {
+  for (const file of ["world_ui.css", "styles.css"]) {
+    const css = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/assets/" + file), "utf8");
+    assert.match(css, /@media \(max-width: 760px\) \{\s*input:not\(\[type="checkbox"\]\):not\(\[type="radio"\]\):not\(\[type="range"\]\), select, textarea \{ font-size: max\(16px, 1em\); \}\s*\}/, file);
+  }
 });

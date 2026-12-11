@@ -83,3 +83,11 @@ test("bond growth rewards two-way interaction", () => {
   assert.equal(FamilyBondPolicy.levelForXp(12), 2);
   assert.equal(FamilyBondPolicy.levelForXp(30), 3);
 });
+
+test("encouragement cards keep to 40-character titles and 300-character messages", () => {
+  const base = { guardianId: "g", childId: "c", now: "2026-07-27T12:00:00.000Z" };
+  assert.throws(() => buildEncouragementPayload({ ...base, title: "", message: "嗨" }), /卡片類型/);
+  assert.throws(() => buildEncouragementPayload({ ...base, title: "題".repeat(41), message: "嗨" }), /卡片類型/);
+  assert.throws(() => buildEncouragementPayload({ ...base, title: "加油", message: "字".repeat(301) }), /300 字/);
+  assert.equal(buildEncouragementPayload({ ...base, title: "加油", message: "  " }).message, "");
+});

@@ -32,14 +32,26 @@ function prepareWorld() {
   return starting;
 }
 
+// The 3D town (about 750 KB) starts once the page is idle. With data saver or a slow
+// network the picture stays until the visitor chooses to explore.
+function lightweight() {
+  const connection = navigator.connection;
+  return connection?.saveData === true || /(^|-)[23]g$/.test(connection?.effectiveType || '');
+}
+function startWhenIdle() {
+  if (lightweight()) return;
+  const later = window.requestIdleCallback || (work => setTimeout(work, 1200));
+  later(() => { if (inView) prepareWorld(); }, { timeout: 2500 });
+}
+
 new IntersectionObserver(([entry]) => {
   inView = entry.isIntersecting;
-  if (inView) prepareWorld();
+  if (inView) startWhenIdle();
   else world?.pause();
 }, { rootMargin: '160px' }).observe(hero);
 
 desktop.addEventListener('change', () => {
-  if (desktop.matches && inView) prepareWorld();
+  if (desktop.matches && inView) startWhenIdle();
   else if (!desktop.matches) world?.hide();
 });
 explore.addEventListener('click', async event => {

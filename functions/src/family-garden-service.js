@@ -128,7 +128,8 @@ export function createFamilyGardenHandler(db, clock = () => new Date()) {
           throw new HttpsError("permission-denied", "That letter is unavailable.");
         }
         if (letter.status !== "pending") throw new HttpsError("failed-precondition", "This letter was already sent.");
-        tx.update(ref, { status: "cancelled", cancelledAt: now.toISOString() });
+        tx.update(ref, { status: "cancelled", cancelledAt: now.toISOString(),
+          dueAt: FieldValue.delete(), goalPath: FieldValue.delete() });
         return {};
       }
       if (data.action === "schedule" && uid === link.guardianId) {
@@ -164,7 +165,11 @@ async function deliverLetter(db, ref, clock) {
   return db.runTransaction(async tx => {
     const doc = await tx.get(ref);
     const letter = doc.data();
-    if (letter?.status !== "pending") return;
+    if (letter?.status !== "pending") {
+      // Older cancelled letters kept their due date and clogged the queue; clear it.
+      if (letter && (letter.dueAt || letter.goalPath)) tx.update(ref, { dueAt: FieldValue.delete(), goalPath: FieldValue.delete() });
+      return;
+    }
     const link = db.collection("family_links").doc(letter.linkId);
     const [relationship, preference, guardianFence, childFence] = await tx.getAll(
       link, db.collection("family_letter_preferences").doc(letter.linkId),

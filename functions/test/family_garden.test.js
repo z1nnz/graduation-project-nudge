@@ -3,7 +3,7 @@ import test from "node:test";
 import { randomUUID } from "node:crypto";
 import { deleteApp, initializeApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
-import { familyReviewDate, gardenStages, createFamilyGardenHandler } from "../src/family-garden-service.js";
+import { familyReviewDate, gardenStages, createFamilyGardenHandler, createDueFamilyLettersHandler } from "../src/family-garden-service.js";
 
 test("the weekly review switches at 18:00 Taiwan time on Sunday", () => {
   assert.equal(familyReviewDate(new Date("2026-11-22T09:59:59Z")), "2026-11-15");
@@ -56,5 +56,33 @@ test("a parent sees their scheduled letters and can cancel one before it is sent
     assert.deepEqual((await invoke(parent, "view")).scheduled, []);
     const stored = await db.collection("family_scheduled_letters").doc(view.scheduled[0].id).get();
     assert.equal(stored.data().status, "cancelled");
+  } finally { await deleteApp(app); }
+});
+
+test("cancelled letters never hold up letters that are due later", {
+  skip: !process.env.FIRESTORE_EMULATOR_HOST,
+}, async () => {
+  const suffix = randomUUID();
+  const app = initializeApp({ projectId: "nudge-discipline-app" }, suffix);
+  const now = new Date("2026-12-01T00:00:00Z");
+  try {
+    const db = getFirestore(app);
+    const call = createFamilyGardenHandler(db, () => now);
+    const [parent, child] = ["p-" + suffix, "c-" + suffix];
+    const linkId = "fam-" + suffix;
+    await db.collection("family_links").doc(linkId).set({ status: "active", guardianId: parent, childId: child,
+      participantIds: [parent, child], consentScopes: {} });
+    await call({ auth: { uid: parent }, data: { linkId, action: "schedule", kind: "date", date: "2026-12-03", body: "取消" } });
+    const [letter] = (await call({ auth: { uid: parent }, data: { linkId, action: "view" } })).scheduled;
+    await call({ auth: { uid: parent }, data: { linkId, action: "cancelLetter", letterId: letter.id } });
+    const stored = (await db.collection("family_scheduled_letters").doc(letter.id).get()).data();
+    assert.equal(stored.dueAt, undefined, "a cancelled letter leaves the due queue");
+    // An older cancelled letter still carrying a due date is cleared by the next run.
+    const old = db.collection("family_scheduled_letters").doc("old-" + suffix);
+    await old.set({ linkId, guardianId: parent, childId: child, status: "cancelled", body: "x",
+      dueAt: "2026-11-01T01:00:00.000Z", createdAt: "2026-10-01T00:00:00.000Z" });
+    // A clock just after the old letter, so letters other tests are using are not touched.
+    await createDueFamilyLettersHandler(db, () => new Date("2026-11-01T01:00:30Z"))();
+    assert.equal((await old.get()).data().dueAt, undefined);
   } finally { await deleteApp(app); }
 });

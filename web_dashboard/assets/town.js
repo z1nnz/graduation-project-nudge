@@ -388,6 +388,17 @@
     first.focus({ preventScroll: true });
   }
 
+  // The panel is a modal dialog: keyboard focus cycles inside it.
+  function trapPanelFocus(event) {
+    const items = [...els('townPanel').querySelectorAll('a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+      .filter(item => !item.hidden && item.offsetParent !== null);
+    if (!items.length) return;
+    const first = items[0], last = items[items.length - 1];
+    const inside = els('townPanel').contains(doc.activeElement);
+    if (event.shiftKey && (!inside || doc.activeElement === first)) { event.preventDefault(); last.focus({ preventScroll: true }); }
+    else if (!event.shiftKey && (!inside || doc.activeElement === last)) { event.preventDefault(); first.focus({ preventScroll: true }); }
+  }
+
   function closePanel() {
     if (!state.panel) return;
     state.panel = null;
@@ -516,6 +527,7 @@
     }
     if (state.panel) {
       if (key === 'escape') { event.preventDefault(); closePanel(); }
+      else if (key === 'tab') trapPanelFocus(event);
       return;
     }
     if (key === 'escape' && els('townDirectory').classList.contains('is-open')) {

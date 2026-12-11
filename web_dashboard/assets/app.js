@@ -58,7 +58,7 @@ function loadDisciplineIdentityContract() {
 function loadFamilyLinkContract() {
   return loadWindowModule(
     "NudgeFamilyLinkContract",
-    "assets/family_link_contract.js?v=1",
+    "assets/family_link_contract.js?v=2",
     "家庭連結契約模組載入失敗",
   );
 }
@@ -2430,14 +2430,15 @@ async function markWebRoomMessagesRead() {
   const marker = contract?.nextMarker({
     roomId: activeWebRoom.id,
     userId,
-    newestMessage: activeWebRoomMessages[0],
+    messages: activeWebRoomMessages,
     current: activeWebRoomReadMarker,
   });
   if (!marker) return;
   try {
-    await db.collection("room_read_markers")
-      .doc(contract.markerId(activeWebRoom.id, userId))
-      .set(marker);
+    const ref = db.collection("room_read_markers").doc(contract.markerId(activeWebRoom.id, userId));
+    const { reset, ...data } = marker;
+    if (reset) await ref.delete();
+    await ref.set(data);
   } catch (error) {
     console.warn("Room read marker was not saved:", error);
   }
@@ -3478,9 +3479,14 @@ function bindWebRoomInteractionControls() {
   const input = $("[data-room-message-input]");
   if (sendButton && sendButton.dataset.bound !== "true") {
     sendButton.dataset.bound = "true";
-    const submit = () => sendWebRoomMessageOnce(input?.value || "", "text", () => {
-      if (input) input.value = "";
-    });
+    // Only clear what was sent: anything typed while it was sending stays.
+    const submit = () => {
+      const sent = input?.value || "";
+      sendWebRoomMessageOnce(sent, "text", () => {
+        if (input && input.value === sent) input.value = "";
+        else if (input && input.value.startsWith(sent)) input.value = input.value.slice(sent.length).trimStart();
+      });
+    };
     sendButton.addEventListener("click", submit);
     input?.addEventListener("keydown", event => {
       if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
@@ -4855,7 +4861,7 @@ function renderFamilyReportState() {
         : "孩子尚未開放健康趨勢；可以直接關心感受，不追問原始數據。";
   }
 
-  const chart = document.querySelector("#sleepChart");
+  const chart = document.querySelector("#childTrendChart");
   if (chart && weekly.length > 0) {
     drawLineChart(
       chart,
@@ -5095,8 +5101,10 @@ function startListeningToFirestoreData() {
   localStorage.setItem("nudgeActiveDemoUserId", loggedInUid);
   listenToUser(loggedInUid);
   listenToWebPrivacyConsent(loggedInUid);
-  listenToWebPrivacyDataRequests(loggedInUid);
-  listenToWebNotificationPreferences(loggedInUid);
+  if (document.body.dataset.page !== "town") {
+    listenToWebPrivacyDataRequests(loggedInUid);
+    listenToWebNotificationPreferences(loggedInUid);
+  }
   listenToWebUserNotifications(loggedInUid);
 }
 
@@ -6512,6 +6520,14 @@ function signedInWebUid() {
   return typeof firebase !== "undefined" ? firebase.auth().currentUser?.uid || null : null;
 }
 
+// Tabs of one browser share these locks, so two tabs cannot both pass the duplicate check.
+function withInviteLock(key, work) {
+  if (typeof navigator !== "undefined" && navigator.locks && typeof navigator.locks.request === "function") {
+    return navigator.locks.request(key, work);
+  }
+  return work();
+}
+
 let webGroupInviteSending = false;
 async function sendWebGroupRequest(targetNudgeId, groupId, groupName) {
   const activeUserId = signedInWebUid();
@@ -6539,6 +6555,7 @@ async function sendWebGroupRequest(targetNudgeId, groupId, groupName) {
       return;
     }
     const receiverId = querySnap.docs[0].id;
+    await withInviteLock(`nudge-group-invite:${groupId}:${receiverId}`, async () => {
     // Only a pending invite to this same group counts as a duplicate.
     const outgoingCheck = await db.collection("group_requests")
       .where("senderId", "==", activeUserId)
@@ -6563,6 +6580,7 @@ async function sendWebGroupRequest(targetNudgeId, groupId, groupName) {
     toast(`已成功向 ${targetNudgeIdUpper} 送出邀請！`);
     const input = document.getElementById("webGroupInviteInput");
     if (input) input.value = "";
+    });
   } catch (err) {
     console.error(err);
     toast("發送邀請失敗，請再試一次");
@@ -6796,7 +6814,7 @@ function sendWebGuardianRequest(targetNudgeId) {
         return;
       }
 
-      return db.collection("guardian_requests")
+      return withInviteLock(`nudge-family-invite:${activeUserId}:${receiverId}`, () => db.collection("guardian_requests")
         .where("senderId", "==", activeUserId)
         .where("receiverId", "==", receiverId)
         .where("status", "==", "pending")
@@ -6834,7 +6852,7 @@ function sendWebGuardianRequest(targetNudgeId) {
 
               });
             });
-        });
+        }));
     });
   });
 }
@@ -6852,6 +6870,13 @@ function approveWebGuardianRequest(requestId) {
       throw new Error("只有邀請接收者可以同意連結");
     }
     const now = new Date().toISOString();
+    // A second invite between the same two people must not create a second family link.
+    const alreadyLinked = activeFamilyLinks.some(link =>
+      Array.isArray(link.participantIds) && link.participantIds.includes(request.senderId));
+    if (alreadyLinked) {
+      transaction.update(requestRef, { status: "declined", updatedAt: now });
+      return "alreadyLinked";
+    }
     const link = window.NudgeFamilyLinkContract.buildFamilyLinkPayload({
       senderId: request.senderId,
       senderRole: request.senderRole,
@@ -6883,8 +6908,8 @@ function approveWebGuardianRequest(requestId) {
         membership,
       );
     });
-  }).then(() => {
-    toast("已和家人連結");
+  }).then(result => {
+    toast(result === "alreadyLinked" ? "你們已經有有效的家庭連結，這份重複的邀請已略過" : "已和家人連結");
   }).catch(err => {
     console.error(err);
     toast("同意失敗");
@@ -7331,6 +7356,7 @@ function generateWebGroupId() {
 async function createCanonicalWebGroup(userId, name) {
   const normalizedName = String(name || "").trim();
   if (!normalizedName) throw new Error("團體名稱不可空白");
+  if (normalizedName.length > 40) throw new Error("團體名稱最多 40 字");
   const groupId = generateWebGroupId();
   const batch = db.batch();
   const now = new Date().toISOString();
@@ -7621,7 +7647,7 @@ function showWebGroupBindingCard(atTop) {
         <p>建立新團體，你就是團主；或輸入朋友給你的團體 ID 加入。</p>
         <div class="web-binding-form" style="margin-bottom: 24px; border-bottom: 1px dashed rgba(255,255,255,0.1); padding-bottom: 24px;">
           <label for="webGroupNameInput">團體名稱</label>
-          <input type="text" id="webGroupNameInput" class="web-binding-input" placeholder="例如：週三讀書會">
+          <input type="text" id="webGroupNameInput" class="web-binding-input" maxlength="40" placeholder="例如：週三讀書會">
           <button id="webGroupCreateBtn" class="role-gatekeeper-btn" style="width: 100%;">建立團體</button>
         </div>
         <div class="web-binding-form">
@@ -8484,8 +8510,12 @@ function listenToUser(userId) {
   }
   const authenticatedUid = firebase.auth().currentUser?.uid;
   if (authenticatedUid && authenticatedUid === userId) {
-    listenToWebRelationshipMemberships(userId);
-    listenToFamilyLink(userId);
+    // The town map shows none of the family or group data; those pages start their own.
+    const townMap = document.body.dataset.page === "town";
+    if (!townMap) {
+      listenToWebRelationshipMemberships(userId);
+      listenToFamilyLink(userId);
+    }
     listenToWebDisciplineIdentity(userId);
   }
 

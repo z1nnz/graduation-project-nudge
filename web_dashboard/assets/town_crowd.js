@@ -334,15 +334,21 @@
       link.download = `nudge-postcard-${day}.png`;
       link.click();
     };
-    const map = state.map || (state.map = Object.assign(new root.Image(), { src: 'assets/town/town_map.jpg' }));
+    // Same WebP-first map the town canvas already downloaded, so no second (larger) copy.
+    const fresh = !state.map;
+    const map = state.map || (state.map = new root.Image());
+    let drawn = false;
     const draw = () => {
+      if (drawn) return;
+      drawn = true;
       if (map.naturalWidth) {
         const cx = (person.x * map.naturalWidth), cy = (person.y * map.naturalHeight);
         g.drawImage(map, Math.max(0, cx - 240), Math.max(0, cy - 220), 480, 320, 0, 0, 480, 320);
       } else { g.fillStyle = '#5d7a3e'; g.fillRect(0, 0, 480, 320); }
       finish();
     };
-    if (map.complete) draw(); else map.addEventListener('load', draw, { once: true });
+    if (fresh) root.NudgeTownImage.load(state.map, 'assets/town/town_map.jpg', draw);
+    if (map.complete && map.src) draw(); else map.addEventListener('load', draw, { once: true });
   }
 
   // ---------- the small "say hello" panel in the town ----------

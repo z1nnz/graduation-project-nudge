@@ -105,3 +105,17 @@ test("read markers are exported and deleted with the account", () => {
   assert.match(deletion, /\["room_read_markers", "userId"\]/);
   assert.match(rules, /match \/room_read_markers\/\{markerId\}/);
 });
+
+test("a message stamped by a clock running ahead neither counts nor hides later messages", () => {
+  const now = new Date("2026-11-23T10:10:00.000Z");
+  const withFuture = [{ id: "mf", senderId: "bob", createdAt: "2026-11-24T10:00:00.000Z" }, ...messages];
+  const marker = { lastReadMessageId: "m2", lastReadCreatedAt: "2026-11-23T10:02:00.000Z" };
+  assert.equal(readState.unreadCount(withFuture, marker, "alice", now), 2);
+  const next = readState.nextMarker({ roomId: "r", userId: "alice", messages: withFuture, current: marker, now });
+  assert.equal(next.lastReadMessageId, "m5", "the marker never jumps to a message from the future");
+  const stuck = { lastReadMessageId: "mf", lastReadCreatedAt: "2026-11-24T10:00:00.000Z" };
+  assert.equal(readState.unreadCount(withFuture, stuck, "alice", now), 0);
+  const reset = readState.nextMarker({ roomId: "r", userId: "alice", messages: withFuture, current: stuck, now });
+  assert.equal(reset.lastReadMessageId, "m5");
+  assert.equal(reset.reset, true, "a marker stuck in the future is replaced");
+});
