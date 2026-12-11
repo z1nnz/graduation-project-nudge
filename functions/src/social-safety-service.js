@@ -188,6 +188,47 @@ export function createSocialSafetyHandler(db, clock = () => new Date()) {
           targetId: path, result: { status: input.status }, createdAt: now });
         return {};
       }
+      if (input.action === "takedown") {
+        // Staff remove what was reported: the message, the room name, the nickname, the post or the note.
+        const actor = (await tx.get(users.doc(uid))).data();
+        if (!role(actor)) fail("permission-denied", "Staff role is required.");
+        const path = input.reportId;
+        if (typeof path !== "string" || !/^(?:safety_reports\/[^/]+|rooms\/[^/]+\/messages\/[^/]+\/chat_reports\/[^/]+)$/.test(path)) {
+          fail("invalid-argument", "Invalid report.");
+        }
+        const ref = db.doc(path);
+        const report = (await tx.get(ref)).data();
+        if (!report || report.status !== "pending") fail("failed-precondition", "Report is not pending.");
+        const type = report.targetType || "roomMessage";
+        const neutral = "小鎮居民";
+        const updates = [];
+        if (type === "roomMessage") {
+          const message = path.startsWith("rooms/") ? ref.parent.parent : null;
+          if (message && (await tx.get(message)).exists) {
+            updates.push(() => tx.update(message, { text: "訊息已移除", type: "text", mentionUid: FieldValue.delete(),
+              replyTo: FieldValue.delete(), moderated: true }));
+          }
+        } else if (type === "roomName") {
+          const roomRef = db.collection("rooms").doc(identifier(report.targetId));
+          if ((await tx.get(roomRef)).exists) updates.push(() => tx.update(roomRef, { name: "自律房", updatedAt: now }));
+        } else if (type === "nickname") {
+          const target = identifier(report.targetId);
+          const [profileDoc, userDoc] = await tx.getAll(db.collection("public_profiles").doc(target), users.doc(target));
+          if (profileDoc.exists) updates.push(() => tx.update(profileDoc.ref, { nickname: neutral, updatedAt: now }));
+          if (userDoc.exists) updates.push(() => tx.update(userDoc.ref, { nickname: neutral, displayName: neutral }));
+        } else if (type === "clubPost") {
+          const post = db.collection("club_posts").doc(identifier(report.targetId));
+          if ((await tx.get(post)).exists) updates.push(() => tx.delete(post));
+        } else if (type === "guestbook") {
+          const entry = db.collection("friend_visits").doc(identifier(report.targetId));
+          if ((await tx.get(entry)).exists) updates.push(() => tx.update(entry, { removed: true }));
+        }
+        updates.forEach(apply => apply());
+        tx.update(ref, { status: "removed" });
+        tx.create(audit.doc(), { schemaVersion: 1, actorUserId: uid, actorPrincipalId: uid, action: "safety.report.takedown",
+          targetId: path, safetyTargetId: report.senderId || null, result: { status: "removed", type }, createdAt: now });
+        return {};
+      }
       if (input.action !== "moderate" && input.action !== "members") fail("invalid-argument", "Unknown safety action.");
       const roomScope = input.scope === "room";
       if (!roomScope && input.scope !== "group") fail("invalid-argument", "Unknown moderation scope.");

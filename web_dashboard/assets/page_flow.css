@@ -73,7 +73,7 @@ body :is(.w-main, .workbench-main) :is(
   .visit-friend-card, .mailbox-letter, .room-member-row, .room-event-row,
   .friend-list-item, .qb-chain, .qb-cert-card, .qb-template,
   .saved-list > article
-):not(.store-purse):not(.generated-card):not(.dr-rack, .cabin-toolbar, .cabin-tray, .ss-cabin, .ss-fitting, .arcade-game-bar) {
+):not(.store-purse):not(.generated-card):not(.dr-rack, .cabin-toolbar, .cabin-tray, .ss-cabin, .ss-fitting, .arcade-game-bar, .qbl-slip) {
   background: transparent !important;
   border: 0 !important;
   border-block-end: 1px solid var(--flow-line) !important;

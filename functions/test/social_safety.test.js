@@ -96,3 +96,45 @@ test("Cloud gating, family confirmation, report status and moderation audit", {
     assert.equal((await invoke(guest, "reports")).actions.length, 4);
   } finally { await deleteApp(app); }
 });
+
+test("staff remove reported content: a message, a room name and a nickname", {
+  skip: !process.env.FIRESTORE_EMULATOR_HOST,
+}, async () => {
+  const suffix = randomUUID();
+  const app = initializeApp({ projectId: "nudge-discipline-app" }, suffix);
+  try {
+    const db = getFirestore(app);
+    const call = createSocialSafetyHandler(db);
+    const [reporter, offender, staff] = ["reporter", "offender", "staff"].map(role => role + suffix);
+    const tag = suffix.slice(0, 8);
+    const invoke = (uid, action, data = {}) => call({ auth: { uid }, data: { ...data, action } });
+    const room = db.collection("rooms").doc("takedown-" + suffix);
+    const batch = db.batch();
+    for (const uid of [reporter, offender, staff]) {
+      batch.set(db.collection("users").doc(uid), { displayName: "Resident", nickname: "Resident", ...(uid === staff ? { staffRole: "admin" } : {}) });
+      batch.set(db.collection("public_profiles").doc(uid), { nickname: uid === offender ? "髒話暱稱" + tag : "Resident" });
+    }
+    batch.set(room, { status: "active", ownerId: offender, visibility: "public", name: "歧視房名" + tag, memberIds: [offender, reporter] });
+    for (const uid of [offender, reporter]) batch.set(room.collection("members").doc(uid), { memberId: uid, approvalStatus: "approved" });
+    batch.set(room.collection("messages").doc(offender), { senderId: offender, type: "text", text: "歧視字眼" + tag, createdAt: new Date().toISOString() });
+    await batch.commit();
+
+    await invoke(reporter, "report", { type: "roomMessage", targetId: offender, roomId: room.id, reason: "harassment" });
+    await invoke(reporter, "report", { type: "roomName", targetId: room.id, reason: "harassment" });
+    await invoke(reporter, "report", { type: "nickname", targetId: offender, reason: "harassment" });
+    const queue = (await invoke(staff, "staffReports")).reports;
+    const evidence = { roomMessage: "歧視字眼" + tag, roomName: "歧視房名" + tag, nickname: "髒話暱稱" + tag };
+    const find = type => queue.find(item => item.type === type && item.evidence === evidence[type]);
+    await assert.rejects(invoke(reporter, "takedown", { reportId: find("nickname").id }), { code: "permission-denied" });
+    for (const type of ["roomMessage", "roomName", "nickname"]) await invoke(staff, "takedown", { reportId: find(type).id });
+
+    assert.equal((await room.collection("messages").doc(offender).get()).data().text, "訊息已移除");
+    assert.equal((await room.get()).data().name, "自律房");
+    assert.equal((await db.collection("public_profiles").doc(offender).get()).data().nickname, "小鎮居民");
+    assert.equal((await db.collection("users").doc(offender).get()).data().nickname, "小鎮居民");
+    const mine = (await invoke(reporter, "reports")).reports;
+    assert.equal(mine.length, 3);
+    assert.equal(mine.every(item => item.status === "removed"), true);
+    assert.equal((await db.collection("audit_events").where("actorUserId", "==", staff).where("action", "==", "safety.report.takedown").get()).size, 3);
+  } finally { await deleteApp(app); }
+});
