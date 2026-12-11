@@ -498,3 +498,9 @@ test("group names stop at 40 characters before anything is sent", () => {
   assert.match(app, /<input type="text" id="webGroupNameInput" class="web-binding-input" maxlength="40"/);
   assert.match(page, /<input type="text" id="webGroupNameInput" maxlength="40"/);
 });
+
+test("Tab and Shift+Tab stay inside an open town building panel", () => {
+  const js = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/assets/town.js"), "utf8");
+  assert.match(js, /if \(state\.panel\) \{\s*if \(key === 'escape'\) \{ event\.preventDefault\(\); closePanel\(\); \}\s*else if \(key === 'tab'\) trapPanelFocus\(event\);\s*return;\s*\}/);
+  assert.match(js, /function trapPanelFocus\(event\) \{[\s\S]*?event\.shiftKey[\s\S]*?last\.focus\(\{ preventScroll: true \}\)[\s\S]*?first\.focus\(\{ preventScroll: true \}\)/);
+});
