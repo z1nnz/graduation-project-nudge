@@ -234,3 +234,30 @@ test("each 檢舉審核 row says why it was reported and has no stray separator"
   assert.match(js, /const reasonName = \{ harassment: "騷擾", hate: "仇恨言論", spam: "垃圾訊息", privacy: "涉及隱私", other: "其他" \};/);
   assert.match(js, /item\(\[reportTypes\[report\.type\], "「" \+ report\.evidence \+ "」", reasonName\[report\.reason\], report\.details\]\.filter\(Boolean\)\.join\(" · "\), \[/);
 });
+
+test("the web app sends nobody's health or profile data to the old outside sync server", () => {
+  const js = readAsset("app.js");
+  assert.doesNotMatch(js, /onrender\.com/);
+  assert.doesNotMatch(js, /api\/sync\//);
+  assert.doesNotMatch(js, /syncToFlaskServer/);
+  assert.doesNotMatch(js, /update3DPlanet/);
+});
+
+test("profile, role and group actions use the signed-in account, never the demo id", () => {
+  const js = readAsset("app.js");
+  assert.doesNotMatch(js, /\|\| "an_nudge"/);
+  assert.doesNotMatch(js, /function injectUserSwitcher/);
+  assert.match(js, /function signedInWebUid\(\) \{\s*return typeof firebase !== "undefined" \? firebase\.auth\(\)\.currentUser\?\.uid \|\| null : null;\s*\}/);
+});
+
+test("a link to a room that is gone never opens some other room instead", () => {
+  assert.match(readAsset("app.js"), /\(isRoomIndex \|\| requestedRoomId \? null : rooms\[0\]\);/);
+});
+
+test("in phone landscape every cabin tool wraps into view instead of hiding past the edge", () => {
+  assert.match(readAsset("cabin.css"), /@media \(orientation: landscape\) and \(max-height: 500px\) \{\s*\.cabin-tools \{ flex-wrap: wrap; overflow: visible; \}\s*\}/);
+});
+
+test("in short phone landscape scene people shrink with the art instead of covering it", () => {
+  assert.match(readAsset("scene_room.js"), /const peopleScale = \(\) => Math\.max\(scale, root\.innerHeight < 500 && current === 'wide' \? 0\.6 : 0\.9\);/);
+});

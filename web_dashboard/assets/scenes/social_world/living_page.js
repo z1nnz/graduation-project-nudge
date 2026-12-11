@@ -46,7 +46,7 @@
   function leave(href) {
     if (reduced()) { root.location.href = href; return; }
     doc.body.classList.add('living-leaving');
-    root.setTimeout(() => { root.location.href = href; }, 420);
+    root.setTimeout(() => { root.location.href = href; }, 220);
   }
   function visitSection(id) {
     const selector = sections.get(id);
@@ -80,6 +80,7 @@
     tips: config.tips || [],
     objects: config.objects.map(o => ({
       ...o,
+      goes: Boolean(o.href || o.section),
       onUse: o.href || o.section ? r => {
         const href = navigation?.hrefFor(o.id) || o.href;
         if (href) { leave(href); return; }

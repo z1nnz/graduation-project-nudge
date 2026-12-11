@@ -3701,7 +3701,7 @@ function listenToWebRooms(userId) {
       const requestedRoomId = new URLSearchParams(window.location.search).get("room");
       const selected = rooms.find(room => room.id === activeWebRoom?.id) ||
         rooms.find(room => room.id === requestedRoomId) ||
-        (isRoomIndex ? null : rooms[0]);
+        (isRoomIndex || requestedRoomId ? null : rooms[0]);
       if (!selected) {
         if (requestedRoomId) list.insertAdjacentHTML("afterbegin", '<p class="room-inline-empty" role="status">這間房目前無法開啟。</p>');
         resetWebRoomState();
@@ -5659,27 +5659,6 @@ function getOrCreateSidePanel() {
   return panel;
 }
 
-function injectUserSwitcher(users, activeUserId) {
-  const panel = getOrCreateSidePanel();
-  if (!panel || $(".demo-user-select").length) return;
-
-  const selectHtml = `
-    <div style="margin-top: 10px; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 10px;" class="demo-user-select">
-      <span class="eyebrow">切換自律帳號</span>
-      <select id="demoUserSelect" class="module-select" style="width: 100%; margin-top: 5px; background: #1a1d24; color: #fff; border: 1px solid rgba(255,255,255,0.12); padding: 8px; borderRadius: 8px; font-weight: 600; cursor: pointer;">
-        ${users.map(u => `<option value="${escapeHtml(u.id)}" ${u.id === activeUserId ? 'selected' : ''}>${escapeHtml(u.nickname)} (${escapeHtml(u.username || 'NDG')})</option>`).join('')}
-      </select>
-    </div>
-  `;
-  panel.insertAdjacentHTML('beforeend', selectHtml);
-
-  document.getElementById("demoUserSelect")?.addEventListener("change", (e) => {
-    const nextUserId = e.target.value;
-    localStorage.setItem("nudgeActiveDemoUserId", nextUserId);
-    toast(`已切換自律帳號數據`);
-    setTimeout(() => window.location.reload(), 500);
-  });
-}
 
 const PROFILE_CACHE_KEY = "nudgeProfileDisplayCache";
 const LEGACY_PROFILE_CACHE_KEYS = [
@@ -6475,8 +6454,12 @@ function refreshWebBindingCardUI() {
   }
 }
 
+function signedInWebUid() {
+  return typeof firebase !== "undefined" ? firebase.auth().currentUser?.uid || null : null;
+}
+
 function sendWebGroupRequest(targetNudgeId, groupId, groupName) {
-  const activeUserId = localStorage.getItem("nudgeActiveDemoUserId") || "an_nudge";
+  const activeUserId = signedInWebUid();
   if (!activeUserId || !db) return;
 
   const targetNudgeIdUpper = targetNudgeId.trim().toUpperCase();
@@ -6537,7 +6520,7 @@ function sendWebGroupRequest(targetNudgeId, groupId, groupName) {
 }
 
 function approveWebGroupRequest(requestId, groupId, groupName) {
-  const activeUserId = localStorage.getItem("nudgeActiveDemoUserId") || "an_nudge";
+  const activeUserId = signedInWebUid();
   if (!db || !activeUserId) return;
 
   joinCanonicalWebGroup(activeUserId, groupId, requestId).then(() => {
@@ -8002,7 +7985,7 @@ function showGatekeeperOverlay(icon, title, desc, targetRole) {
   const btn = document.getElementById("roleGatekeeperBtn");
   if (btn) {
     btn.addEventListener("click", () => {
-      const activeUserId = localStorage.getItem("nudgeActiveDemoUserId") || "an_nudge";
+      const activeUserId = signedInWebUid();
       if (activeUserId && typeof db !== "undefined") {
         db.collection("users").doc(activeUserId).update({
           userRole: targetRole,
@@ -8016,63 +7999,6 @@ function showGatekeeperOverlay(icon, title, desc, targetRole) {
       }
     });
   }
-}
-
-// ====================================================
-// 🔧 同步伺服器設定
-// 本機開發：http://127.0.0.1:5001
-// 部署到 Render 後：改成你的 Render URL，例如：
-//   https://nudge-sync-server.onrender.com
-// ====================================================
-const SYNC_SERVER_URL = "https://graduation-project-nudge.onrender.com";
-
-function syncToFlaskServer(data, dailySummaries, tasks) {
-  const latestSummary = dailySummaries[dailySummaries.length - 1] || {};
-  const completedCount = tasks.filter(t => t.isDone || t.done).length;
-
-  // 1. Sync User Profile
-  fetch(`${SYNC_SERVER_URL}/api/sync/user`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      user_id: "an_nudge",
-      name: data.nickname || data.name || "使用者",
-      avatar: "🧑‍🚀",
-      status: data.signature || "被專案快搞瘋了"
-    })
-  }).catch(err => console.log("Flask User Sync Error: ", err));
-
-  // 2. Sync Health
-  fetch(`${SYNC_SERVER_URL}/api/sync/health`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      user_id: "an_nudge",
-      sleep_hours: latestSummary.sleepHours || 7.5,
-      steps: latestSummary.steps || 8000,
-      exercise_minutes: latestSummary.exerciseMinutes || 45
-    })
-  }).catch(err => console.log("Flask Health Sync Error: ", err));
-
-  // 3. Sync Focus & Planet Unlock
-  fetch(`${SYNC_SERVER_URL}/api/sync/focus`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      user_id: "an_nudge",
-      tasks_completed: completedCount,
-      tasks_total: tasks.length,
-      focus_minutes: latestSummary.focusMinutes || (data.focusSeconds ? Math.floor(data.focusSeconds / 60) : 40),
-      current_goal: data.webToolsState?.guardianInvite?.goal || ""
-    })
-  })
-  .then(res => res.json())
-  .then(resData => {
-    if (resData.new_planet_unlocked) {
-      toast(`本週達標，解鎖新星球「${resData.new_planet_unlocked}」`);
-    }
-  })
-  .catch(err => console.log("Flask Focus Sync Error: ", err));
 }
 
 let previousTasksState = null;
@@ -8648,23 +8574,6 @@ function listenToUser(userId) {
       }
     }
 
-    if (document.body.dataset.page === "planet") {
-      const todaySummary = dailySummaries[dailySummaries.length - 1] || {};
-      const completedCount = tasks.filter(t => t.isDone || t.done).length;
-      const syncData = {
-        completedTasks: completedCount || 3,
-        focusMinutes: todaySummary.focusMinutes || (data.focusSeconds ? Math.floor(data.focusSeconds/60) : 40),
-        sleepHours: todaySummary.sleepHours || 7.0,
-        activeFriendsCount: data.friends ? data.friends.length : 2
-      };
-      if (typeof update3DPlanet === 'function') {
-        update3DPlanet(syncData);
-      }
-    }
-
-    // Propagate user, health, and focus stats to local python Flask server
-    syncToFlaskServer(data, dailySummaries, tasks);
-
     // 📡 Web端自動偵測並同步來自手機 App 建立的膠囊、信件、家長狀態等
     let store = JSON.parse(localStorage.getItem("nudgeWebTools") || "{}");
     let changed = false;
@@ -9232,7 +9141,7 @@ function showWebProfileEditModal(data) {
         return;
       }
 
-      const activeUserId = localStorage.getItem("nudgeActiveDemoUserId") || "an_nudge";
+      const activeUserId = signedInWebUid();
       if (activeUserId && typeof db !== "undefined") {
         db.collection("users").doc(activeUserId).update({
           nickname: nickname,
@@ -9658,7 +9567,7 @@ function renderWebProfilePage(data, isFriend, friendUid) {
           return;
         }
 
-        const activeUserId = localStorage.getItem("nudgeActiveDemoUserId") || "an_nudge";
+        const activeUserId = signedInWebUid();
         if (activeUserId && typeof db !== "undefined") {
           saveBtn.disabled = true;
           saveBtn.textContent = "儲存中...";
@@ -9701,7 +9610,7 @@ function renderWebProfilePage(data, isFriend, friendUid) {
     const completedCount = tasks.filter(t => t.isDone || t.done).length;
 
     // Check if the current user viewing the profile is the owner
-    const activeUserId = localStorage.getItem("nudgeActiveDemoUserId") || "an_nudge";
+    const activeUserId = signedInWebUid();
     const profileUserId = new URLSearchParams(window.location.search).get('userId') || new URLSearchParams(window.location.search).get('id') || activeUserId;
     const isOwner = (activeUserId === profileUserId);
     const signedInOwner = isOwner && typeof firebase !== "undefined" && Boolean(firebase.auth?.().currentUser);

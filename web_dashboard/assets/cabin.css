@@ -311,6 +311,9 @@ body[data-page="cabin"] .ai-navigator { display: none; }
   .cabin-tools { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .cabin-tools .w-btn { flex: 0 0 auto; min-height: 40px; padding: 2px 10px; font-size: 14px; }
 }
+@media (orientation: landscape) and (max-height: 500px) {
+  .cabin-tools { flex-wrap: wrap; overflow: visible; }
+}
 .cabin-save-status:empty { display: none; }
 /* The tools and the furniture tray lie over the room: solid, so the words stay readable. */
 body[data-page="cabin"] .w-main .cabin-side > .cabin-toolbar { background: #2f1b10 !important; border: 2px solid #8a5a34 !important; border-radius: 8px !important; padding: 8px !important; }
