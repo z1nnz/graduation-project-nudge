@@ -464,3 +464,8 @@ test("two tabs cannot send the same family or group invite twice, and a second f
   assert.match(app, /await withInviteLock\(`nudge-group-invite:\$\{groupId\}:\$\{receiverId\}`, async \(\) => \{/);
   assert.match(app, /function approveWebGuardianRequest\(requestId\) \{[\s\S]*?alreadyLinked[\s\S]*?status: "declined"[\s\S]*?你們已經有有效的家庭連結/);
 });
+
+test("a room message that lands late only clears the text it sent, not what was typed since", () => {
+  const app = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/assets/app.js"), "utf8");
+  assert.match(app, /const sent = input\?\.value \|\| "";\s*sendWebRoomMessageOnce\(sent, "text", \(\) => \{\s*if \(input && input\.value === sent\) input\.value = "";\s*else if \(input && input\.value\.startsWith\(sent\)\) input\.value = input\.value\.slice\(sent\.length\)\.trimStart\(\);/);
+});

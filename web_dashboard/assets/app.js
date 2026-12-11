@@ -3478,9 +3478,14 @@ function bindWebRoomInteractionControls() {
   const input = $("[data-room-message-input]");
   if (sendButton && sendButton.dataset.bound !== "true") {
     sendButton.dataset.bound = "true";
-    const submit = () => sendWebRoomMessageOnce(input?.value || "", "text", () => {
-      if (input) input.value = "";
-    });
+    // Only clear what was sent: anything typed while it was sending stays.
+    const submit = () => {
+      const sent = input?.value || "";
+      sendWebRoomMessageOnce(sent, "text", () => {
+        if (input && input.value === sent) input.value = "";
+        else if (input && input.value.startsWith(sent)) input.value = input.value.slice(sent.length).trimStart();
+      });
+    };
     sendButton.addEventListener("click", submit);
     input?.addEventListener("keydown", event => {
       if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
