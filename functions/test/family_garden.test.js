@@ -81,7 +81,8 @@ test("cancelled letters never hold up letters that are due later", {
     const old = db.collection("family_scheduled_letters").doc("old-" + suffix);
     await old.set({ linkId, guardianId: parent, childId: child, status: "cancelled", body: "x",
       dueAt: "2026-11-01T01:00:00.000Z", createdAt: "2026-10-01T00:00:00.000Z" });
-    await createDueFamilyLettersHandler(db, () => now)();
+    // A clock just after the old letter, so letters other tests are using are not touched.
+    await createDueFamilyLettersHandler(db, () => new Date("2026-11-01T01:00:30Z"))();
     assert.equal((await old.get()).data().dueAt, undefined);
   } finally { await deleteApp(app); }
 });
