@@ -516,3 +516,10 @@ test("town settings fit and scroll on short landscape screens", () => {
   assert.match(css, /\.town-settings \{[^}]*max-height: calc\(100dvh - 80px - 14px - env\(safe-area-inset-bottom\)\); overflow-y: auto; overscroll-behavior: contain;/);
   assert.match(css, /@media \(max-height: 420px\) \{ \.town-settings \{ top: max\(8px, env\(safe-area-inset-top\)\); max-height: calc\(100dvh - 16px\); \} \}/);
 });
+
+test("the home page 3D town waits for an idle moment and stays a picture on data saver or slow networks", () => {
+  const js = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/assets/landing_town.js"), "utf8");
+  assert.match(js, /function lightweight\(\) \{\s*const connection = navigator\.connection;\s*return connection\?\.saveData === true \|\| \/\(\^\|-\)\[23\]g\$\/\.test\(connection\?\.effectiveType \|\| ''\);\s*\}/);
+  assert.match(js, /function startWhenIdle\(\) \{\s*if \(lightweight\(\)\) return;/);
+  assert.match(js, /if \(inView\) startWhenIdle\(\);\s*else world\?\.pause\(\);/);
+});
