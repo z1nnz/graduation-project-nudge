@@ -18,7 +18,19 @@
     return { startedBy: userId, startAt, durationMin, breakMin };
   }
 
-  const api = Object.freeze({ snapshot, newRound });
+  // Which shared round this account joined in this room, so a reload does not offer it again.
+  const joinKey = (roomId, uid) => "nudge_focus_round_joined:" + roomId + ":" + uid;
+  function rememberJoin(storage, roomId, uid, startAt) {
+    try { storage?.setItem(joinKey(roomId, uid), String(startAt)); } catch (error) { /* storage full or blocked */ }
+  }
+  function recallJoin(storage, roomId, uid) {
+    try {
+      const value = Number(storage?.getItem(joinKey(roomId, uid)));
+      return Number.isFinite(value) && value > 0 ? value : null;
+    } catch (error) { return null; }
+  }
+
+  const api = Object.freeze({ snapshot, newRound, rememberJoin, recallJoin });
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.NudgeFocusRoundCore = api;
 })(globalThis);
