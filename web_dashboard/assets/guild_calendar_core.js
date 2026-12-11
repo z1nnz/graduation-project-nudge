@@ -21,5 +21,13 @@
     return view === "week" ? dateAt(anchor, direction * 7) :
       new Date(anchor.getFullYear(), anchor.getMonth() + direction, 1);
   }
-  return Object.freeze({ dateAt, days, key, navigate });
+  // Every local day an event touches; an end exactly at midnight stays on the earlier day.
+  function eventDays(event) {
+    const start = new Date(event.startsAt);
+    const last = new Date(new Date(event.endsAt).getTime() - 1);
+    const keys = [];
+    for (let day = dateAt(start, 0); day <= last && keys.length < 3; day = dateAt(day, 1)) keys.push(key(day));
+    return keys.length ? keys : [key(start)];
+  }
+  return Object.freeze({ dateAt, days, key, navigate, eventDays });
 });
