@@ -488,6 +488,25 @@
   }
 
   // ─── Shared shell ──────────────────────────────────────────────────
+  // Live updates redraw the scene; keep typed text, the caret and focus across the redraw.
+  function keepDrafts(host, draw) {
+    const drafts = [...host.querySelectorAll("input[id]:not([type=checkbox]):not([type=radio]), textarea[id]")]
+      .map(field => [field.id, field.value]);
+    const focused = host.contains(document.activeElement) ? document.activeElement : null;
+    const focusId = focused?.id;
+    const caret = focusId && typeof focused.selectionStart === "number" ? [focused.selectionStart, focused.selectionEnd] : null;
+    draw();
+    for (const [id, value] of drafts) {
+      const field = document.getElementById(id);
+      if (field && host.contains(field) && !field.value) field.value = value;
+    }
+    const again = focusId && document.getElementById(focusId);
+    if (again && host.contains(again)) {
+      again.focus();
+      if (caret) try { again.setSelectionRange(caret[0], caret[1]); } catch (_) { /* not a text field */ }
+    }
+  }
+
   function render() {
     const host = $("[data-social-scene]");
     const picker = $("[data-social-scope-picker]");
@@ -505,9 +524,11 @@
       return;
     }
     const denied = state.data.linkDenied || state.data.groupDenied;
-    host.innerHTML = denied
+    keepDrafts(host, () => {
+      host.innerHTML = denied
       ? `<p class="visit-closed">你已無法存取這個${scopeType === "family" ? "家庭" : "團體"}，資料已清除。</p>`
       : (scopeType === "family" ? (state.data.link ? renderFamily() : `<p class="visit-empty">載入中…</p>`) : (state.data.group ? renderGroup() : `<p class="visit-empty">載入中…</p>`));
+    });
   }
 
   function start(uid) {
@@ -554,7 +575,10 @@
       run(async () => { await proposeGoal(title); $("[data-family-goal-title]") && ($("[data-family-goal-title]").value = ""); }, "提出失敗");
     } else if (event.target.matches("[data-group-schedule-form]")) {
       event.preventDefault();
-      run(() => proposeSchedule($("[data-group-schedule-title]").value, $("[data-group-schedule-meta]").value), "提出失敗");
+      const title = $("[data-group-schedule-title]").value, meta = $("[data-group-schedule-meta]").value;
+      run(async () => { await proposeSchedule(title, meta);
+        ["[data-group-schedule-title]", "[data-group-schedule-meta]"].forEach(selector => { const field = $(selector); if (field) field.value = ""; });
+        say("已提出共同時段"); }, "提出失敗");
     }
   });
 

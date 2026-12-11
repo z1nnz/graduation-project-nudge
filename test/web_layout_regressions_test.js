@@ -477,3 +477,10 @@ test("the child's weekly report chart has its own canvas the parent's own data n
   assert.doesNotMatch(html, /id="sleepChart"/);
   assert.match(app, /const chart = document\.querySelector\("#childTrendChart"\);/);
 });
+
+test("group and family forms keep what was typed when the scene redraws, and send what was typed", () => {
+  const js = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/assets/family_group_scenes.js"), "utf8");
+  assert.match(js, /const title = \$\("\[data-group-schedule-title\]"\)\.value, meta = \$\("\[data-group-schedule-meta\]"\)\.value;\s*run\(async \(\) => \{ await proposeSchedule\(title, meta\);/);
+  assert.match(js, /function keepDrafts\(host, draw\) \{/);
+  assert.match(js, /keepDrafts\(host, \(\) => \{\s*host\.innerHTML = denied/);
+});
