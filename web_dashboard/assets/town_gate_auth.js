@@ -90,7 +90,7 @@
   $('btnGoogle').addEventListener('click',()=>perform(()=>auth.signInWithPopup(new root.firebase.auth.GoogleAuthProvider())));
   $('btnFacebook').addEventListener('click',()=>perform(()=>auth.signInWithPopup(new root.firebase.auth.FacebookAuthProvider())));
   $('gateContinue').addEventListener('click',()=>perform(async()=>({user:auth.currentUser})));
-  $('gateSignOut').addEventListener('click',async()=>{if(busy)return;lock(true);try{await auth.signOut();clearPreview();note.textContent='輸入信箱和密碼，或用 Google、Facebook 登入。';}catch(e){sayError(authErrorText(e));}finally{lock(false);}});
+  $('gateSignOut').addEventListener('click',async()=>{if(busy)return;lock(true);try{await (root.NudgeSignOut ? root.NudgeSignOut() : auth.signOut());clearPreview();note.textContent='輸入信箱和密碼，或用 Google、Facebook 登入。';}catch(e){sayError(authErrorText(e));}finally{lock(false);}});
   $('gateGuest').addEventListener('click',clearPreview);
   async function boot(){
     if(started||!root.firebase?.apps?.length)return;started=true;auth=root.firebase.auth();db=root.firebase.firestore();

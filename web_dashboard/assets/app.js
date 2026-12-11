@@ -82,7 +82,7 @@ function loadRoomActivitySessionContract() {
 function loadActivityLedgerClient() {
   return loadWindowModule(
     "NudgeActivityLedgerClient",
-    "assets/activity_ledger_client.js?v=1",
+    "assets/activity_ledger_client.js?v=2",
     "活動紀錄載入失敗，請重新整理",
   );
 }
@@ -520,6 +520,17 @@ function drawDonut(canvas, values, colors) {
   ctx.font = "600 14px 'Inter', system-ui";
   ctx.fillText("總樣本", cx, cy + 20);
 }
+
+// One sign-out for every button: stop this browser's push for the old account, then sign out.
+window.NudgeSignOut = async function signOutWithPush() {
+  const auth = firebase.auth();
+  const user = auth.currentUser;
+  if (user && localStorage.getItem("nudgeWebPushOwner") === user.uid) {
+    await loadWindowModule("NudgeWebPush", "assets/web_push.js?v=1", "Push module unavailable")
+      .then(push => push.revoke(user, functions)).catch(() => {});
+  }
+  await auth.signOut();
+};
 
 const FIREBASE_UNAVAILABLE_MESSAGE = "連線服務暫時無法載入，帳號資料不會更新。請檢查網路後重新整理頁面。";
 
@@ -2676,6 +2687,14 @@ function initializeFirebaseAppCheck() {
     return true;
   }
 }
+
+// Offline activity goes out as soon as the connection returns or the page comes back into view.
+function resendQueuedActivity() {
+  if (!webActivityLedgerOutbox || !navigator.onLine) return;
+  webActivityLedgerOutbox.flush().catch(error => console.warn("Activity Ledger resend failed:", error));
+}
+window.addEventListener("online", resendQueuedActivity);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) resendQueuedActivity(); });
 
 async function ensureWebActivityLedgerOutbox() {
   if (webActivityLedgerOutbox) return webActivityLedgerOutbox;
@@ -5624,10 +5643,13 @@ document.querySelector("[data-privacy-request-deletion]")?.addEventListener(
     const reason = window.prompt("刪除原因（選填，最多 1000 字）", "");
     if (reason === null) return;
     withWebPrivacyDataBusy(async () => {
+      const deletingUid = firebase.auth().currentUser?.uid;
       const result = await requestWebPrivacyDataAction(
         "request_account_deletion",
         reason.slice(0, 1000),
       );
+      // The account is going away: drop what this browser still holds for it.
+      if (deletingUid) (await ensureWebActivityLedgerOutbox()).forgetActor(deletingUid);
       toast(`刪除申請已受理`);
     });
   },

@@ -394,3 +394,22 @@ test("toasts never show raw English server errors", () => {
   assert.equal(readable("今天已經打過卡了 (1/1)"), "今天已經打過卡了 (1/1)");
   assert.equal(readable(""), "");
 });
+
+test("the friend page drops everything from the previous account when the account changes", () => {
+  const html = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/friend.html"), "utf8");
+  assert.match(html, /const authUser = [^\n]+\n\s*\/\/ A different account[^\n]*\n\s*if \(friendSystemInitializedFor && friendSystemInitializedFor !== authUser\?\.uid\) \{\s*clearFriendSystemListeners\(\);\s*location\.reload\(\);\s*return;\s*\}/);
+});
+
+test("every sign-out path revokes this browser's push for the old account first", () => {
+  const js = readAsset("app.js");
+  assert.match(js, /window\.NudgeSignOut = async function signOutWithPush\(\) \{/);
+  assert.match(js, /revokeWebPush\.then\(\(\) => auth\.signOut\(\)\)|await window\.NudgeSignOut\(\)/);
+  assert.match(readAsset("town_gate_auth.js"), /await \(root\.NudgeSignOut \? root\.NudgeSignOut\(\) : auth\.signOut\(\)\);/);
+});
+
+test("queued activity resends when the connection returns, and is cleared when deletion is requested", () => {
+  const js = readAsset("app.js");
+  assert.match(js, /window\.addEventListener\("online", resendQueuedActivity\);/);
+  assert.match(js, /document\.addEventListener\("visibilitychange", \(\) => \{ if \(!document\.hidden\) resendQueuedActivity\(\); \}\);/);
+  assert.match(js, /"request_account_deletion",[\s\S]{0,200}\(await ensureWebActivityLedgerOutbox\(\)\)\.forgetActor\(deletingUid\);/);
+});
