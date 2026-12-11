@@ -99,3 +99,12 @@ test("a group challenge can be checked in only once per Taiwan day", () => {
   assert.equal(scenes.checkedInToday(second, at("2026-12-11T03:00:00Z")), true);
   assert.equal(scenes.checkedInToday(second, at("2026-12-11T16:01:00Z")), false);
 });
+
+test("the hall knows how long until the next Taiwan midnight and redraws then and on return", () => {
+  const scenes = require("../web_dashboard/assets/family_group_scenes.js");
+  assert.equal(scenes.msUntilTaiwanMidnight(new Date("2026-12-10T15:59:00Z")), 60_000);
+  assert.equal(scenes.msUntilTaiwanMidnight(new Date("2026-12-10T16:00:00Z")), 86_400_000);
+  const js = require("node:fs").readFileSync(require("node:path").resolve(__dirname, "../web_dashboard/assets/family_group_scenes.js"), "utf8");
+  assert.match(js, /setTimeout\(\(\) => \{ render\(\); redrawAtMidnight\(\); \}, api\.msUntilTaiwanMidnight\(\) \+ 1000\)/);
+  assert.match(js, /document\.addEventListener\("visibilitychange", \(\) => \{ if \(document\.visibilityState === "visible"\) render\(\); \}\)/);
+});

@@ -88,6 +88,7 @@
   // Day number in Taiwan time (UTC+8); the same formula is used by the database rules.
   function taiwanDay(now = new Date()) { return Math.floor((now.getTime() + 28800000) / 86400000); }
   function checkedInToday(participation, now = new Date()) { return participation?.lastCheckInDay === taiwanDay(now); }
+  function msUntilTaiwanMidnight(now = new Date()) { return 86400000 - ((now.getTime() + 28800000) % 86400000); }
 
   function nextParticipation({ current, challenge, memberId, groupId, now = new Date() }) {
     const at = now.toISOString();
@@ -113,7 +114,7 @@
   return Object.freeze({
     consentKeys, consentLabels, encouragementTemplates, consentedReport, hasAnyConsent,
     summaryAfterConsent, nextConsentScopes, bondEventId, groupResultDigest, guildMuralProgress, nextParticipation,
-    taiwanDay, checkedInToday,
+    taiwanDay, checkedInToday, msUntilTaiwanMidnight,
   });
 });
 
@@ -583,6 +584,12 @@
   });
 
   render();
+  // "Checked in today" flips at Taiwan midnight; redraw then and whenever the tab comes back.
+  function redrawAtMidnight() {
+    setTimeout(() => { render(); redrawAtMidnight(); }, api.msUntilTaiwanMidnight() + 1000);
+  }
+  redrawAtMidnight();
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") render(); });
   document.addEventListener("firebase-ready", () => {
     const user = firebase.auth().currentUser;
     if (user && !user.isAnonymous) start(user.uid);
