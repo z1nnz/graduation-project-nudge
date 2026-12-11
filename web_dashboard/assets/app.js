@@ -5101,8 +5101,10 @@ function startListeningToFirestoreData() {
   localStorage.setItem("nudgeActiveDemoUserId", loggedInUid);
   listenToUser(loggedInUid);
   listenToWebPrivacyConsent(loggedInUid);
-  listenToWebPrivacyDataRequests(loggedInUid);
-  listenToWebNotificationPreferences(loggedInUid);
+  if (document.body.dataset.page !== "town") {
+    listenToWebPrivacyDataRequests(loggedInUid);
+    listenToWebNotificationPreferences(loggedInUid);
+  }
   listenToWebUserNotifications(loggedInUid);
 }
 
@@ -8508,8 +8510,12 @@ function listenToUser(userId) {
   }
   const authenticatedUid = firebase.auth().currentUser?.uid;
   if (authenticatedUid && authenticatedUid === userId) {
-    listenToWebRelationshipMemberships(userId);
-    listenToFamilyLink(userId);
+    // The town map shows none of the family or group data; those pages start their own.
+    const townMap = document.body.dataset.page === "town";
+    if (!townMap) {
+      listenToWebRelationshipMemberships(userId);
+      listenToFamilyLink(userId);
+    }
     listenToWebDisciplineIdentity(userId);
   }
 

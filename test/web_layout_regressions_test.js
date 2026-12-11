@@ -529,3 +529,9 @@ test("the postcard reuses the WebP town map the town already loaded", () => {
   assert.match(js, /root\.NudgeTownImage\.load\(state\.map, 'assets\/town\/town_map\.jpg', draw\)/);
   assert.doesNotMatch(js, /src: 'assets\/town\/town_map\.jpg'/);
 });
+
+test("the town map does not start family, group, privacy-request or notification-setting listeners", () => {
+  const app = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/assets/app.js"), "utf8");
+  assert.match(app, /const townMap = document\.body\.dataset\.page === "town";\s*if \(!townMap\) \{\s*listenToWebRelationshipMemberships\(userId\);\s*listenToFamilyLink\(userId\);\s*\}\s*listenToWebDisciplineIdentity\(userId\);/);
+  assert.match(app, /listenToWebPrivacyConsent\(loggedInUid\);\s*if \(document\.body\.dataset\.page !== "town"\) \{\s*listenToWebPrivacyDataRequests\(loggedInUid\);\s*listenToWebNotificationPreferences\(loggedInUid\);\s*\}/);
+});
