@@ -23,10 +23,11 @@ service firebase.storage {
 
     match /catalog/{allPaths=**} {
       allow read: if true;
-      allow write: if isStaff()
-        && request.resource != null
+      allow create, update: if isStaff()
         && request.resource.size < 5 * 1024 * 1024
         && request.resource.contentType.matches('image/(png|jpeg|webp)');
+      // Staff remove images left behind when a publish fails.
+      allow delete: if isStaff();
     }
 
     match /privacy_exports/{userId}/{fileName} {

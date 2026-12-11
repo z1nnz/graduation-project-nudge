@@ -109,7 +109,9 @@
               const confirmed = snapshot.docs.some(doc =>
                 window.NudgeConfirmedActivityFeedback?.parse(doc.id, doc.data(), userId));
               if (!confirmed) return;
-              settlement.textContent = '✓ 這次專注已記錄。';
+              // The record and the reward are separate: a round started offline is recorded without one.
+              const rewarded = snapshot.docs.some(doc => doc.data().rewardIssued === true);
+              settlement.textContent = rewarded ? '✓ 這次專注已記錄，獎勵已發放。' : '✓ 這次專注已記錄。這一輪沒有獎勵（離線開始或今日獎勵已滿）。';
               unsubscribeReceipt?.();
               unsubscribeReceipt = null;
             }, () => {
@@ -157,6 +159,9 @@
           btnStop.style.display = 'inline-flex';
           status.textContent = '專注中，夥伴陪你讀書。';
           status.style.color = 'var(--w-gold)';
+          if (!navigator.onLine && !isResume) {
+            status.textContent = '目前離線：這一輪會記錄下來，但要連線時開始的專注才會發獎勵。';
+          }
 
           endsAt = Date.now() + timeLeft * 1000;
           remember();

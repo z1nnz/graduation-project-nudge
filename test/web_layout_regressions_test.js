@@ -441,3 +441,18 @@ test("the installed app shows its own offline page, network first, nothing else 
   assert.ok(fs.existsSync(path.resolve(__dirname, "../web_dashboard/offline.html")));
   assert.match(readAsset("app.js"), /navigator\.serviceWorker\.register\("\.\/web_push_sw\.js"\)/);
 });
+
+test("images uploaded for a product are removed again when publishing fails", () => {
+  const html = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/admin_dashboard.html"), "utf8");
+  assert.match(html, /catalogUploadsThisAttempt\.push\(snapshot\.ref\);/);
+  assert.match(html, /\} catch \(error\) \{\s*await discardCatalogUploads\(\);\s*alert\('上架失敗：'/);
+  const rules = fs.readFileSync(path.resolve(__dirname, "../storage.rules"), "utf8");
+  assert.match(rules, /match \/catalog\/\{allPaths=\*\*\} \{[\s\S]*?allow delete: if isStaff\(\);/);
+});
+
+test("the focus page says up front that an offline start earns no reward, and shows whether it did", () => {
+  const html = fs.readFileSync(path.resolve(__dirname, "../web_dashboard/personal-focus.html"), "utf8");
+  assert.match(html, /if \(!navigator\.onLine && !isResume\) \{\s*status\.textContent = '目前離線：這一輪會記錄下來，但要連線時開始的專注才會發獎勵。';/);
+  assert.match(html, /const rewarded = snapshot\.docs\.some\(doc => doc\.data\(\)\.rewardIssued === true\);/);
+  assert.match(html, /rewarded \? '✓ 這次專注已記錄，獎勵已發放。' : '✓ 這次專注已記錄。這一輪沒有獎勵（離線開始或今日獎勵已滿）。'/);
+});

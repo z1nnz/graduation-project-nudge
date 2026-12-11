@@ -643,7 +643,16 @@
           contentType: file.type,
           cacheControl: 'public,max-age=31536000,immutable'
         });
+        catalogUploadsThisAttempt.push(snapshot.ref);
         return snapshot.ref.getDownloadURL();
+      }
+
+      // Images uploaded for one publish attempt; removed again if the publish does not go through.
+      let catalogUploadsThisAttempt = [];
+      async function discardCatalogUploads() {
+        const refs = catalogUploadsThisAttempt;
+        catalogUploadsThisAttempt = [];
+        await Promise.all(refs.map(ref => ref.delete().catch(() => {})));
       }
 
       function slugifySeriesName(name) {
@@ -1010,6 +1019,7 @@
           endTimeTs = Math.floor(new Date(endTime).getTime() / 1000);
         }
 
+        catalogUploadsThisAttempt = [];
         try {
           await getDeveloperUserOrThrow();
           if (!configuredAppCheckSiteKey()) {
@@ -1148,6 +1158,7 @@
             payload,
             clientRequestId: pendingRequestId
           });
+          catalogUploadsThisAttempt = [];
           alert(
             `「${name}」已由 Cloud 驗證並同步至 App 商城。稽核事件：${commandResult.auditEventId}`
           );
@@ -1167,6 +1178,7 @@
           currentBase64Image = null;
           toggleAdminDays();
         } catch (error) {
+          await discardCatalogUploads();
           alert('上架失敗：' + error.message);
           console.error(error);
         }
