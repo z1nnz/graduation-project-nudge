@@ -540,13 +540,94 @@ service cloud.firestore {
           && request.resource.data.updatedAt is string;
       }
 
+      // Achievement fields are still computed on the client, so Rules cannot
+      // prove they were earned. They can keep them inside the game's own
+      // catalog: at most 6 weekly planets (the reward pool size), only the
+      // 16 known badge keys with ISO timestamps, and a title only for a badge
+      // the profile actually shows. Values that are left unchanged are not
+      // re-checked, so older profiles can still save other edits.
+      function maxPublicPlanetCount() {
+        return 6;
+      }
+
+      function publicBadgeKeys() {
+        return [
+          'task_starter', 'focus_beginner', 'health_sync', 'room_joiner',
+          'focus_streak', 'task_streak', 'sleep_guard', 'step_master',
+          'auto_tracker', 'health_task', 'steady_progress', 'score_keeper',
+          'coin_earner', 'room_focus', 'room_leader', 'room_social'
+        ];
+      }
+
+      function validBadgeDate(value) {
+        return value is string
+          && value.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]{1,6})?(Z|[+-][0-9]{2}:[0-9]{2})?$');
+      }
+
+      // Every catalog badge in `checked` must carry a valid date in `dates`.
+      function badgeDatesValidFor(dates, checked) {
+        return (!('task_starter' in checked) || validBadgeDate(dates.task_starter))
+          && (!('focus_beginner' in checked) || validBadgeDate(dates.focus_beginner))
+          && (!('health_sync' in checked) || validBadgeDate(dates.health_sync))
+          && (!('room_joiner' in checked) || validBadgeDate(dates.room_joiner))
+          && (!('focus_streak' in checked) || validBadgeDate(dates.focus_streak))
+          && (!('task_streak' in checked) || validBadgeDate(dates.task_streak))
+          && (!('sleep_guard' in checked) || validBadgeDate(dates.sleep_guard))
+          && (!('step_master' in checked) || validBadgeDate(dates.step_master))
+          && (!('auto_tracker' in checked) || validBadgeDate(dates.auto_tracker))
+          && (!('health_task' in checked) || validBadgeDate(dates.health_task))
+          && (!('steady_progress' in checked) || validBadgeDate(dates.steady_progress))
+          && (!('score_keeper' in checked) || validBadgeDate(dates.score_keeper))
+          && (!('coin_earner' in checked) || validBadgeDate(dates.coin_earner))
+          && (!('room_focus' in checked) || validBadgeDate(dates.room_focus))
+          && (!('room_leader' in checked) || validBadgeDate(dates.room_leader))
+          && (!('room_social' in checked) || validBadgeDate(dates.room_social));
+      }
+
+      function validNewPublicAchievements() {
+        let data = request.resource.data;
+        let badgeKeys = data.unlockedBadgeDates.keys().toSet();
+        return data.planetCount <= maxPublicPlanetCount()
+          && badgeKeys.hasOnly(publicBadgeKeys())
+          && badgeDatesValidFor(data.unlockedBadgeDates, badgeKeys)
+          && (data.profileTitleBadgeKey == ''
+            || data.profileTitleBadgeKey in data.unlockedBadgeDates);
+      }
+
+      function validPublicAchievementChanges() {
+        let data = request.resource.data;
+        let changed = data.diff(resource.data).affectedKeys();
+        let badgesChanged = changed.hasAny(['unlockedBadgeDates']);
+        let titleChanged = changed.hasAny(['profileTitleBadgeKey']);
+        let badgeDiff = data.unlockedBadgeDates.diff(
+          resource.data.unlockedBadgeDates is map
+            ? resource.data.unlockedBadgeDates
+            : {}
+        );
+        let touchedBadges = badgeDiff.addedKeys().union(badgeDiff.changedKeys());
+        return (!changed.hasAny(['planetCount'])
+            || data.planetCount <= maxPublicPlanetCount())
+          && (!badgesChanged
+            || (touchedBadges.hasOnly(publicBadgeKeys())
+              && badgeDatesValidFor(data.unlockedBadgeDates, touchedBadges)))
+          && (!titleChanged
+            || data.profileTitleBadgeKey == ''
+            || (data.profileTitleBadgeKey in publicBadgeKeys()
+              && data.profileTitleBadgeKey in data.unlockedBadgeDates))
+          && (!badgesChanged
+            || data.profileTitleBadgeKey == ''
+            || data.profileTitleBadgeKey in data.unlockedBadgeDates);
+      }
+
       allow read: if isAuth();
       allow create: if isOwner(userId)
         && validPublicProfile()
+        && validNewPublicAchievements()
         && request.resource.data.avatarProfile.faceShapeIndex in [0, 3, 6, 9]
         && request.resource.data.avatarProfile.avatarIconIndex in [0, 3, 6, 9];
       allow update: if isOwner(userId)
         && validPublicProfile()
+        && validPublicAchievementChanges()
         && request.resource.data.avatarProfile == resource.data.avatarProfile;
       allow delete: if false;
     }
